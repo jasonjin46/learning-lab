@@ -1,0 +1,25 @@
+# OS & Editor
+.DS_Store
+.idea/
+.vscode/
+
+# Python / uv
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node / Web
+web/node_modules/
+web/dist/
+*.log
+
+# Large binary books/reports (keep README.md & manifests tracked, ignore raw PDF/EPUB binaries by default so git stays light)
+sources/**/*.pdf
+sources/**/*.epub
+sources/**/*.mobi
+sources/**/*.azw3
+sources/**/_extracted/
+
+# Local browser screenshots / temp artifacts
+reviews/**/screenshots/
