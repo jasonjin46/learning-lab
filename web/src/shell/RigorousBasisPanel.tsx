@@ -8,7 +8,13 @@ interface RigorousBasisPanelProps {
 }
 
 function kindClassName(kind: EpistemicKind): string {
-  if (kind === '数学定理/交易所硬规则') return 'basis-kind basis-kind-theorem';
+  if (
+    kind === '数学定理/交易所硬规则' ||
+    kind === '会计/数学恒等式与央行硬机制' ||
+    kind === '数学定理/算法定义'
+  ) {
+    return 'basis-kind basis-kind-theorem';
+  }
   if (kind === '实证统计规律') return 'basis-kind basis-kind-empirical';
   return 'basis-kind basis-kind-heuristic';
 }

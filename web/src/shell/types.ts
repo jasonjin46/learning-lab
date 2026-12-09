@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react';
 
-export type EpistemicKind = '数学定理/交易所硬规则' | '实证统计规律' | '实战经验法则';
+export type EpistemicKind =
+  | '数学定理/交易所硬规则'
+  | '会计/数学恒等式与央行硬机制'
+  | '数学定理/算法定义'
+  | '实证统计规律'
+  | '实战经验法则'
+  | '学派争议/经验法则'
+  | '工程调参经验法则';
 
 export interface RigorousBasisItem {
   title: string;
