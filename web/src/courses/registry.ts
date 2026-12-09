@@ -9,8 +9,13 @@ import type { CourseDefinition } from '../shell/types';
  */
 const PREFERRED_ORDER: Record<string, number> = {
   'money-rates-macro': 1,
-  'quant-intuition': 2,
-  'ml-tree-models': 3,
+  'investing-and-allocation': 2,
+  'financial-statements-101': 3,
+  'probability-bayesian': 4,
+  'quant-intuition': 5,
+  'options-intuition': 6,
+  'ml-tree-models': 7,
+  'llm-and-agents': 8,
 };
 
 function isCourseDefinition(value: unknown): value is CourseDefinition {
