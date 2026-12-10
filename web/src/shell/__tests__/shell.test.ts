@@ -1,5 +1,8 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { COURSES, getCourseBySlug } from '../../courses/registry';
+import { AcademyContext, type AcademyContextValue } from '../AcademyContext';
 import { buildHashRoute, parseHashRoute, safeDecodeURIComponent } from '../router';
 import { buildSearchIndex, searchEntries } from '../search';
 import {
@@ -618,6 +621,26 @@ describe('3. search.ts — Global search index & ranking', () => {
         expectedCourse: 'quant-intuition',
         expectedLessonId: 'lesson-08-kelly-voltarget',
       },
+      {
+        query: '杜邦分析',
+        expectedCourse: 'financial-statements-101',
+        expectedLessonId: 'lesson-06-dupont-roe',
+      },
+      {
+        query: 'WACC',
+        expectedCourse: 'financial-statements-101',
+        expectedLessonId: 'lesson-07-tvm-and-dcf',
+      },
+      {
+        query: '蒙提霍尔',
+        expectedCourse: 'probability-bayesian',
+        expectedLessonId: 'lesson-03-monty-hall',
+      },
+      {
+        query: '前景理论',
+        expectedCourse: 'probability-bayesian',
+        expectedLessonId: 'lesson-08-prospect-theory',
+      },
     ];
 
     for (const { query, expectedCourse, expectedLessonId } of checks) {
@@ -637,35 +660,41 @@ describe('3. search.ts — Global search index & ranking', () => {
 
 describe('4. registry.ts & COURSES — V2 metadata and concept dictionary integrity', () => {
   it('orders flagship courses properly and validates level, category, prerequisites, and recommendedOrder', () => {
-    expect(COURSES.map((c) => c.slug)).toEqual([
+    // Verify strictly ascending recommendedOrder across all registered courses
+    const orders = COURSES.map((c) => c.recommendedOrder ?? 999);
+    for (let i = 1; i < orders.length; i++) {
+      expect(orders[i]).toBeGreaterThanOrEqual(orders[i - 1]);
+    }
+    expect(new Set(orders).size).toBe(COURSES.length);
+
+    const slugs = COURSES.map((c) => c.slug);
+    for (const required of [
       'money-rates-macro',
+      'financial-statements-101',
+      'probability-bayesian',
       'quant-intuition',
       'ml-tree-models',
-    ]);
-
-    const macro = getCourseBySlug('money-rates-macro');
-    const quant = getCourseBySlug('quant-intuition');
-    const ml = getCourseBySlug('ml-tree-models');
-
-    expect(macro).toBeDefined();
-    expect(quant).toBeDefined();
-    expect(ml).toBeDefined();
+    ]) {
+      expect(slugs).toContain(required);
+    }
     expect(getCourseBySlug('does-not-exist')).toBeUndefined();
 
-    expect(macro?.recommendedOrder).toBe(1);
-    expect(macro?.level).toBe('101 基础地基');
-    expect(macro?.category).toBe('宏观与货币');
-    expect(macro?.prerequisites).toEqual([]);
+    // Foundational 101 courses precede intermediate/advanced courses on the roadmap
+    expect(slugs.indexOf('money-rates-macro')).toBeLessThan(slugs.indexOf('quant-intuition'));
+    expect(slugs.indexOf('financial-statements-101')).toBeLessThan(slugs.indexOf('quant-intuition'));
+    expect(slugs.indexOf('probability-bayesian')).toBeLessThan(slugs.indexOf('quant-intuition'));
+    expect(slugs.indexOf('quant-intuition')).toBeLessThan(slugs.indexOf('ml-tree-models'));
 
-    expect(quant?.recommendedOrder).toBe(2);
-    expect(quant?.level).toBe('201 核心实战');
-    expect(quant?.category).toBe('量化与风控');
-    expect(quant?.prerequisites).toEqual(['money-rates-macro']);
-
-    expect(ml?.recommendedOrder).toBe(3);
-    expect(ml?.level).toBe('301 硬核进阶');
-    expect(ml?.category).toBe('机器学习');
-    expect(ml?.prerequisites).toEqual(['quant-intuition']);
+    const validLevels = new Set(['101 基础地基', '201 核心实战', '301 硬核进阶']);
+    const knownSlugs = new Set(slugs);
+    for (const course of COURSES) {
+      expect(validLevels.has(course.level ?? '')).toBe(true);
+      expect((course.category ?? '').trim().length).toBeGreaterThan(0);
+      expect(Array.isArray(course.prerequisites)).toBe(true);
+      for (const prereq of course.prerequisites ?? []) {
+        expect(knownSlugs.has(prereq)).toBe(true);
+      }
+    }
   });
 
   it('ensures every course has 15..25 valid concepts whose lessonId exists in course.lessons', () => {
@@ -684,5 +713,43 @@ describe('4. registry.ts & COURSES — V2 metadata and concept dictionary integr
         expect(lessonIds.has(concept.lessonId)).toBe(true);
       }
     }
+  });
+});
+
+describe('5. Render smoke — All 50 lessons render cleanly via renderToStaticMarkup', () => {
+  it('renders every lesson across all 5 courses without throwing or leaking NaN/Infinity/undefined', () => {
+    const contextValue: AcademyContextValue = {
+      storage: { version: 1, courses: {} },
+      markChallengeCompleted: () => {},
+    };
+
+    let renderedCount = 0;
+
+    for (const course of COURSES) {
+      for (const lesson of course.lessons) {
+        let html = '';
+        expect(() => {
+          html = renderToStaticMarkup(
+            createElement(AcademyContext.Provider, { value: contextValue }, lesson.renderBody()),
+          );
+        }, `${course.slug}/${lesson.id} threw during renderToStaticMarkup`).not.toThrow();
+
+        expect(html.trim().length, `${course.slug}/${lesson.id} rendered empty HTML`).toBeGreaterThan(0);
+        // Ignore the intentional educational prose literal `<code>NaN</code>` in ml-tree-models L10
+        const sanitizedForNaNCheck = html.replaceAll('<code>NaN</code>', '');
+        expect(sanitizedForNaNCheck, `${course.slug}/${lesson.id} leaked NaN`).not.toMatch(/\bNaN\b/);
+        expect(html, `${course.slug}/${lesson.id} leaked Infinity`).not.toMatch(/\bInfinity\b/);
+        expect(html, `${course.slug}/${lesson.id} leaked undefined in text node`).not.toMatch(
+          />undefined</,
+        );
+        expect(html, `${course.slug}/${lesson.id} leaked undefined in attribute`).not.toMatch(
+          /="undefined"/,
+        );
+
+        renderedCount += 1;
+      }
+    }
+
+    expect(renderedCount).toBe(50);
   });
 });

@@ -21,7 +21,7 @@ export const quantIntuitionCourse: CourseDefinition = {
   level: '201 核心实战',
   category: '量化与风控',
   prerequisites: ['money-rates-macro'],
-  recommendedOrder: 2,
+  recommendedOrder: 5,
   concepts: [
     {
       term: '胜率幻觉 (Win-Rate Illusion)',

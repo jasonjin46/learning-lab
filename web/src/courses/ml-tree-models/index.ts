@@ -21,7 +21,7 @@ export const mlTreeModelsCourse: CourseDefinition = {
   level: '301 硬核进阶',
   category: '机器学习',
   prerequisites: ['quant-intuition'],
-  recommendedOrder: 3,
+  recommendedOrder: 7,
   concepts: [
     {
       term: '过拟合与复杂度甜蜜点',

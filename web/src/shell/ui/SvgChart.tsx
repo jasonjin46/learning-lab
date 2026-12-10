@@ -115,7 +115,9 @@ export function LineChartSvg({
     }
   }
 
-  const xTickIndices = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (maxLen - 1)));
+  const xTickIndices = Array.from(
+    new Set([0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (maxLen - 1))))
+  );
 
   return (
     <svg
