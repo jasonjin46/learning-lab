@@ -23,7 +23,7 @@ export const lesson08: LessonDefinition = {
             <strong>单次 50/50 划分：</strong>只用一半数据训练（系统性高估误差），而且换一次随机切分分数就剧烈乱跳（高方差）；
           </li>
           <li>
-            <strong>留一法 LOOCV（<code>K = n</code>）的反直觉陷阱：</strong>很多人直觉以为“每次只留 1 条验证、用 <code>n − 1</code> 条训练肯定最准”，但 ISLP Ch. 5 点破了真相——LOOCV 的 <code>n</code> 个训练集两两共享 <strong><code>n − 2</code> 条完全相同的样本</strong>，训出来的 <code>n</code> 个模型高度正相关！回忆第 4 课的相关方差公式，对高度正相关的估计值取平均，<strong>方差反而比 5-Fold / 10-Fold 更高</strong>（而且线性回归独有的“算一遍就能反推留一误差”的杠杆捷径公式 <code>(y_i − ŷ_i)/(1 − h_i)</code> 对决策树根本不成立，算 <code>n</code> 遍树慢如蜗牛）。
+            <strong>留一法 LOOCV（<code>K = n</code>）的反直觉陷阱：</strong>ISLP Ch. 5 点破：LOOCV 的 <code>n</code> 个训练集两两共享 <strong><code>n − 2</code> 条相同样本</strong>，模型高度正相关，平均后<strong>方差反而高于 5-Fold / 10-Fold</strong>！且线性回归的杠杆捷径 <code>(y_i − ŷ_i)/(1 − h_i)</code> 对决策树不成立。
           </li>
         </ul>
         <p>
@@ -31,7 +31,7 @@ export const lesson08: LessonDefinition = {
         </p>
         <ul>
           <li>
-            <strong>时间自相关“粘连”（Tracking, ISLP Ch. 3.3.3）：</strong>昨天的市场恐慌、今天的波动率和明天的趋势高度粘连（今天与过去第 k 天的相似度叫<strong>自相关系数</strong>）。ISLP 用了一个极其扎心的思维实验揭示自相关的欺骗性：哪怕你只是把原数据<strong>无脑复制粘贴一遍</strong>让样本数翻倍到 <code>2n</code>（极端相关 <code>ρ = 1</code>），默认独立假设的公式就会把衡量误差不确定度的<strong>标准误</strong>凭空缩窄为真实的 <strong><code>1/√2 ≈ 0.707</code></strong>，95% 置信区间彻底坍塌！在 ISLP Ch. 10 的 <strong>NYSE 日度交易量</strong>里，甚至隔了整整 <strong>20 个交易日</strong>，自相关系数依然<strong>超过 0.2</strong>！
+            <strong>时间自相关“粘连”（Tracking, ISLP Ch. 3.3.3）：</strong>若把原数据无脑复制一遍让样本翻倍到 <code>2n</code>（<code>ρ = 1</code>），独立公式会把标准误缩窄为真实的 <strong><code>1/√2 ≈ 0.707</code></strong>！ISLP Ch. 10 的 <strong>NYSE 日度交易量</strong>里，隔 <strong>20 个交易日</strong>自相关仍 <strong>&gt; 0.2</strong>。
           </li>
           <li>
             <strong>随机 K-Fold = 拿“昨天和明天”夹击作弊：</strong>你把周一、周三放进训练集，把夹在正中间的周二放进验证集。高容量的树模型（如 LightGBM）擅长死记局部状态邻域，它根本不是在“预测未来”，而是在做<strong>前后夹击内插填空</strong>——考场上翻开答案抄，分数自然漂亮得吓人，可一到实盘（你手里永远没有明天的周三！），净值立刻瀑布式跳水！
@@ -40,11 +40,14 @@ export const lesson08: LessonDefinition = {
 
         <CalloutBox kind="case" title="真实打脸案例：ISLP Smarket 标普 500 的“52.2% 变 48.02%”与 NYSE 的滞后澄清">
           <p>
-            <strong>1. Smarket（2001–2005 标普 500 涨跌，ISLP Ch. 4）：</strong>在全时段样本内评估逻辑回归，准确率看似有 <strong><code>52.2%</code></strong>（让人以为找到了稳定赚钱圣杯）；可一旦按真实时间严格切分——用 <strong>2001–2004 训练、2005 年纯未来测试</strong>——准确率瞬间暴跌至 <strong><code>48.02%</code></strong>，不仅不如抛硬币，更远输给 2005 年“天天无脑猜涨”的 56% 基准！
+            <strong>1. Smarket（2001–2005 标普 500 涨跌，ISLP Ch. 4）：</strong>在全时段样本内评估逻辑回归，准确率看似有 <strong><code>52.2%</code></strong>。可一旦严格按时间切分——用 <strong>2001–2004 训练、2005 年纯未来测试</strong>——准确率瞬间暴跌至 <strong><code>48.02%</code></strong>，远输给 2005 年“天天无脑猜涨”的 56% 基准！
           </p>
           <p>
-            <strong>2. 别把合法的“历史滞后特征”当成泄露（NYSE 1962–1986，ISLP Ch. 10）：</strong>
-            ISLP 严格以 <code>1980-01-02</code> 为分界线划分未来测试集，同时澄清了一个常见误解——在预测测试期 <code>t</code> 日（比如 1982 年 5 月 10 日）时，使用测试期内已发生的 <strong><code>t − 1, t − 2, …, t − L</code> 历史滞后特征并不是泄露</strong>，因为站在 <code>t</code> 日开盘前，昨天的收盘价早已真实公布！真正致命的泄露，是让 <code>t + 1</code> 日的未来信息（或用未来训练出来的模型参数）倒流回 <code>t</code> 日！
+            <strong>2. 别把合法“历史滞后特征”当成泄露（NYSE 1962–1986，ISLP Ch. 10）：</strong>
+            ISLP 严格以 <code>1980-01-02</code> 为界划分未来测试集，同时澄清：预测测试期 <code>t</code> 日时，使用测试期内已发生的 <strong><code>t − 1, …, t − L</code> 历史滞后特征并不算泄露</strong>。
+          </p>
+          <p>
+            因为站在 <code>t</code> 日开盘前，昨天的收盘价早已真实公布；真正致命的泄露，是让 <code>t + 1</code> 日未来信息倒流回 <code>t</code> 日！
           </p>
         </CalloutBox>
       </section>
@@ -55,8 +58,10 @@ export const lesson08: LessonDefinition = {
           很多同学踩过随机 K-Fold 的坑后，立刻改成<strong>朴素顺序前向切分（Naive Walk-Forward）</strong>：永远用过去训练、紧接着测后面（比如前 100 天训练，第 101–130 天验证）。这样总彻底安全了吧？
         </p>
         <p>
-          <strong>如果你预测的是多期前瞻目标（比如预测未来 <code>h = 10</code> 天的累计收益率 <code>y_t = r_{'{'}t+1{'}'} + … + r_{'{'}t+10{'}'}</code>），朴素顺序切分依然在严重泄密！</strong>
-          掰手指头一算就明白：训练集最后一条样本是第 <code>100</code> 天，可它的标签 <code>y_100</code> 算的是第 <code>101</code> 天到第 <code>110</code> 天的真实涨跌——整整 <strong>10 天未来验证期行情</strong> 已经明目张胆写进了训练集的答案里！事实上，第 <code>92</code> 天到第 <code>100</code> 天这整整 <code>h − 1 = 9</code> 条训练样本的标签区间，全都跟验证集直接重叠！
+          <strong>如果你预测的是多期前瞻目标（如未来 <code>h = 10</code> 天累计收益 <code>y_t = r_{'{'}t+1{'}'} + … + r_{'{'}t+10{'}'}</code>），朴素顺序切分依然在严重泄密！</strong>
+        </p>
+        <p>
+          掰手指算：训练集末条样本是第 <code>100</code> 天，标签 <code>y_100</code> 算的是第 <code>101–110</code> 天的涨跌——整整 <strong>10 天未来验证期行情</strong>已写进训练答案！第 <code>92–100</code> 天共 <code>h − 1 = 9</code> 条训练标签区间都与验证集直接重叠！
         </p>
 
         <CalloutBox kind="intuition" title="工程防泄露双道防火墙：Purge（净化重叠）+ Embargo（禁运缓冲）[工程调参经验法则]">
@@ -81,7 +86,10 @@ export const lesson08: LessonDefinition = {
       <section className="lesson-section">
         <h2>3. 动手实验：亲眼抓捕红色泄密区 &amp; 试算多重检验假阳性雪崩</h2>
         <p>
-          下面这台实验室真实生成一条带记忆粘连的时间序列——<strong>AR(1) 一阶自回归状态</strong>（意思很简单：今天的状态约等于昨天乘以粘连系数 <code>φ</code> 再加一点新随机波动，<code>φ</code> 越接近 1 越粘连）叠加多期前瞻收益——并在同一份数据上同时跑完<strong>随机 K-Fold</strong>、<strong>朴素顺序切分（gap=0）</strong>、<strong>Purged+Embargo 隔离带</strong>以及从未触碰的<strong>真实未来留出集（Holdout）</strong>，下方还附带 ISLP 第 13 章的实时 <strong>FWER</strong>（反复试错下至少撞出 1 个纯靠运气假神模型的总概率）计算器：
+          下面这台实验室真实生成一条带记忆粘连的时间序列——<strong>AR(1) 一阶自回归状态</strong>（今天的状态约等于昨天乘以粘连系数 <code>φ</code> 再加新随机波动）叠加多期前瞻收益。
+        </p>
+        <p>
+          它会同时对比<strong>随机 K-Fold</strong>、<strong>朴素顺序切分（gap=0）</strong>、<strong>Purged+Embargo 隔离带</strong>以及<strong>真实未来留出集（Holdout）</strong>，下方还附带 ISLP 第 13 章的实时 <strong>FWER</strong>（反复试错撞出至少 1 个假神模型的总概率）计算器：
         </p>
         <ol>
           <li>
@@ -148,10 +156,16 @@ export const lesson08: LessonDefinition = {
 
         <CalloutBox kind="pitfall" title="刻进 DNA 的经典骗局：1,024 封股票预测信与 2,000 位基金经理（ISLP Ch. 13）">
           <p>
-            <strong>1. 1,024 封预测信骗局：</strong>骗子第一周给 <code>1,024</code> 人发信，一半说某股下周涨、一半说跌；第二周只给上周猜对的那 <code>512</code> 人继续对半发信……连发 10 周后，必然恰好有 <strong>1 个人连续 10 周 100% 收到神准预测</strong>（概率 <code>1/2^10 = 1/1024</code>），心甘情愿奉上全部身家！——在计算机上批量跑 1,000 组 LightGBM 特征与超参组合、只把回测最漂亮的那条曲线拿去上线，本质上就是<strong>自己给自己寄了 1,024 封预测信</strong>！
+            <strong>1. 1,024 封预测信骗局：</strong>骗子第一周给 <code>1,024</code> 人发信，一半说涨、一半说跌；第二周只给猜对的 <code>512</code> 人继续对半发信……连发 10 周后，必然有 <strong>1 人连续 10 周收到 100% 神准预测</strong>（概率 <code>1/2^10 = 1/1024</code>）。
           </p>
           <p>
-            <strong>2. <code>Fund</code> 2,000 位基金经理真实案例：</strong>在 2,000 位经理里，不做多重检验校正时有 <strong>13 位</strong> 表现 <code>p &lt; 0.001</code>（单看像千分之一罕见高手）；可一旦施加把门槛除以 2,000 的严格 <strong>Bonferroni 校正</strong>（全局 <code>α = 0.3</code>），只剩 <strong>1 人</strong> 站得住脚；即使放宽为“允许入选名单里最多混入 30% 误判”的 <strong>Benjamini-Hochberg 法</strong>（<code>q = 0.3</code>）挑出 279 人，里面也预期混进了约 <strong><code>83.7</code> 位纯靠抛硬币撞大运的假阳性</strong>！
+            在计算机上批量跑 1,000 组 LightGBM 特征与超参、只挑回测最漂亮的曲线去上线，本质上就是<strong>自己给自己寄了 1,024 封预测信</strong>！
+          </p>
+          <p>
+            <strong>2. <code>Fund</code> 2,000 位基金经理真实案例：</strong>不做多重检验校正时有 <strong>13 位</strong> <code>p &lt; 0.001</code>；施加门槛除以 2,000 的 <strong>Bonferroni 校正</strong>（全局 <code>α = 0.3</code>）后只剩 <strong>1 人</strong>。
+          </p>
+          <p>
+            即便放宽为 <strong>Benjamini-Hochberg 法</strong>（<code>q = 0.3</code>）挑出 279 人，里面仍预期混进了约 <strong><code>83.7</code> 位纯靠抛硬币撞大运的假阳性</strong>！
           </p>
         </CalloutBox>
 

@@ -92,9 +92,7 @@ export const lesson02: LessonDefinition = {
             <strong>对比三种射箭形态：</strong>依次点击顶部经典状态「太笨高偏差（欠拟合）」「黄金平衡点（最优）」「死记硬背高方差（过拟合）」，盯住右上角<strong>射箭靶心图</strong>里蓝点落点的位置与散开半径，并核对中间的「三项误差严丝合缝相加验算条」（残差始终是 <code>1e-16</code>——也就是小数点后 16 个零的电脑舍入误差，等于严丝合缝零误差！）。
           </li>
           <li>
-            <strong>反直觉大考验——切换到 K 近邻（KNN）：</strong>先花 3 秒记住 KNN 的极简规则：预测一个新点时，就找离它最近的{' '}
-            <code>K</code> 个历史邻居取平均（或投票）。现在点击右上角「K 近邻 KNN (K)」。注意这里有个新手必踩的坑：
-            <strong>对 KNN 来说，K 越小模型越灵活（1/K 越大）！</strong>把 <code>K</code> 拉到 <code>1</code>（只抄最近 1 个邻居），你会看到曲线疯了一样上下剧烈抖动（超高方差）；把 <code>K</code> 拉到 <code>22</code>（拉 22 个邻居混成一锅平均），曲线糊成一条僵硬的扁线（超高偏差）。
+            <strong>反直觉大考验——切换到 K 近邻（KNN）：</strong>KNN 预测新点时只看最近 <code>K</code> 个邻居的平均（或投票）。切到右上角「K 近邻 KNN (K)」注意：<strong>K 越小越灵活（1/K 越大）</strong>——<code>K=1</code> 疯狂抖动（超高方差），<code>K=22</code> 僵硬扁平（超高偏差）。
           </li>
           <li>
             <strong>体验“更多数据的威力”：</strong>切回「多项式回归 (d)」并停在 <code>d = 9</code>（高方差），然后把「每轮训练样本量 n」先拉低到{' '}
@@ -136,11 +134,10 @@ export const lesson02: LessonDefinition = {
           <strong>正则化（Regularization / 缩减 Shrinkage）</strong>。
         </p>
         <p>
-          你可以把正则化想象成给一匹精力过剩的烈马套上缰绳：线性回归里的<strong>岭回归（Ridge，L2 平方惩罚）</strong>和{' '}
-          <strong>Lasso（L1 绝对值惩罚）</strong>，故意给每个特征的权重系数加一点点“偷懒阻力”，不许系数为了迎合单个噪声点而拉得太大。代价是
-          <strong>主动接受了一丁点可控的偏差上升</strong>，换来的却是<strong>方差断崖式坍缩</strong>，总测试误差反而更低！
-          记住这把钥匙——后面学 XGBoost 和 LightGBM 时，你会发现它们的 <code>lambda_l2</code>、<code>lambda_l1</code>{' '}
-          和学习率收缩 <code>learning_rate</code>，骨子里全都是这根一模一样的“以微小偏差换巨大方差缩水”的缰绳。
+          你可以把正则化想象成给一匹精力过剩的烈马套上缰绳：<strong>岭回归（Ridge，L2）</strong>与 <strong>Lasso（L1）</strong> 故意给权重系数加一点“阻力”，不许它为迎合单个噪声点而拉得太大。
+        </p>
+        <p>
+          代价是<strong>主动接受一丁点偏差上升</strong>，换来<strong>方差断崖式坍缩</strong>，总误差反而更低！后面 XGBoost 和 LightGBM 的 <code>lambda_l2</code>、<code>learning_rate</code>，本质全都是同一根“以小偏差换大方差缩水”的缰绳。
         </p>
       </section>
 

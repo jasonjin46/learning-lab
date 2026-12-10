@@ -9,6 +9,8 @@ import {
 } from '../math/biasVariance';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL02BiasVarianceChallenge } from '../math/challenges';
 
 type BvPresetId = 'high_bias' | 'sweet_spot' | 'high_variance' | 'custom';
 
@@ -102,10 +104,10 @@ function buildBvInsight(
 
 export function Sim02BiasVariance() {
   const [modelType, setModelType] = useState<BiasVarianceModelType>('poly');
-  const [preset, setPreset] = useState<BvPresetId>('sweet_spot');
+  const [preset, setPreset] = useState<BvPresetId>('high_variance');
   const [signal, setSignal] = useState<BiasVariancePreset>('sine_quad');
-  const [degree, setDegree] = useState(3);
-  const [knnK, setKnnK] = useState(5);
+  const [degree, setDegree] = useState(10);
+  const [knnK, setKnnK] = useState(1);
   const [nRounds, setNRounds] = useState(45);
   const [noiseStd, setNoiseStd] = useState(0.35);
   const [nTrain, setNTrain] = useState(30);
@@ -511,7 +513,7 @@ export function Sim02BiasVariance() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(275px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 275px), 1fr))',
             gap: '0.9rem',
             alignItems: 'stretch',
           }}
@@ -560,7 +562,7 @@ export function Sim02BiasVariance() {
                       y1={y}
                       x2={spaghettiGeom.W - spaghettiGeom.pad.right}
                       y2={y}
-                      stroke="#e7e2d8"
+                      stroke="var(--chart-grid)"
                       strokeWidth={1}
                     />
                     <text
@@ -568,7 +570,7 @@ export function Sim02BiasVariance() {
                       y={y + 3.5}
                       textAnchor="end"
                       fontSize={9.5}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       {val.toFixed(1)}
@@ -582,7 +584,7 @@ export function Sim02BiasVariance() {
                 y1={spaghettiGeom.pad.top + spaghettiGeom.plotH}
                 x2={spaghettiGeom.W - spaghettiGeom.pad.right}
                 y2={spaghettiGeom.pad.top + spaghettiGeom.plotH}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
 
@@ -592,9 +594,9 @@ export function Sim02BiasVariance() {
                   <polyline
                     key={idx}
                     fill="none"
-                    stroke="#64748b"
+                    stroke="var(--ink-muted)"
                     strokeWidth={1.05}
-                    strokeOpacity={0.28}
+                    strokeOpacity={0.32}
                     points={spaghettiGeom.toPolyline(curve)}
                   />
                 ))}
@@ -602,7 +604,7 @@ export function Sim02BiasVariance() {
                 {/* True Curve */}
                 <polyline
                   fill="none"
-                  stroke="#0f766e"
+                  stroke="var(--accent-positive)"
                   strokeWidth={2.4}
                   strokeDasharray="6 4"
                   points={spaghettiGeom.toPolyline(result.trueCurve)}
@@ -611,7 +613,7 @@ export function Sim02BiasVariance() {
                 {/* Mean Curve E[f_hat] */}
                 <polyline
                   fill="none"
-                  stroke="#1d4ed8"
+                  stroke="var(--accent-primary)"
                   strokeWidth={2.8}
                   strokeLinejoin="round"
                   points={spaghettiGeom.toPolyline(result.meanCurve)}
@@ -625,7 +627,7 @@ export function Sim02BiasVariance() {
                   y={spaghettiGeom.H - 9}
                   textAnchor="middle"
                   fontSize={9.5}
-                  fill="#78716c"
+                  fill="var(--chart-label)"
                   fontFamily="var(--font-mono)"
                 >
                   {xv.toFixed(1)}
@@ -634,15 +636,15 @@ export function Sim02BiasVariance() {
             </svg>
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#64748b', opacity: 0.55 }} />
+                <span className="legend-swatch" style={{ background: 'var(--ink-muted)', opacity: 0.6 }} />
                 单轮拟合（越散 = 方差越大）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                 平均预测 E[f̂]
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                 真实规律 f(x)（蓝绿差距 = 偏差）
               </span>
             </div>
@@ -662,7 +664,7 @@ export function Sim02BiasVariance() {
               }}
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                <Crosshair size={14} color="#be123c" />
+                <Crosshair size={14} color="var(--accent-danger)" />
                 射箭靶心图（按真实误差等比缩放）
               </span>
               <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
@@ -682,8 +684,8 @@ export function Sim02BiasVariance() {
                   cx={bullseyeGeom.cx}
                   cy={bullseyeGeom.cy}
                   r={bullseyeGeom.maxR * frac}
-                  fill={i % 2 === 0 ? '#f4f0e8' : '#faf8f4'}
-                  stroke="#d6cfc2"
+                  fill={i % 2 === 0 ? 'var(--bg-subtle)' : 'var(--chart-surface)'}
+                  stroke="var(--chart-axis)"
                   strokeWidth={1}
                 />
               ))}
@@ -694,7 +696,7 @@ export function Sim02BiasVariance() {
                 y1={bullseyeGeom.cy}
                 x2={bullseyeGeom.cx + bullseyeGeom.maxR}
                 y2={bullseyeGeom.cy}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeDasharray="3 3"
               />
               <line
@@ -702,22 +704,22 @@ export function Sim02BiasVariance() {
                 y1={bullseyeGeom.cy - bullseyeGeom.maxR}
                 x2={bullseyeGeom.cx}
                 y2={bullseyeGeom.cy + bullseyeGeom.maxR}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeDasharray="3 3"
               />
 
               {/* Red True Bullseye */}
-              <circle cx={bullseyeGeom.cx} cy={bullseyeGeom.cy} r={6.5} fill="#be123c" fillOpacity={0.2} />
-              <circle cx={bullseyeGeom.cx} cy={bullseyeGeom.cy} r={3.2} fill="#be123c" />
+              <circle cx={bullseyeGeom.cx} cy={bullseyeGeom.cy} r={6.5} fill="var(--accent-danger)" fillOpacity={0.2} />
+              <circle cx={bullseyeGeom.cx} cy={bullseyeGeom.cy} r={3.2} fill="var(--accent-danger)" />
 
               {/* Dispersion circle (1 SD = sqrt(Var)) around bias centroid */}
               <circle
                 cx={bullseyeGeom.toSvgX(bullseyeGeom.biasCenterX)}
                 cy={bullseyeGeom.toSvgY(bullseyeGeom.biasCenterY)}
                 r={Math.min(bullseyeGeom.maxR * 1.15, bullseyeGeom.stdMagnitude * bullseyeGeom.scale)}
-                fill="#1d4ed8"
+                fill="var(--accent-primary)"
                 fillOpacity={0.08}
-                stroke="#1d4ed8"
+                stroke="var(--accent-primary)"
                 strokeWidth={1.3}
                 strokeDasharray="4 3"
               />
@@ -729,7 +731,7 @@ export function Sim02BiasVariance() {
                   y1={bullseyeGeom.cy}
                   x2={bullseyeGeom.toSvgX(bullseyeGeom.biasCenterX)}
                   y2={bullseyeGeom.toSvgY(bullseyeGeom.biasCenterY)}
-                  stroke="#b45309"
+                  stroke="var(--accent-warning)"
                   strokeWidth={2.2}
                 />
               )}
@@ -741,9 +743,9 @@ export function Sim02BiasVariance() {
                   cx={bullseyeGeom.toSvgX(d.x)}
                   cy={bullseyeGeom.toSvgY(d.y)}
                   r={3.2}
-                  fill="#1d4ed8"
+                  fill="var(--accent-primary)"
                   fillOpacity={0.78}
-                  stroke="#ffffff"
+                  stroke="var(--chart-surface)"
                   strokeWidth={0.9}
                 />
               ))}
@@ -752,8 +754,8 @@ export function Sim02BiasVariance() {
               <g
                 transform={`translate(${bullseyeGeom.toSvgX(bullseyeGeom.biasCenterX)}, ${bullseyeGeom.toSvgY(bullseyeGeom.biasCenterY)})`}
               >
-                <line x1={-5} y1={0} x2={5} y2={0} stroke="#b45309" strokeWidth={2.2} />
-                <line x1={0} y1={-5} x2={0} y2={5} stroke="#b45309" strokeWidth={2.2} />
+                <line x1={-5} y1={0} x2={5} y2={0} stroke="var(--accent-warning)" strokeWidth={2.2} />
+                <line x1={0} y1={-5} x2={0} y2={5} stroke="var(--accent-warning)" strokeWidth={2.2} />
               </g>
 
               {/* Bottom caption inside SVG */}
@@ -762,7 +764,7 @@ export function Sim02BiasVariance() {
                 y={bullseyeGeom.H - 6}
                 textAnchor="middle"
                 fontSize={9.5}
-                fill="#57534e"
+                fill="var(--ink-secondary)"
                 fontFamily="var(--font-mono)"
               >
                 偏心距|Bias|={bullseyeGeom.biasMagnitude.toFixed(2)} · 散开半径√Var={bullseyeGeom.stdMagnitude.toFixed(2)}
@@ -770,15 +772,15 @@ export function Sim02BiasVariance() {
             </svg>
             <div className="chart-legend" style={{ marginTop: '0.2rem', justifyContent: 'center' }}>
               <span className="legend-item">
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#be123c', display: 'inline-block' }} />
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-danger)', display: 'inline-block' }} />
                 真实红心
               </span>
               <span className="legend-item">
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#1d4ed8', display: 'inline-block' }} />
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-primary)', display: 'inline-block' }} />
                 各宇宙落点
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#b45309' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
                 偏差距离
               </span>
             </div>
@@ -828,29 +830,29 @@ export function Sim02BiasVariance() {
             aria-label="偏差平方、方差与不可约误差占比堆叠条"
           >
             <div
-              style={{ width: `${wBias}%`, background: '#d97706', transition: 'width 0.18s ease' }}
+              style={{ width: `${wBias}%`, background: 'var(--accent-warning)', transition: 'width 0.18s ease' }}
               title={`Bias²: ${pctShare(result.biasSquared, totalSafe)}`}
             />
             <div
-              style={{ width: `${wVar}%`, background: '#be123c', transition: 'width 0.18s ease' }}
+              style={{ width: `${wVar}%`, background: 'var(--accent-danger)', transition: 'width 0.18s ease' }}
               title={`Variance: ${pctShare(result.variance, totalSafe)}`}
             />
             <div
-              style={{ width: `${wNoise}%`, background: '#78716c', transition: 'width 0.18s ease' }}
+              style={{ width: `${wNoise}%`, background: 'var(--chart-label)', transition: 'width 0.18s ease' }}
               title={`σ²: ${pctShare(result.irreducibleError, totalSafe)}`}
             />
           </div>
           <div className="chart-legend" style={{ marginTop: '0.45rem' }}>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#d97706', height: 8, borderRadius: 2 }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-warning)', height: 8, borderRadius: 2 }} />
               Bias² 偏差平方：{pctShare(result.biasSquared, totalSafe)}
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#be123c', height: 8, borderRadius: 2 }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-danger)', height: 8, borderRadius: 2 }} />
               Variance 方差：{pctShare(result.variance, totalSafe)}
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#78716c', height: 8, borderRadius: 2 }} />
+              <span className="legend-swatch" style={{ background: 'var(--chart-label)', height: 8, borderRadius: 2 }} />
               σ² 不可约噪声：{pctShare(result.irreducibleError, totalSafe)}
             </span>
           </div>
@@ -903,7 +905,7 @@ export function Sim02BiasVariance() {
                     y1={y}
                     x2={sweepGeom.W - sweepGeom.pad.right}
                     y2={y}
-                    stroke="#e7e2d8"
+                    stroke="var(--chart-grid)"
                     strokeWidth={1}
                   />
                   <text
@@ -911,7 +913,7 @@ export function Sim02BiasVariance() {
                     y={y + 3.5}
                     textAnchor="end"
                     fontSize={10}
-                    fill="#78716c"
+                    fill="var(--chart-label)"
                     fontFamily="var(--font-mono)"
                   >
                     {fmt(val, 2)}
@@ -929,7 +931,7 @@ export function Sim02BiasVariance() {
                 0,
                 sweepGeom.pad.top + sweepGeom.plotH - sweepGeom.mapY(result.irreducibleError),
               )}
-              fill="#78716c"
+              fill="var(--chart-label)"
               fillOpacity={0.09}
             />
             <line
@@ -937,7 +939,7 @@ export function Sim02BiasVariance() {
               y1={sweepGeom.mapY(result.irreducibleError)}
               x2={sweepGeom.W - sweepGeom.pad.right}
               y2={sweepGeom.mapY(result.irreducibleError)}
-              stroke="#78716c"
+              stroke="var(--chart-label)"
               strokeWidth={1.3}
               strokeDasharray="5 4"
             />
@@ -947,7 +949,7 @@ export function Sim02BiasVariance() {
               textAnchor="end"
               fontSize={9.5}
               fontWeight={600}
-              fill="#57534e"
+              fill="var(--ink-secondary)"
               fontFamily="var(--font-sans)"
             >
               不可约噪声 σ² = {fmt(result.irreducibleError)}
@@ -960,7 +962,7 @@ export function Sim02BiasVariance() {
                 y1={sweepGeom.pad.top}
                 x2={sweepGeom.mapX(sweepGeom.optIdx)}
                 y2={sweepGeom.pad.top + sweepGeom.plotH}
-                stroke="#0f766e"
+                stroke="var(--accent-positive)"
                 strokeWidth={1.2}
                 strokeDasharray="3 3"
               />
@@ -974,7 +976,7 @@ export function Sim02BiasVariance() {
                   y1={sweepGeom.pad.top}
                   x2={sweepGeom.mapX(sweepGeom.activeIdx)}
                   y2={sweepGeom.pad.top + sweepGeom.plotH}
-                  stroke="#1d4ed8"
+                  stroke="var(--accent-primary)"
                   strokeWidth={1.6}
                   strokeDasharray="4 3"
                 />
@@ -988,7 +990,7 @@ export function Sim02BiasVariance() {
                   textAnchor={sweepGeom.mapX(sweepGeom.activeIdx) > sweepGeom.W - 88 ? 'end' : 'start'}
                   fontSize={10}
                   fontWeight={700}
-                  fill="#1d4ed8"
+                  fill="var(--accent-primary)"
                   fontFamily="var(--font-mono)"
                 >
                   当前 {sweepGeom.pts[sweepGeom.activeIdx].label}
@@ -1000,21 +1002,21 @@ export function Sim02BiasVariance() {
             <g clipPath="url(#sim02-sweep-clip)">
               <polyline
                 fill="none"
-                stroke="#d97706"
+                stroke="var(--accent-warning)"
                 strokeWidth={2.2}
                 strokeLinejoin="round"
                 points={sweepGeom.biasLine}
               />
               <polyline
                 fill="none"
-                stroke="#be123c"
+                stroke="var(--accent-danger)"
                 strokeWidth={2.2}
                 strokeLinejoin="round"
                 points={sweepGeom.varLine}
               />
               <polyline
                 fill="none"
-                stroke="#1d4ed8"
+                stroke="var(--accent-primary)"
                 strokeWidth={2.8}
                 strokeLinejoin="round"
                 points={sweepGeom.totalLine}
@@ -1028,7 +1030,7 @@ export function Sim02BiasVariance() {
                 textAnchor="end"
                 fontSize={9.5}
                 fontWeight={600}
-                fill="#be123c"
+                fill="var(--accent-danger)"
                 fontFamily="var(--font-sans)"
               >
                 ↑ 极高灵活度方差已冲破纵轴上限
@@ -1041,7 +1043,7 @@ export function Sim02BiasVariance() {
               y1={sweepGeom.pad.top + sweepGeom.plotH}
               x2={sweepGeom.W - sweepGeom.pad.right}
               y2={sweepGeom.pad.top + sweepGeom.plotH}
-              stroke="#d6cfc2"
+              stroke="var(--chart-axis)"
               strokeWidth={1}
             />
             {sweepGeom.pts.map((pt, idx) => (
@@ -1052,7 +1054,7 @@ export function Sim02BiasVariance() {
                 textAnchor="middle"
                 fontSize={10}
                 fontWeight={pt.complexity === result.complexity ? 700 : 400}
-                fill={pt.complexity === result.complexity ? '#1d4ed8' : '#78716c'}
+                fill={pt.complexity === result.complexity ? 'var(--accent-primary)' : 'var(--chart-label)'}
                 fontFamily="var(--font-mono)"
               >
                 {pt.label}
@@ -1061,19 +1063,19 @@ export function Sim02BiasVariance() {
           </svg>
           <div className="chart-legend">
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
               总期望测试 MSE (= Bias² + Var + σ²)
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#d97706' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
               Bias² 偏差平方（随灵活度单调下降）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#be123c' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
               Variance 方差（随灵活度单调爬升）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#78716c' }} />
+              <span className="legend-swatch" style={{ background: 'var(--chart-label)' }} />
               σ² 不可约噪声地板
             </span>
           </div>
@@ -1118,6 +1120,32 @@ export function Sim02BiasVariance() {
           <strong>实时直觉解读：</strong>
           {buildBvInsight(result, sweep.optimalComplexity, modelType)}
         </div>
+
+        {/* Guided Discovery Challenge */}
+        {(() => {
+          const challengeEval = evaluateL02BiasVarianceChallenge({ result });
+          return (
+            <ChallengeCard
+              courseSlug="ml-tree-models"
+              lessonId="lesson-02-bias-variance"
+              challengeId="ch-02-bias-variance"
+              title="收敛「意大利面条」发散，找到 Bias² 与 Variance 黄金交叉点"
+              goal="当前 10 次多项式（或 K=1 近邻）手抖剧烈、方差飙升。请把复杂度调回黄金平衡区，同时压低偏差平方与方差，让可约误差显著收缩。"
+              isSolved={challengeEval.isSolved}
+              checklist={challengeEval.checklist}
+              progressLabel={challengeEval.progressLabel}
+              hint="尝试把多项式次数调至 d ≈ 3（或切换 KNN 并把邻居数 K 调至 5~8），观察靶心散落半径和平行宇宙线条如何迅速收拢。"
+              insightSummary="模型越复杂，平均瞄准中心越准（Bias² ↓），但对样本噪声越敏感（Variance ↑）。优秀的算法（如随机森林、正则化 GBDT）正是通过专治两者之一来压低总误差。"
+              onResetChallenge={() => {
+                setModelType('poly');
+                setSignal('sine_quad');
+                setNTrain(30);
+                setSeed(101);
+                applyPreset(BV_PRESETS[2]);
+              }}
+            />
+          );
+        })()}
       </div>
     </section>
   );

@@ -23,6 +23,11 @@ import {
   type HorizontalGuide,
   type VerticalGuide,
 } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import {
+  evaluateL08TimeSeriesCvChallenge,
+  type CvMethodChoice,
+} from '../math/challenges';
 
 type PresetId = 'leak-disaster' | 'naive-overlap' | 'near-iid' | 'custom';
 
@@ -153,7 +158,7 @@ function FoldTimelineRow({
 
       <svg viewBox={`0 0 ${width} ${height}`} className="chart-svg" role="img" aria-label={`${title} 时间轴示意图`}>
         {/* Base timeline rail */}
-        <rect x={padL} y={6} width={plotW} height={22} rx={4} fill="#ebe5d9" />
+        <rect x={padL} y={6} width={plotW} height={22} rx={4} fill="var(--slider-track)" />
 
         {/* Purge + Embargo safe buffer band when applicable */}
         {isPurged && maxTrain >= 0 && minVal > maxTrain + 1 && (
@@ -163,8 +168,8 @@ function FoldTimelineRow({
               y={6}
               width={Math.min(horizon, minVal - maxTrain - 1) * cellW}
               height={22}
-              fill="#fef3c7"
-              stroke="#d97706"
+              fill="var(--accent-warning-soft)"
+              stroke="var(--accent-warning)"
               strokeWidth={0.9}
               strokeDasharray="3 2"
             />
@@ -174,8 +179,8 @@ function FoldTimelineRow({
                 y={6}
                 width={(minVal - maxTrain - 1 - horizon) * cellW}
                 height={22}
-                fill="#ede9fe"
-                stroke="#6d28d9"
+                fill="var(--accent-purple-soft)"
+                stroke="var(--accent-purple)"
                 strokeWidth={0.9}
                 strokeDasharray="2 2"
               />
@@ -190,8 +195,8 @@ function FoldTimelineRow({
             y={6}
             width={(holdoutStartIdx - devSize) * cellW}
             height={22}
-            fill="#f5f2eb"
-            stroke="#a8a29e"
+            fill="var(--bg-subtle)"
+            stroke="var(--ink-faint)"
             strokeWidth={0.8}
             strokeDasharray="2 2"
           />
@@ -200,13 +205,15 @@ function FoldTimelineRow({
         {/* Individual timestamp blocks for dev set */}
         {Array.from({ length: devSize }, (_, t) => {
           let fill: string | null = null;
+          let isLeak = false;
           if (valSet.has(t)) {
-            fill = '#0f766e'; // Validation
+            fill = 'var(--accent-positive)'; // Validation
           } else if (trainSet.has(t)) {
             if (overlapSet.has(t) || futureSet.has(t)) {
-              fill = '#be123c'; // Leaked train sample!
+              fill = 'var(--accent-danger)'; // Leaked train sample!
+              isLeak = true;
             } else {
-              fill = '#2563eb'; // Clean train sample
+              fill = 'var(--accent-primary)'; // Clean train sample
             }
           }
           if (!fill) return null;
@@ -218,7 +225,7 @@ function FoldTimelineRow({
               width={Math.max(1.2, cellW + 0.15)}
               height={22}
               fill={fill}
-              opacity={fill === '#be123c' ? 0.94 : 0.86}
+              opacity={isLeak ? 0.94 : 0.86}
             />
           );
         })}
@@ -230,8 +237,9 @@ function FoldTimelineRow({
           width={(totalT - holdoutStartIdx) * cellW}
           height={22}
           rx={3}
-          fill="#475569"
-          opacity={0.85}
+          fill="var(--bg-muted)"
+          stroke="var(--border-strong)"
+          strokeWidth={0.9}
         />
         <text
           x={padL + (holdoutStartIdx + (totalT - holdoutStartIdx) / 2) * cellW}
@@ -239,20 +247,20 @@ function FoldTimelineRow({
           textAnchor="middle"
           fontSize={9}
           fontWeight={600}
-          fill="#ffffff"
+          fill="var(--ink-primary)"
           fontFamily="var(--font-sans)"
         >
           未来留出集 Holdout
         </text>
 
         {/* Bottom annotations */}
-        <text x={padL} y={39} fontSize={8.5} fill="#78716c" fontFamily="var(--font-mono)">
+        <text x={padL} y={39} fontSize={8.5} fill="var(--chart-label)" fontFamily="var(--font-mono)">
           t=0
         </text>
-        <text x={padL + devSize * cellW} y={39} textAnchor="middle" fontSize={8.5} fill="#78716c" fontFamily="var(--font-mono)">
+        <text x={padL + devSize * cellW} y={39} textAnchor="middle" fontSize={8.5} fill="var(--chart-label)" fontFamily="var(--font-mono)">
           开发段终点 t={devSize - 1}
         </text>
-        <text x={width - padR} y={39} textAnchor="end" fontSize={8.5} fill="#78716c" fontFamily="var(--font-mono)">
+        <text x={width - padR} y={39} textAnchor="end" fontSize={8.5} fill="var(--chart-label)" fontFamily="var(--font-mono)">
           t={totalT - 1}
         </text>
       </svg>
@@ -282,6 +290,7 @@ export function Sim08TimeSeriesCv() {
   const [modelType, setModelType] = useState<'tree' | 'ridge'>('tree');
   const [seed, setSeed] = useState(42);
   const [selectedFoldIdx, setSelectedFoldIdx] = useState(2);
+  const [selectedCvMethod, setSelectedCvMethod] = useState<CvMethodChoice>('random-kfold');
 
   // Part B: Multiple-Testing FWER Calculator
   const [fwerM, setFwerM] = useState(100);
@@ -333,25 +342,25 @@ export function Sim08TimeSeriesCv() {
         label: '随机 K-Fold',
         subLabel: `泄露 ${experiment.randomKFold.avgLeakedTrainCount.toFixed(0)} 条/折`,
         value: experiment.randomKFold.cvMse,
-        color: '#be123c',
+        color: 'var(--accent-danger)',
       },
       {
         label: '朴素顺序切分',
         subLabel: `重叠 ${experiment.naiveWalkForward.avgOverlapTrainCount.toFixed(0)} 条/折`,
         value: experiment.naiveWalkForward.cvMse,
-        color: '#b45309',
+        color: 'var(--accent-warning)',
       },
       {
         label: 'Purged+Embargo',
         subLabel: '零泄露 (gap=h+e)',
         value: experiment.purgedWalkForward.cvMse,
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
       },
       {
         label: '真实未来留出集',
         subLabel: '未触碰真实未来',
         value: experiment.trueFutureMse,
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
       },
     ],
     [experiment],
@@ -386,20 +395,20 @@ export function Sim08TimeSeriesCv() {
       {
         id: 'fwer-pct',
         label: `FWER (α=${(fwerAlpha * 100).toFixed(1)}%)`,
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: vals,
         strokeWidth: 2.6,
       },
     ];
     const hGuides: HorizontalGuide[] = [
-      { y: 50, label: '50% 抛硬币线', color: '#b45309', dashed: true },
-      { y: 95, label: '95% 几乎必中假阳性', color: '#be123c', dashed: true },
+      { y: 50, label: '50% 抛硬币线', color: 'var(--accent-warning)', dashed: true },
+      { y: 95, label: '95% 几乎必中假阳性', color: 'var(--accent-danger)', dashed: true },
     ];
     const vGuides: VerticalGuide[] = [
       {
         xIndex: nearestIdx,
         label: `m=${fwerM} ⇒ ${(fwerValue * 100).toFixed(1)}%`,
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
       },
     ];
     return { series, hGuides, vGuides, ks };
@@ -611,22 +620,22 @@ export function Sim08TimeSeriesCv() {
 
           <div className="chart-legend" style={{ marginTop: 0 }}>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#2563eb' }} />干净训练集
+              <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />干净训练集
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#be123c' }} />泄露训练样本（未来/重叠）
+              <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />泄露训练样本（未来/重叠）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#d97706' }} />Purge 净化带 (h={horizon})
+              <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />Purge 净化带 (h={horizon})
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#6d28d9' }} />Embargo 禁运带 (e={embargo})
+              <span className="legend-swatch" style={{ background: 'var(--accent-purple)' }} />Embargo 禁运带 (e={embargo})
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#0f766e' }} />验证集（模拟考）
+              <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />验证集（模拟考）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#475569' }} />未触碰未来终考 (Holdout)
+              <span className="legend-swatch" style={{ background: 'var(--border-strong)' }} />未触碰未来终考 (Holdout)
             </span>
           </div>
         </div>
@@ -684,6 +693,72 @@ export function Sim08TimeSeriesCv() {
           </span>
           {buildCvInsight(experiment, phi, horizon, embargo)}
         </div>
+
+        {/* Production CV Protocol Selector + Guided Discovery Challenge */}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.5rem',
+            padding: '0.7rem 0.9rem',
+            background: 'var(--bg-page)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-md)',
+          }}
+        >
+          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-primary)' }}>
+            选择你要上线部署的交叉验证方案：
+          </span>
+          <div className="pill-group" role="group" aria-label="选择上线交叉验证方案">
+            {(
+              [
+                { id: 'random-kfold', label: '1. 随机 K-Fold' },
+                { id: 'naive-walk-forward', label: '2. 朴素顺序 Walk-Forward' },
+                { id: 'purged-walk-forward', label: '3. Purged + Embargo Walk-Forward' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`pill-btn ${selectedCvMethod === opt.id ? 'active' : ''}`}
+                onClick={() => setSelectedCvMethod(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {(() => {
+          const challengeEval = evaluateL08TimeSeriesCvChallenge({
+            experiment,
+            selectedMethod: selectedCvMethod,
+            phi,
+            horizon,
+            embargo,
+          });
+          return (
+            <ChallengeCard
+              courseSlug="ml-tree-models"
+              lessonId="lesson-08-timeseries-cv-leakage"
+              challengeId="ch-08-timeseries-cv"
+              title="识破随机 K-Fold 虚假低误差，选出零泄露时序审计方案"
+              goal="在高自相关（φ ≥ 0.70）且多期前瞻（h ≥ 5）的非独立时序环境里，对比三种时间轴切分结果，选择真正零样本泄露、能诚实反映未来留出集误差的验证规程，并配置有效 Embargo 禁运缓冲带（e ≥ 2）。"
+              isSolved={challengeEval.isSolved}
+              checklist={challengeEval.checklist}
+              progressLabel={challengeEval.progressLabel}
+              hint="观察上方三条时间轴与 MSE 柱状图：随机 K-Fold 和朴素顺序切分都有红条（泄露样本），把上线方案切换为「3. Purged + Embargo Walk-Forward」并确保 Embargo e ≥ 2。"
+              insightSummary="时序建模最致命的错觉是“随机 K-Fold 报出的极低 MSE”。只要存在自相关 φ 和多期预测跨度 h，就必须按时间排序并加上 Purge (h) + Embargo (e) 隔离带，再用 FWER 防多重试探假阳性。"
+              onResetChallenge={() => {
+                setSeed(42);
+                applyPreset(PRESETS[0]);
+                setSelectedCvMethod('random-kfold');
+              }}
+            />
+          );
+        })()}
 
         {/* Divider & PART B: Interactive Multiple-Testing FWER Calculator */}
         <div

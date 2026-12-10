@@ -19,6 +19,8 @@ import {
 } from '../math/moneyCreation';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL01Challenge } from '../math/challenges';
 
 type LabMode = 'modern' | 'multiplier';
 
@@ -152,6 +154,29 @@ export function Sim01MoneyCreation() {
     [initialDeposit, rr, excessReserveRatio, currencyDrainRatio],
   );
 
+  const l01Challenge = useMemo(
+    () =>
+      evaluateL01Challenge({
+        initialBalanceSheet: INITIAL_BANK_BS,
+        loanAmount,
+        interbankTransferRatio,
+        refluxRatio,
+        collectiveExpansion,
+        qeAmount,
+      }),
+    [loanAmount, interbankTransferRatio, refluxRatio, collectiveExpansion, qeAmount],
+  );
+
+  const handleResetChallenge = () => {
+    setMode('modern');
+    setActiveActionTag('loan');
+    setLoanAmount(20);
+    setRefluxRatio(0);
+    setInterbankTransferRatio(0);
+    setCollectiveExpansion(false);
+    setQeAmount(0);
+  };
+
   // Action handlers for Mode 1
   const handleActionLoan = () => {
     setActiveActionTag('loan');
@@ -251,27 +276,27 @@ export function Sim01MoneyCreation() {
     };
 
     const initAssets = buildStack([
-      { key: 'bonds', label: '债券', value: bs0.bonds, color: '#64748b' },
-      { key: 'loans', label: '客户贷款', value: bs0.loans, color: '#1d4ed8' },
-      { key: 'reserves', label: '央行准备金', value: Math.max(0, bs0.reserves), color: '#0f766e' },
+      { key: 'bonds', label: '债券', value: bs0.bonds, color: 'var(--ink-secondary)' },
+      { key: 'loans', label: '客户贷款', value: bs0.loans, color: 'var(--accent-primary)' },
+      { key: 'reserves', label: '央行准备金', value: Math.max(0, bs0.reserves), color: 'var(--accent-positive)' },
     ]);
 
     const initLiab = buildStack([
-      { key: 'equity', label: '股东权益', value: bs0.equity, color: '#b45309' },
-      { key: 'nonDep', label: '非存款债', value: bs0.nonDepositLiab, color: '#78716c' },
-      { key: 'deposits', label: '客户存款', value: bs0.deposits, color: '#0284c7' },
+      { key: 'equity', label: '股东权益', value: bs0.equity, color: 'var(--accent-warning)' },
+      { key: 'nonDep', label: '非存款债', value: bs0.nonDepositLiab, color: 'var(--ink-muted)' },
+      { key: 'deposits', label: '客户存款', value: bs0.deposits, color: 'var(--accent-purple)' },
     ]);
 
     const currAssets = buildStack([
-      { key: 'bonds', label: '债券', value: bs1.bonds, color: '#64748b' },
-      { key: 'loans', label: '客户贷款', value: bs1.loans, color: '#1d4ed8' },
-      { key: 'reserves', label: '央行准备金', value: Math.max(0, bs1.reserves), color: '#0f766e' },
+      { key: 'bonds', label: '债券', value: bs1.bonds, color: 'var(--ink-secondary)' },
+      { key: 'loans', label: '客户贷款', value: bs1.loans, color: 'var(--accent-primary)' },
+      { key: 'reserves', label: '央行准备金', value: Math.max(0, bs1.reserves), color: 'var(--accent-positive)' },
     ]);
 
     const currLiab = buildStack([
-      { key: 'equity', label: '股东权益', value: bs1.equity, color: '#b45309' },
-      { key: 'nonDep', label: '非存款债', value: bs1.nonDepositLiab, color: '#78716c' },
-      { key: 'deposits', label: '客户存款', value: bs1.deposits, color: '#0284c7' },
+      { key: 'equity', label: '股东权益', value: bs1.equity, color: 'var(--accent-warning)' },
+      { key: 'nonDep', label: '非存款债', value: bs1.nonDepositLiab, color: 'var(--ink-muted)' },
+      { key: 'deposits', label: '客户存款', value: bs1.deposits, color: 'var(--accent-purple)' },
     ]);
 
     const equityLineY = baseY - toH(bs0.equity);
@@ -600,7 +625,7 @@ export function Sim01MoneyCreation() {
                   textAnchor="middle"
                   fontSize={12}
                   fontWeight={700}
-                  fill="#57534e"
+                  fill="var(--ink-secondary)"
                   fontFamily="var(--font-sans)"
                 >
                   初始账本（总计 {fmtM(initialTotals.totalAssets)}）
@@ -611,7 +636,7 @@ export function Sim01MoneyCreation() {
                   textAnchor="middle"
                   fontSize={12}
                   fontWeight={700}
-                  fill="#1c1917"
+                  fill="var(--chart-label-strong)"
                   fontFamily="var(--font-sans)"
                 >
                   操作后实时账本（总计 {fmtM(bankSim.totalAssets)}）
@@ -623,7 +648,7 @@ export function Sim01MoneyCreation() {
                   y1={16}
                   x2={345}
                   y2={tAccountSvg.baseY + 26}
-                  stroke="#d6cfc2"
+                  stroke="var(--chart-axis)"
                   strokeDasharray="4 4"
                   strokeWidth={1.2}
                 />
@@ -634,7 +659,7 @@ export function Sim01MoneyCreation() {
                   y1={tAccountSvg.baseY}
                   x2={686}
                   y2={tAccountSvg.baseY}
-                  stroke="#a8a29e"
+                  stroke="var(--chart-axis)"
                   strokeWidth={1.3}
                 />
 
@@ -644,7 +669,7 @@ export function Sim01MoneyCreation() {
                   y1={tAccountSvg.equityLineY}
                   x2={686}
                   y2={tAccountSvg.equityLineY}
-                  stroke="#b45309"
+                  stroke="var(--accent-warning)"
                   strokeWidth={1.2}
                   strokeDasharray="5 3"
                   opacity={0.75}
@@ -656,9 +681,9 @@ export function Sim01MoneyCreation() {
                     width={136}
                     height={30}
                     rx={5}
-                    fill="#fffbeb"
-                    stroke="#f59e0b"
-                    strokeWidth={0.9}
+                    fill="var(--bg-surface)"
+                    stroke="var(--accent-warning)"
+                    strokeWidth={1}
                   />
                   <text
                     x={0}
@@ -666,7 +691,7 @@ export function Sim01MoneyCreation() {
                     textAnchor="middle"
                     fontSize={9}
                     fontWeight={700}
-                    fill="#b45309"
+                    fill="var(--accent-warning)"
                     fontFamily="var(--font-sans)"
                   >
                     股东权益恒定线
@@ -677,7 +702,7 @@ export function Sim01MoneyCreation() {
                     textAnchor="middle"
                     fontSize={9}
                     fontWeight={600}
-                    fill="#92400e"
+                    fill="var(--accent-warning)"
                     fontFamily="var(--font-mono)"
                   >
                     = {fmtM(bankSim.final.equity)} (Δ = 0.0)
@@ -698,7 +723,7 @@ export function Sim01MoneyCreation() {
                       textAnchor="middle"
                       fontSize={10.5}
                       fontWeight={600}
-                      fill="#57534e"
+                      fill="var(--ink-secondary)"
                       fontFamily="var(--font-sans)"
                     >
                       {col.title}
@@ -713,7 +738,7 @@ export function Sim01MoneyCreation() {
                           rx={3}
                           fill={seg.color}
                           opacity={0.9}
-                          stroke="#ffffff"
+                          stroke="var(--chart-surface)"
                           strokeWidth={1}
                         />
                         {seg.h >= 16 && (
@@ -723,7 +748,7 @@ export function Sim01MoneyCreation() {
                             textAnchor="middle"
                             fontSize={10}
                             fontWeight={600}
-                            fill="#ffffff"
+                            fill="var(--badge-solid-fg)"
                             fontFamily="var(--font-mono)"
                           >
                             {fmtM(seg.value)}
@@ -737,7 +762,7 @@ export function Sim01MoneyCreation() {
                       textAnchor="middle"
                       fontSize={10.5}
                       fontWeight={700}
-                      fill="#1c1917"
+                      fill="var(--chart-label-strong)"
                       fontFamily="var(--font-mono)"
                     >
                       净计 {fmtM(col.total)}
@@ -754,7 +779,7 @@ export function Sim01MoneyCreation() {
                       width={tAccountSvg.barW}
                       height={tAccountSvg.deficitH}
                       rx={3}
-                      fill="#be123c"
+                      fill="var(--accent-danger)"
                       opacity={0.9}
                     />
                     <text
@@ -763,7 +788,7 @@ export function Sim01MoneyCreation() {
                       textAnchor="middle"
                       fontSize={10}
                       fontWeight={700}
-                      fill="#be123c"
+                      fill="var(--accent-danger)"
                       fontFamily="var(--font-mono)"
                     >
                       准备金缺口 {fmtM(bankSim.final.reserves)}
@@ -778,7 +803,7 @@ export function Sim01MoneyCreation() {
                   textAnchor="middle"
                   fontSize={18}
                   fontWeight={700}
-                  fill="#0f766e"
+                  fill="var(--accent-positive)"
                   fontFamily="var(--font-mono)"
                 >
                   ≡
@@ -787,27 +812,27 @@ export function Sim01MoneyCreation() {
 
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)', height: 8 }} />
                   央行准备金（{fmtM(bankSim.final.reserves)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)', height: 8 }} />
                   客户贷款（{fmtM(bankSim.final.loans)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#64748b', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--ink-secondary)', height: 8 }} />
                   持有债券（{fmtM(bankSim.final.bonds)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0284c7', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-purple)', height: 8 }} />
                   客户存款·广义货币（{fmtM(bankSim.final.deposits)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#78716c', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--ink-muted)', height: 8 }} />
                   非存款债务·如发债（{fmtM(bankSim.final.nonDepositLiab)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#b45309', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-warning)', height: 8 }} />
                   股东权益（恒定 {fmtM(bankSim.final.equity)}）
                 </span>
               </div>
@@ -1066,7 +1091,7 @@ export function Sim01MoneyCreation() {
                             y1={y}
                             x2={multiplierChart.svgW - multiplierChart.pad.right}
                             y2={y}
-                            stroke="#e7e2d8"
+                            stroke="var(--chart-grid)"
                             strokeWidth={1}
                           />
                           <text
@@ -1074,7 +1099,7 @@ export function Sim01MoneyCreation() {
                             y={y + 4}
                             textAnchor="end"
                             fontSize={10}
-                            fill="#78716c"
+                            fill="var(--chart-label)"
                             fontFamily="var(--font-mono)"
                           >
                             ${val.toFixed(1)}M
@@ -1089,7 +1114,7 @@ export function Sim01MoneyCreation() {
                       y1={multiplierChart.ceilingY}
                       x2={multiplierChart.svgW - multiplierChart.pad.right}
                       y2={multiplierChart.ceilingY}
-                      stroke="#0f766e"
+                      stroke="var(--accent-positive)"
                       strokeWidth={1.4}
                       strokeDasharray="5 4"
                     />
@@ -1099,7 +1124,7 @@ export function Sim01MoneyCreation() {
                       textAnchor="end"
                       fontSize={10}
                       fontWeight={600}
-                      fill="#0f766e"
+                      fill="var(--accent-positive)"
                       fontFamily="var(--font-sans)"
                     >
                       理论极限 M1 = ${(multSim.totalM1 ?? 0).toFixed(1)}M
@@ -1120,7 +1145,7 @@ export function Sim01MoneyCreation() {
                             width={multiplierChart.barW}
                             height={depH}
                             rx={3}
-                            fill="#1d4ed8"
+                            fill="var(--accent-primary)"
                             opacity={0.78}
                           />
                           {row.currencyHeld > 0.01 && (
@@ -1130,7 +1155,7 @@ export function Sim01MoneyCreation() {
                               width={multiplierChart.barW}
                               height={Math.max(1, curH)}
                               rx={2}
-                              fill="#b45309"
+                              fill="var(--accent-warning)"
                               opacity={0.85}
                             />
                           )}
@@ -1139,7 +1164,7 @@ export function Sim01MoneyCreation() {
                             y={multiplierChart.svgH - 14}
                             textAnchor="middle"
                             fontSize={10}
-                            fill="#57534e"
+                            fill="var(--chart-label)"
                             fontFamily="var(--font-mono)"
                           >
                             第{row.round}轮
@@ -1151,7 +1176,7 @@ export function Sim01MoneyCreation() {
                     {/* Cumulative M1 line (right Y axis scale) */}
                     <polyline
                       fill="none"
-                      stroke="#0f766e"
+                      stroke="var(--accent-positive)"
                       strokeWidth={2.5}
                       strokeLinejoin="round"
                       points={multiplierChart.cumLinePts}
@@ -1162,7 +1187,7 @@ export function Sim01MoneyCreation() {
                         cx={multiplierChart.cx(idx)}
                         cy={multiplierChart.mapCumY(row.cumulativeM1)}
                         r={3}
-                        fill="#0f766e"
+                        fill="var(--accent-positive)"
                       />
                     ))}
 
@@ -1177,7 +1202,7 @@ export function Sim01MoneyCreation() {
                           y={y + 4}
                           textAnchor="start"
                           fontSize={10}
-                          fill="#0f766e"
+                          fill="var(--accent-positive)"
                           fontFamily="var(--font-mono)"
                         >
                           ${val.toFixed(0)}M
@@ -1187,15 +1212,15 @@ export function Sim01MoneyCreation() {
                   </svg>
                   <div className="chart-legend">
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#1d4ed8', height: 8 }} />
+                      <span className="legend-swatch" style={{ background: 'var(--accent-primary)', height: 8 }} />
                       每轮新增存款（左轴）
                     </span>
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#b45309', height: 8 }} />
+                      <span className="legend-swatch" style={{ background: 'var(--accent-warning)', height: 8 }} />
                       每轮公众现金漏出（左轴）
                     </span>
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                      <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                       累计总 M1 扩张曲线（右轴，15 轮已收敛 {fmtPct(multSim.convergedFraction, 1)}）
                     </span>
                   </div>
@@ -1243,6 +1268,32 @@ export function Sim01MoneyCreation() {
             </div>
           </>
         )}
+
+        {mode === 'multiplier' && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setMode('modern')}
+            >
+              切回「现代银行账本」调节闯关参数
+            </button>
+          </div>
+        )}
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-01-money-creation"
+          challengeId="ch-01-bank-reserve-brake"
+          title="闯关任务：在跨行清算与回流刹车中稳健扩表"
+          goal="在「现代银行账本」模式中发放贷款 L ≥ +30 且承受跨行转账流出 ≥ 30%（保持“全体银行同步扩张”开关关闭），同时维持全社会广义货币净增 ≥ +20、本行央行准备金余额 ≥ 5.0。"
+          isSolved={l01Challenge.isSolved}
+          hint="先将「发放新贷款规模 L」拉至 +30 以上并把「跨行转账流出比例」拉到 30%+；若准备金跌得过低，可适当控制贷款规模或用适量「回流还贷」减少净流出，但注意保留至少 +20 广义货币净增。"
+          insightSummary="单家银行绝不是无成本印钱机器：放贷确实能在资产负债表两侧瞬间创造存款，但一旦客户把新存款转往他行，本行必须划出真金白银的央行准备金。只有控制扩表节奏、留足准备金缓冲（或依托全行稳健流动性），才能在不触发同业高息拆借红灯的前提下安全创造信用。"
+          checklist={l01Challenge.checklist}
+          progressLabel={l01Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );

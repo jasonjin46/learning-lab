@@ -10,6 +10,8 @@ import {
 } from '../math/yieldCurveProbit';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL06Challenge } from '../math/challenges';
 
 type ActivePresetId = HistoricalCurvePreset['id'] | 'moderate_inversion' | 'custom';
 
@@ -106,6 +108,16 @@ export function Sim06YieldCurveProbit() {
     setExpectedPathShift(DEFAULT_MODERATE.expectedPathShift);
     setTermPremium(DEFAULT_MODERATE.termPremium);
   };
+
+  const l06Challenge = useMemo(
+    () =>
+      evaluateL06Challenge({
+        shortRate3m,
+        expectedPathShift,
+        termPremium,
+      }),
+    [shortRate3m, expectedPathShift, termPremium],
+  );
 
   // --- SVG 1: Stylized Yield Curve (3M -> 30Y) ---
   const ycWidth = 420;
@@ -327,7 +339,7 @@ export function Sim06YieldCurveProbit() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
             gap: '0.85rem',
           }}
         >
@@ -373,7 +385,7 @@ export function Sim06YieldCurveProbit() {
                       y1={y}
                       x2={ycWidth - ycPad.right}
                       y2={y}
-                      stroke="#e7e2d8"
+                      stroke="var(--chart-grid)"
                       strokeWidth={1}
                     />
                     <text
@@ -381,7 +393,7 @@ export function Sim06YieldCurveProbit() {
                       y={y + 3.5}
                       textAnchor="end"
                       fontSize={10}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       {val.toFixed(1)}%
@@ -396,32 +408,55 @@ export function Sim06YieldCurveProbit() {
                 y1={ycMapY(curve.yield3mPp)}
                 x2={ycWidth - ycPad.right}
                 y2={ycMapY(curve.yield3mPp)}
-                stroke={curve.spread10y3m < 0 ? '#be123c' : '#a8a29e'}
+                stroke={curve.spread10y3m < 0 ? 'var(--accent-danger)' : 'var(--chart-axis)'}
                 strokeWidth={1.2}
                 strokeDasharray="4 4"
               />
-              <text
-                x={ycWidth - ycPad.right - 2}
-                y={Math.max(ycPad.top + 11, ycMapY(curve.yield3mPp) - 5)}
-                textAnchor="end"
-                fontSize={9.5}
-                fontWeight={600}
-                fill={curve.spread10y3m < 0 ? '#be123c' : '#78716c'}
-                fontFamily="var(--font-sans)"
-              >
-                3M 短端水平 ({curve.yield3mPp.toFixed(2)}%)
-              </text>
+              {(() => {
+                const refBaseY = ycMapY(curve.yield3mPp);
+                const refLabelY =
+                  curve.spread10y3m < 0
+                    ? Math.max(ycPad.top + 11, refBaseY - 6)
+                    : Math.min(ycPad.top + ycPlotH - 5, refBaseY + 14);
+                const refPillW = 114;
+                const refPillX = ycWidth - ycPad.right - refPillW;
+                return (
+                  <g>
+                    <rect
+                      x={refPillX}
+                      y={refLabelY - 10.5}
+                      width={refPillW}
+                      height={14}
+                      rx={3}
+                      fill="var(--chart-surface)"
+                      fillOpacity={0.9}
+                    />
+                    <text
+                      x={ycWidth - ycPad.right - 3}
+                      y={refLabelY}
+                      textAnchor="end"
+                      fontSize={9.5}
+                      fontWeight={600}
+                      fill={curve.spread10y3m < 0 ? 'var(--accent-danger)' : 'var(--chart-label)'}
+                      fontFamily="var(--font-sans)"
+                    >
+                      3M 短端水平 ({curve.yield3mPp.toFixed(2)}%)
+                    </text>
+                  </g>
+                );
+              })()}
 
               {/* Term premium shaded band */}
               {showDecomposition && (
                 <>
                   <polygon
                     points={ycAreaPolygon}
-                    fill={termPremium >= 0 ? 'rgba(15, 118, 110, 0.14)' : 'rgba(180, 83, 9, 0.16)'}
+                    fill={termPremium >= 0 ? 'var(--accent-positive-soft)' : 'var(--accent-warning-soft)'}
+                    opacity={0.75}
                   />
                   <polyline
                     fill="none"
-                    stroke="#78716c"
+                    stroke="var(--chart-label)"
                     strokeWidth={1.6}
                     strokeDasharray="5 4"
                     points={ycExpPath}
@@ -435,7 +470,7 @@ export function Sim06YieldCurveProbit() {
                 y1={ycMapY(curve.yield3mPp)}
                 x2={ycMapX(5)}
                 y2={ycMapY(curve.yield10yPp)}
-                stroke={curve.spread10y3m < 0 ? '#be123c' : '#0f766e'}
+                stroke={curve.spread10y3m < 0 ? 'var(--accent-danger)' : 'var(--accent-positive)'}
                 strokeWidth={2.2}
                 strokeOpacity={0.75}
               />
@@ -443,7 +478,7 @@ export function Sim06YieldCurveProbit() {
               {/* Main yield curve */}
               <polyline
                 fill="none"
-                stroke={curve.spread10y3m < 0 ? '#be123c' : '#1d4ed8'}
+                stroke={curve.spread10y3m < 0 ? 'var(--accent-danger)' : 'var(--accent-primary)'}
                 strokeWidth={2.8}
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -464,33 +499,56 @@ export function Sim06YieldCurveProbit() {
                       fill={
                         isKey
                           ? curve.spread10y3m < 0
-                            ? '#be123c'
-                            : '#1d4ed8'
-                          : '#ffffff'
+                            ? 'var(--accent-danger)'
+                            : 'var(--accent-primary)'
+                          : 'var(--chart-surface)'
                       }
-                      stroke={curve.spread10y3m < 0 ? '#be123c' : '#1d4ed8'}
+                      stroke={curve.spread10y3m < 0 ? 'var(--accent-danger)' : 'var(--accent-primary)'}
                       strokeWidth={2}
                     />
-                    {isKey && (
-                      <text
-                        x={cx}
-                        y={cy > ycPad.top + 22 ? cy - 9 : cy + 16}
-                        textAnchor="middle"
-                        fontSize={9.5}
-                        fontWeight={700}
-                        fill="#1c1917"
-                        fontFamily="var(--font-mono)"
-                      >
-                        {pt.yieldPp.toFixed(2)}%
-                      </text>
-                    )}
+                    {isKey && (() => {
+                      const placeBelow =
+                        pt.tenor === '10Y'
+                          ? curve.spread10y3m < 0
+                          : curve.spread10y3m >= 0;
+                      const labelY = placeBelow
+                        ? Math.min(ycPad.top + ycPlotH - 5, cy + 18)
+                        : Math.max(ycPad.top + 11, cy - 11);
+                      const pillW = 44;
+                      return (
+                        <g>
+                          <rect
+                            x={cx - pillW / 2}
+                            y={labelY - 10.5}
+                            width={pillW}
+                            height={14}
+                            rx={4}
+                            fill="var(--chart-surface)"
+                            fillOpacity={0.92}
+                            stroke="var(--border-subtle)"
+                            strokeWidth={0.75}
+                          />
+                          <text
+                            x={cx}
+                            y={labelY}
+                            textAnchor="middle"
+                            fontSize={9.5}
+                            fontWeight={700}
+                            fill="var(--chart-label-strong)"
+                            fontFamily="var(--font-mono)"
+                          >
+                            {pt.yieldPp.toFixed(2)}%
+                          </text>
+                        </g>
+                      );
+                    })()}
                     <text
                       x={cx}
                       y={ycHeight - 12}
                       textAnchor="middle"
                       fontSize={10}
                       fontWeight={isKey ? 700 : 500}
-                      fill={isKey ? '#1c1917' : '#78716c'}
+                      fill={isKey ? 'var(--chart-label-strong)' : 'var(--chart-label)'}
                       fontFamily="var(--font-mono)"
                     >
                       {pt.tenor}
@@ -505,7 +563,7 @@ export function Sim06YieldCurveProbit() {
                 y1={ycPad.top + ycPlotH}
                 x2={ycWidth - ycPad.right}
                 y2={ycPad.top + ycPlotH}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
             </svg>
@@ -514,7 +572,7 @@ export function Sim06YieldCurveProbit() {
               <span className="legend-item">
                 <span
                   className="legend-swatch"
-                  style={{ background: curve.spread10y3m < 0 ? '#be123c' : '#1d4ed8' }}
+                  style={{ background: curve.spread10y3m < 0 ? 'var(--accent-danger)' : 'var(--accent-primary)' }}
                 />
                 总收益率（预期 + 期限溢价）
               </span>
@@ -524,7 +582,7 @@ export function Sim06YieldCurveProbit() {
                     className="legend-swatch"
                     style={{
                       background: 'transparent',
-                      borderTop: '2px dashed #78716c',
+                      borderTop: '2px dashed var(--chart-label)',
                       height: 0,
                     }}
                   />
@@ -586,14 +644,15 @@ export function Sim06YieldCurveProbit() {
                 y={pbPad.top}
                 width={pbMapX(0) - pbPad.left}
                 height={pbPlotH}
-                fill="rgba(190, 18, 60, 0.055)"
+                fill="var(--accent-danger-soft)"
+                opacity={0.65}
               />
               <text
                 x={pbPad.left + 8}
                 y={pbPad.top + pbPlotH - 9}
                 fontSize={9.5}
                 fontWeight={600}
-                fill="#be123c"
+                fill="var(--accent-danger)"
                 fontFamily="var(--font-sans)"
               >
                 倒挂区 (10Y &lt; 3M)
@@ -609,7 +668,7 @@ export function Sim06YieldCurveProbit() {
                       y1={y}
                       x2={pbWidth - pbPad.right}
                       y2={y}
-                      stroke="#e7e2d8"
+                      stroke="var(--chart-grid)"
                       strokeWidth={1}
                     />
                     <text
@@ -617,7 +676,7 @@ export function Sim06YieldCurveProbit() {
                       y={y + 3.5}
                       textAnchor="end"
                       fontSize={10}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       {pct}%
@@ -632,7 +691,7 @@ export function Sim06YieldCurveProbit() {
                 y1={pbMapY(10)}
                 x2={pbWidth - pbPad.right}
                 y2={pbMapY(10)}
-                stroke="#0f766e"
+                stroke="var(--accent-positive)"
                 strokeWidth={1.1}
                 strokeDasharray="4 3"
               />
@@ -642,7 +701,7 @@ export function Sim06YieldCurveProbit() {
                 textAnchor="end"
                 fontSize={9}
                 fontWeight={600}
-                fill="#0f766e"
+                fill="var(--accent-positive)"
                 fontFamily="var(--font-sans)"
               >
                 常态基线 10%
@@ -654,7 +713,7 @@ export function Sim06YieldCurveProbit() {
                 y1={pbMapY(50)}
                 x2={pbWidth - pbPad.right}
                 y2={pbMapY(50)}
-                stroke="#b45309"
+                stroke="var(--accent-warning)"
                 strokeWidth={1.1}
                 strokeDasharray="3 3"
               />
@@ -664,7 +723,7 @@ export function Sim06YieldCurveProbit() {
                 textAnchor="end"
                 fontSize={9}
                 fontWeight={600}
-                fill="#b45309"
+                fill="var(--accent-warning)"
                 fontFamily="var(--font-sans)"
               >
                 50% 线 (-0.82%)
@@ -676,7 +735,7 @@ export function Sim06YieldCurveProbit() {
                 y1={pbPad.top}
                 x2={pbMapX(0)}
                 y2={pbPad.top + pbPlotH}
-                stroke="#78716c"
+                stroke="var(--chart-label)"
                 strokeWidth={1.2}
                 strokeDasharray="4 3"
               />
@@ -684,7 +743,7 @@ export function Sim06YieldCurveProbit() {
               {/* Smooth Probit Curve */}
               <polyline
                 fill="none"
-                stroke="#1d4ed8"
+                stroke="var(--accent-primary)"
                 strokeWidth={2.6}
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -698,8 +757,8 @@ export function Sim06YieldCurveProbit() {
                   cx={pbMapX(row.spreadPp)}
                   cy={pbMapY(row.officialProbPct)}
                   r={3.2}
-                  fill="#ffffff"
-                  stroke="#64748b"
+                  fill="var(--chart-surface)"
+                  stroke="var(--chart-label)"
                   strokeWidth={1.5}
                 />
               ))}
@@ -710,7 +769,7 @@ export function Sim06YieldCurveProbit() {
                 y1={dotY}
                 x2={dotX}
                 y2={pbPad.top + pbPlotH}
-                stroke="#be123c"
+                stroke="var(--accent-danger)"
                 strokeWidth={1.2}
                 strokeDasharray="3 3"
               />
@@ -719,52 +778,55 @@ export function Sim06YieldCurveProbit() {
                 y1={dotY}
                 x2={dotX}
                 y2={dotY}
-                stroke="#be123c"
+                stroke="var(--accent-danger)"
                 strokeWidth={1.2}
                 strokeDasharray="3 3"
               />
-              <circle cx={dotX} cy={dotY} r={8.5} fill="rgba(190, 18, 60, 0.18)" />
+              <circle cx={dotX} cy={dotY} r={8.5} fill="var(--accent-danger-soft)" />
               <circle
                 cx={dotX}
                 cy={dotY}
                 r={5.2}
-                fill="#be123c"
-                stroke="#ffffff"
+                fill="var(--accent-danger)"
+                stroke="var(--chart-surface)"
                 strokeWidth={2}
               />
 
               {/* Dynamic callout badge near marker */}
               <g
                 transform={`translate(${
-                  dotX > pbWidth - 128 ? dotX - 108 : dotX + 10
-                }, ${Math.max(pbPad.top + 4, Math.min(pbPad.top + pbPlotH - 34, dotY - 18))})`}
+                  dotX > pbWidth - 130 ? dotX - 112 : dotX + 10
+                }, ${Math.max(pbPad.top + 4, Math.min(pbPad.top + pbPlotH - 36, dotY - 18))})`}
               >
                 <rect
                   x={0}
                   y={0}
-                  width={100}
-                  height={28}
+                  width={104}
+                  height={30}
                   rx={6}
-                  fill="#1c1917"
-                  fillOpacity={0.88}
+                  fill="var(--bg-subtle)"
+                  fillOpacity={0.96}
+                  stroke="var(--border-strong)"
+                  strokeWidth={1}
                 />
                 <text
-                  x={50}
-                  y={12}
+                  x={52}
+                  y={12.5}
                   textAnchor="middle"
                   fontSize={9.2}
                   fontWeight={700}
-                  fill="#ffffff"
+                  fill="var(--ink-primary)"
                   fontFamily="var(--font-mono)"
                 >
                   衰退概率 {curve.recessionProb4QPct.toFixed(1)}%
                 </text>
                 <text
-                  x={50}
-                  y={23}
+                  x={52}
+                  y={24}
                   textAnchor="middle"
                   fontSize={8.5}
-                  fill="#e7e5e4"
+                  fontWeight={600}
+                  fill="var(--ink-secondary)"
                   fontFamily="var(--font-mono)"
                 >
                   利差 {formatSignedPp(curve.spread10y3m)}
@@ -780,7 +842,7 @@ export function Sim06YieldCurveProbit() {
                   textAnchor="middle"
                   fontSize={10}
                   fontWeight={s === 0 ? 700 : 500}
-                  fill={s === 0 ? '#1c1917' : '#78716c'}
+                  fill={s === 0 ? 'var(--chart-label-strong)' : 'var(--chart-label)'}
                   fontFamily="var(--font-mono)"
                 >
                   {s > 0 ? `+${s}%` : `${s}%`}
@@ -791,20 +853,20 @@ export function Sim06YieldCurveProbit() {
                 y1={pbPad.top + pbPlotH}
                 x2={pbWidth - pbPad.right}
                 y2={pbPad.top + pbPlotH}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
             </svg>
 
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                 Probit 概率映射（1960–1995 官方表拟合）
               </span>
               <span className="legend-item">
                 <span
                   className="legend-swatch"
-                  style={{ background: '#be123c', width: 8, height: 8, borderRadius: '50%' }}
+                  style={{ background: 'var(--accent-danger)', width: 8, height: 8, borderRadius: '50%' }}
                 />
                 当前定位点{isSpreadClipped ? '（已贴边）' : ''}
               </span>
@@ -911,6 +973,20 @@ export function Sim06YieldCurveProbit() {
             selectedHistorical,
           )}
         </div>
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-06-yield-curve-recession"
+          challengeId="ch-06-probit-recession-alert"
+          title="闯关任务：构造跨过 60% 警戒线的深度倒挂与低期限溢价压测"
+          goal="下调「未来短期利率路径预期变化」并把「10 年期期限溢价」压至 ≤ +0.15%，使 10Y−3M 利差跨过 -0.82% 进入深度倒挂，将 4 季度前瞻衰退概率推升至 ≥ 60.0%。"
+          isSolved={l06Challenge.isSolved}
+          hint="默认 -0.50% 中度倒挂对应的衰退概率只有 39.9%。试着把「未来短期利率路径预期变化」向左拖到 -1.30% 以下，同时把「10 年期期限溢价」降到 ≤ +0.15%（也可点击「2022–23 倒挂滞后与 SVB 误读警示」预设对比）。"
+          insightSummary="10Y−3M 利差 = 预期利率路径变化 + 期限溢价。因此即使市场对未来降息的预期没变，一旦央行 QE 或避险买盘压低了长期期限溢价，收益率曲线就会更容易深跌进倒挂区、触发更高 Probit 衰退警报——这正是 2008 年后解读曲线倒挂时必须同步排查“体制漂移”的原因。"
+          checklist={l06Challenge.checklist}
+          progressLabel={l06Challenge.progressLabel}
+          onResetChallenge={resetDefault}
+        />
       </div>
     </section>
   );

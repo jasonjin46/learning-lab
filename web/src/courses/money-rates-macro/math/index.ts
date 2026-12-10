@@ -9,3 +9,4 @@ export * from './creditCycle';
 export * from './fiscalDebtDynamics';
 export * from './fxCapitalFlows';
 export * from './macroQuadrants';
+export * from './challenges';

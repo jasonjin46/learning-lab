@@ -79,7 +79,10 @@ export const lesson05: LessonDefinition = {
           上面用“真实值减预测值（<code>y − F</code>）”打比方非常顺口，但仔细一想会卡壳：这招只对<strong>平方损失（L2 / MSE）</strong>成立！如果我想用抗异常值的 <strong>L1 绝对损失</strong>、<strong>Huber 损失</strong>，或者做<strong>二分类预测概率（Log-Loss）</strong>，该拿什么当“错题残差”呢？
         </p>
         <p>
-          2001 年，斯坦福统计大师 Jerome Friedman 在奠基论文中完成了惊艳一跃：你可以把<strong>梯度下降</strong>想象成蒙眼站在雾蒙蒙的山坡上——脚下哪边往下坡倾斜得最陡，就朝哪边迈一小步。与其只调整几个数字参数，Friedman 直接把<strong>整个预测函数在 N 个样本上的预测值向量</strong> <code>[F(x₁), …, F(x_N)]</code> 当作下山对象！在每一轮 <code>m</code>，对任意平滑可求导的损失函数 <code>L(y, F)</code>，顺着下山最快的方向求一次<strong>负梯度</strong>：
+          2001 年，斯坦福统计大师 Jerome Friedman 在奠基论文中完成了惊艳一跃：把<strong>梯度下降</strong>想象成蒙眼站在雾蒙蒙的山坡上——脚下哪边往下坡倾斜得最陡，就朝哪边迈一小步。
+        </p>
+        <p>
+          与其只调几个参数，Friedman 直接把<strong>预测函数在 N 个样本上的输出向量</strong> <code>[F(x₁), …, F(x_N)]</code> 当作下山对象！在每一轮 <code>m</code>，对任意平滑可求导的损失函数 <code>L(y, F)</code>，顺着下山最快的方向求一次<strong>负梯度</strong>：
         </p>
 
         <CalloutBox kind="intuition" title="大白话翻译：什么是“伪残差（Pseudo-Residuals）”？">
@@ -90,7 +93,10 @@ export const lesson05: LessonDefinition = {
             别被偏导符号吓到——它其实就是损失地形在每个样本点上的<strong>“最速下坡箭头”</strong>：箭头朝上说明当前预测猜低了，箭头朝下说明猜高了，箭头长度代表有多急着改。恰好在 L2 平方损失 <code>½(y − F)²</code> 下，这个负梯度算出来正好等于 <code>y − F</code>（字面残差）！
           </p>
           <p>
-            更妙的是 Friedman 的两步分离设计：第一步，不管外层任务是抗噪回归还是二分类，内层建树永远只需用最快的 <strong>MSE 回归树</strong>去拟合这批负梯度箭头，划出 <code>J</code> 个叶区域；第二步（TreeBoost 独门秘技），树分好之后，<strong>在每一片叶子内部单独求解原始损失 L 的精确最优叶权 <code>γ_jm</code></strong>，再乘以学习率 <code>ν</code> 累加进总模型！
+            更妙的是 Friedman 的两步分离设计：第一步，不管外层任务是抗噪回归还是二分类，内层永远只需用最快的 <strong>MSE 回归树</strong>去拟合这批负梯度箭头，划出 <code>J</code> 个叶区域。
+          </p>
+          <p>
+            第二步（TreeBoost 独门秘技）：树分好之后，<strong>在每一片叶子内部单独求解原始损失 L 的精确最优叶权 <code>γ_jm</code></strong>，再乘以学习率 <code>ν</code> 累加进总模型！
           </p>
         </CalloutBox>
 
@@ -134,11 +140,17 @@ export const lesson05: LessonDefinition = {
         </div>
 
         <p style={{ fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>
-          <strong>零基础速懂最后一行：</strong>做二分类时，多棵树相加很容易算出 <code>−0.3</code> 或 <code>1.8</code>，这显然不是合法的 0%–100% 概率。所以 GBDT 先让树在可以自由加减的<strong>对数几率（log-odds，即赔率取对数）</strong>上累加，最后再套上一层 S 形压缩函数 <strong>Sigmoid <code>σ(F)</code></strong>，把任何实数平滑压回 0 到 1 之间变成概率；而表里的<strong>牛顿步</strong>就是同时结合坡度与弯度算出的一步精准更新。
+          <strong>零基础速懂最后一行：</strong>做二分类时，多棵树相加很容易算出 <code>−0.3</code> 或 <code>1.8</code>，这显然不是合法的 0%–100% 概率。
+        </p>
+        <p style={{ fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>
+          因此 GBDT 先在自由加减的<strong>对数几率（log-odds）</strong>上累加，再套上 <strong>Sigmoid <code>σ(F)</code></strong> 压回 <code>(0, 1)</code> 概率；表里的<strong>牛顿步</strong>就是结合坡度与弯度的一步精准更新。
         </p>
 
         <p>
-          顺带揭开一个初学者常忽略的结构规律：所谓<strong>“二阶交互”</strong>，是指两个特征必须联手才触发变化（比如“收入低 <em>且</em> 负债高”才高风险违约）。一棵只有 <code>J</code> 片叶子的树（最多经历 <code>J − 1</code> 次分裂），从根到叶路径上最多只能组合 <code>min(J − 1, p)</code> 个特征！因为 GBDT 只是把很多棵树加起来，所以<strong>整个 GBDT 集成的最高变量交互阶数，被单棵树的叶数 J 死死卡住</strong>：
+          顺带揭开一个常被忽略的结构规律：所谓<strong>“二阶交互”</strong>，是指两个特征必须联手才触发变化（比如“收入低 <em>且</em> 负债高”才高风险违约）。
+        </p>
+        <p>
+          一棵只有 <code>J</code> 片叶子的树（最多 <code>J − 1</code> 次分裂），从根到叶最多组合 <code>min(J − 1, p)</code> 个特征。因为 GBDT 只是把树加起来，<strong>整个集成的最高变量交互阶数，被单棵树的叶数 J 死死卡住</strong>：
         </p>
         <ul>
           <li>
@@ -248,17 +260,17 @@ export const lesson05: LessonDefinition = {
         </p>
         <ul>
           <li>
-            <strong>洞见 1（降幅高达 33% 且有边际甜点）：</strong>不加收缩（<code>ν = 1.0</code>）时，LS 回归在第 <strong>15 轮</strong>、Deviance 在第 <strong>20 轮</strong>就光速触底开始过拟合；把学习率降到 <code>ν = 0.06</code> 后，虽然需要更多轮数，但 LS 测试误差直接从 <code>0.48</code> 暴降到 <code>0.32</code>（整整砍掉 <strong>33%</strong>），LAD 从 <code>0.57</code> 降至 <code>0.35</code>（砍掉 <strong>39%</strong>）！继续压到 <code>0.03</code> 误差几乎不再下降，只是白白多花 2~3 倍算力。
+            <strong>洞见 1（降幅 33% 且有边际甜点）：</strong>不收缩（<code>ν = 1.0</code>）时，LS 第 15 轮、Deviance 第 20 轮就过拟合；降到 <code>ν = 0.06</code>，LS 测试误差砍掉 <strong>33%</strong>（0.48→0.32），LAD 砍掉 <strong>39%</strong>（0.57→0.35）。压到 <code>0.03</code> 收益微薄，只多花 2~3 倍算力。
           </li>
           <li>
-            <strong>洞见 2（必须是“每步增量收缩”，事后整体缩放无效！）：</strong>Friedman 专门做过对照：如果先按 <code>ν = 1.0</code> 训完所有树，最后再统一乘个缩放系数（全局收缩），效果微乎其微！只有<strong>每步收缩</strong>才会改写下一轮的残差分布，诱导后续树长出完全不同、更加多元的分裂路径。更震撼的是（Friedman Fig. 4–5）：无收缩时三大 Boosting 算法流派 <code>LK_TreeBoost</code>、<code>LogitBoost</code>、<code>AdaBoost.MH</code> 误差相差最高达 15%，但一旦全都开启 <code>ν = 0.1</code> 收缩，三者差距几乎彻底消失！
+            <strong>洞见 2（必须“每步收缩”，事后缩放无效）：</strong>按 <code>ν = 1.0</code> 训完再统一缩放几乎无效！只有每步收缩能改写残差并诱导多元分裂路径；Friedman Fig. 4–5 显示，<code>ν = 0.1</code> 让三大 Boosting 流派原本高达 15% 的差距几乎归零！
           </li>
           <li>
-            <strong>洞见 3（校准与准确率的惊人背离，第 10 课伏笔！）：</strong>盯着 <code>ν = 1.0</code> 那一行右侧两列——衡量概率准确度的 <strong>Deviance 在第 20 轮就见底并开始严重过拟合恶化</strong>，但 <strong>0-1 分类错分率竟然一路继续下降到第 436 轮</strong>！原因在于：错分率只看预测值正负号有没有跨过 0，而概率校准依赖数值幅度。所以“分类准确率还在涨”绝不代表你的输出概率没有彻底失真！
+            <strong>洞见 3（校准与准确率背离，第 10 课伏笔）：</strong>看 <code>ν = 1.0</code> 右两列——Deviance 在第 20 轮见底恶化，但 <strong>0-1 错分率仍一路降到第 436 轮</strong>！准确率还在涨绝不代表概率没失真。
           </li>
         </ul>
         <p>
-          此外，在每轮拟合弱树前开启<strong>随机行子采样（<code>subsample &lt; 1.0</code>，无放回抽样）</strong>，既能直接提速，又能像 Bagging 一样给串行残差树注入随机去相关扰动，进一步压低方差——这就是现代 XGBoost 与 LightGBM 标配的“随机梯度提升（Stochastic Gradient Boosting）”思想。
+          此外，每轮拟合弱树前开启<strong>随机行子采样（<code>subsample &lt; 1.0</code>，无放回抽样）</strong>，既能提速，又能像 Bagging 一样给串行残差树注入去相关扰动压低方差——这就是现代 XGBoost 与 LightGBM 标配的“随机梯度提升”。
         </p>
       </section>
 
@@ -278,13 +290,27 @@ export const lesson05: LessonDefinition = {
             </li>
           </ul>
           <p>
-            <strong>Friedman (2001) §6.2 硬核铁证（100 组随机目标函数，SNR = 1:1）：</strong>在干净的正态噪声下，<code>L2 (+0.2% 差于最优，73/100 胜)</code> 与 <code>Huber (+0.9%，27/100 胜)</code> 几乎并驾齐驱，<code>L1 (+7.4%)</code> 略逊；但一旦换成极端重尾的 <strong>Slash 噪声</strong>，<strong><code>L2 (LS_TreeBoost)</code> 相对误差暴涨 <code>+364.6%</code>（0/100 胜，平均误差高达 0.95，仅解释 5% 方差）彻底崩坏</strong>，而 <strong><code>Huber (M_TreeBoost)</code> 仅落后最优 <code>+1.0%</code>（68/100 夺冠）</strong>，<code>L1 (LAD)</code> 也稳守 <code>+4.1%</code>（32/100 胜）！因此只要数据可能存在标签脏点或重尾尖峰，务必远离裸 L2，果断测试 Huber 或 L1。
+            <strong>Friedman (2001) §6.2 硬核铁证（100 组随机目标函数，SNR = 1:1）：</strong>
+          </p>
+          <ul>
+            <li>
+              <strong>干净正态噪声下：</strong><code>L2 (+0.2% 差于最优，73/100 胜)</code> 与 <code>Huber (+0.9%，27/100 胜)</code> 并驾齐驱，<code>L1 (+7.4%)</code> 略逊。
+            </li>
+            <li>
+              <strong>极端重尾 Slash 噪声下：</strong><code>L2 (LS_TreeBoost)</code> 相对误差暴涨 <strong><code>+364.6%</code>（0/100 胜，平均误差 0.95，仅解释 5% 方差）</strong>彻底崩坏；而 <code>Huber (M_TreeBoost)</code> 仅落后最优 <strong><code>+1.0%</code>（68/100 夺冠）</strong>，<code>L1 (LAD)</code> 也稳守 <code>+4.1%</code>（32/100 胜）！
+            </li>
+          </ul>
+          <p>
+            因此只要数据可能存在标签脏点或重尾尖峰，务必远离裸 L2，果断测试 Huber 或 L1。
           </p>
         </CalloutBox>
 
         <CalloutBox kind="boundary" title="反洗脑红线二：GBDT 树数 M 必然会过拟合，且学习率 ν > 1 过冲、ν ≥ 2 指数爆炸！">
           <p>
-            <strong>与第 4 课随机森林的本质对立：</strong>ISLP Fig. 8.13 在 <code>Heart</code> 数据上直接把 Boosting 与另一种贝叶斯树集成（BART）同框对比——Boosting 的训练误差一路贴向 0，但测试误差在几百轮之后明显抬头反弹！因为串行残差接力在吃光真实规律之后，就会开始精准背诵每一条训练噪声 <code>εᵢ</code>。工程上必须遵守铁律：<strong>“小学习率 ν + 足够大上限 M + 独立验证集早停（Early Stopping）”</strong>。
+            <strong>与第 4 课随机森林的本质对立：</strong>ISLP Fig. 8.13 在 <code>Heart</code> 数据上将 Boosting 与 BART 对比——Boosting 训练误差一路贴向 0，但测试误差在几百轮后明显抬头反弹！
+          </p>
+          <p>
+            原因在于串行接力吃光真实规律后，便开始精准背诵噪声 <code>εᵢ</code>。工程上必须严守铁律：<strong>“小学习率 ν + 足够大上限 M + 独立验证集早停（Early Stopping）”</strong>。
           </p>
           <p>
             <strong>学习率越界的精确算术炸弹：</strong>假设某轮 L2 弱树精准拟合了当前残差 <code>r₀</code>，更新一步后的新残差为 <code>r₁ = (1 − ν) · r₀</code>，新均方误差为 <code>MSE₁ = (1 − ν)² · MSE₀</code>：
@@ -301,7 +327,10 @@ export const lesson05: LessonDefinition = {
             </li>
           </ul>
           <p>
-            <strong>通往下一课的钥匙：</strong>Friedman (2001) 的经典 GBDT 在建树分裂时只用了<strong>一阶梯度（MSE 拟合伪残差）</strong>，直到算叶权时才对 Log-Loss 借用了一下二阶牛顿步。如果把<strong>二阶曲率（Hessian hᵢ）与显式正则项（λ, γ）</strong>直接贯通进每一次切分打分，再叠加上直方图分桶、GOSS、EFB 与 Leaf-wise 提速引擎——那就是下一课要彻底拆透的 <strong>XGBoost 与 LightGBM 现代架构革命</strong>！
+            <strong>通往下一课的钥匙：</strong>Friedman (2001) 经典 GBDT 在建树分裂时只用了<strong>一阶梯度</strong>，直到算叶权时才对 Log-Loss 借用二阶牛顿步。
+          </p>
+          <p>
+            若把<strong>二阶曲率（Hessian hᵢ）与显式正则项（λ, γ）</strong>直接贯通进每次切分打分，再叠加上直方图分桶、GOSS、EFB 与 Leaf-wise 提速引擎——那就是下一课的 <strong>XGBoost 与 LightGBM 现代架构革命</strong>！
           </p>
         </CalloutBox>
       </section>

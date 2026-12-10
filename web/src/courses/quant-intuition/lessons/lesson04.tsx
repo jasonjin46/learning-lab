@@ -43,24 +43,26 @@ export const lesson04: LessonDefinition = {
         </ul>
         <p>
           别小看这区区万分之几——<strong>一旦乘以高频换手，微薄费率会被成百上千倍地放大</strong>！
-          按照 Harvey 等人的年化换手成本公式：<code>年化费用 = 2 × 单边成本 × 平均持仓敞口 × 年换手次数</code>。
+          按照 Harvey 公式：<code>年化费用 = 2 × 单边成本 × 平均持仓敞口 × 年换手次数</code>。
+        </p>
+        <p>
           如果你每天按 <code>0.055%</code> 的 Taker 费率来回开平 2 次（往返 <code>0.11%</code>），光显性手续费一年就吃掉{' '}
           <strong>0.11% × 2 × 365 = 80.3% 的本金</strong>！
         </p>
         <p>
-          在永续套利中，这种放大更令人咋舌（先认识金融里度量极小费率的常用单位<strong>基点 bp/bps</strong>：<code>1 bp = 万分之一 = 0.01%</code>，<code>10 bps = 0.10%</code>）。
-          因为资金费每 8 小时结算一次（一年 <code>κ = 1,095</code> 期），
-          He 等人的论文证明，哪怕是 Binance VIP 8 顶级机构（现货 + 永续双腿往返 Maker 仅 <code>4.86 bps</code>，即万分之 4.86），
-          折算出的年化套利门槛（无套利摩擦带）也高达 <strong>±53.2%/年</strong>；普通散户 VIP 1（<code>16.38 bps</code>）面对的成本墙更是高达{' '}
+          在永续套利中，这种放大更令人咋舌（先认识度量极小费率的单位<strong>基点 bp/bps</strong>：<code>1 bp = 万分之一 = 0.01%</code>）。因为资金费每 8 小时结算一次（一年 <code>κ = 1,095</code> 期）：
+        </p>
+        <p>
+          He 等人的论文证明，哪怕是 Binance VIP 8 顶级机构（双腿往返 Maker 仅 <code>4.86 bps</code>），年化套利摩擦带也高达 <strong>±53.2%/年</strong>；普通散户 VIP 1（<code>16.38 bps</code>）面对的成本墙更是高达{' '}
           <strong>±179.4%/年</strong>！
         </p>
 
         <CalloutBox kind="pitfall" title="微观执行暗坑：下了限价单，为什么依然被收了 2.75 倍 Taker 费？">
           <p>
             很多新手以为“只要我选的是 Limit（限价单），就一定按 Maker 收费”。大错特错！
-            Bybit 官方规则明确举例：如果你没勾选 <strong>Post-Only（只做 Maker）</strong>，在卖一价 <code>$67,042</code> 时挂了{' '}
-            <code>$67,080</code> 的买单，系统虽然按更优的 <code>$67,042</code> 立刻帮你成交了，但因为你是<strong>立即吃掉了对手挂单</strong>，
-            依然按 <strong>0.055% Taker</strong> 收费——足足贵出 2.75 倍！
+          </p>
+          <p>
+            Bybit 官方规则举例：若没勾 <strong>Post-Only</strong>，在卖一价 <code>$67,042</code> 挂 <code>$67,080</code> 买单，系统按 <code>$67,042</code> 立即吃单成交，照样按 <strong>0.055% Taker</strong> 收费（贵 2.75 倍）！
           </p>
         </CalloutBox>
       </section>
@@ -72,19 +74,23 @@ export const lesson04: LessonDefinition = {
           这相当于<strong>只在游泳池风平浪静时测试救生艇</strong>。
         </p>
         <p>
-          真实盘口深度会随行情剧烈伸缩：在平静的常态市场，Binance BTC 永续的真实买卖价差（买一价和卖一价的鸿沟）中位数细如发丝，只有{' '}
-          <strong>0.11 bps</strong>（但注意跨所差异悬殊：同期抽样中 Bybit 的有效价差已是 Binance 的 <strong>2 倍到 10 倍</strong>）。
-          可一旦行情暴走，两个灾难会同时降临：
+          真实盘口深度会随行情剧烈伸缩：在平静的常态市场，Binance BTC 永续的真实买卖价差（买一价与卖一价的鸿沟）中位数细如发丝，只有{' '}
+          <strong>0.11 bps</strong>。
+        </p>
+        <p>
+          跨所差异已经很悬殊（同期抽样中 Bybit 有效价差已是 Binance 的 <strong>2 倍到 10 倍</strong>）；可一旦行情暴走，两大灾难还会同时降临：
         </p>
         <ul>
           <li>
             <strong>有效价差瞬间断崖放大</strong>：2020-03-12 暴跌当日，BTC 永续有效价差暴涨逾 10 倍，飙升至 <strong>5.95 bps</strong>。
           </li>
           <li>
-            <strong>套利容量触顶引发 3 倍价格冲击跃升</strong>：平时做市商和套利者有充足的保证金吸收你的订单；
-            可一旦永续与现货价差（基差）极度拉大，套利者的保证金被全部占满、接不动新单（供给曲线撞上折线拐点），每 1 个百分点急着市价成交的主动单（主动订单流）引发的价格冲击，
-            就会从常态的 <strong>0.031 bp</strong> 骤然跃升整整 <strong>3 倍</strong> 至 <strong>0.094 bp</strong>（基于 22,129 个 8 小时周期的硬核实证）！
-            也就是说，你最想赶紧止损或追单的那一刻，恰好是滑点最贵、盘口最薄的那一刻。
+            <strong>套利容量触顶引发 3 倍价格冲击跃升</strong>：平时做市商和套利者有充足保证金吸收订单；一旦基差极度拉大、套利保证金占满（供给曲线撞上拐点）：
+            <ul>
+              <li>
+                基于 22,129 个 8 小时周期的实证，主动订单流的价格冲击就会从常态 <strong>0.031 bp</strong> 骤升 <strong>3 倍</strong>至 <strong>0.094 bp</strong>——最想止损追单时滑点最贵！
+              </li>
+            </ul>
           </li>
         </ul>
       </section>
@@ -114,9 +120,13 @@ export const lesson04: LessonDefinition = {
             五大主流币有高达 <strong>41.7%–50.4%</strong> 的 8 小时结算，<strong>精确等于常数 0.01%</strong>，一分不差！
           </li>
           <li>
-            很多人坚信“BTC 长期正资金费是因为加密散户永远狂热做多”。但论文做了一个精彩的反事实实验：
-            <strong>BTC 真实年化资金费均值是 +15.3%，可一旦剥离 Clamp 死区还原成纯线性溢价，均值竟然变成了 -3.9%（正负号彻底翻转！）</strong>
-            原来这每年十几个点的正资金费，很大程度上是交易所制度性硬垫出来的 <code>+10.95%/年</code> 基线利率！
+            <strong>反事实检验推翻“散户永远狂热做多”错觉：</strong>
+            BTC 真实年化资金费均值是 <strong>+15.3%</strong>，可剥离 Clamp 死区还原为纯线性溢价后，均值竟翻转为 <strong>-3.9%</strong>！
+            <ul>
+              <li>
+                原来这每年十几个点的正资金费，很大程度是交易所制度性硬垫出来的 <code>+10.95%/年</code> 基线利率。
+              </li>
+            </ul>
           </li>
         </ul>
       </section>
@@ -147,24 +157,30 @@ export const lesson04: LessonDefinition = {
 
         <CalloutBox kind="pitfall" title="踩坑 1：BNBUSDT 的 I = 0 陷阱——静态吃资金费惨亏 -33.61%！">
           <p>
-            很多科普文章把「现货买多 + 永续做空」（行话叫<strong>静态 Carry 吃资金费</strong>：涨跌互抵，专吃多头付来的资金费）吹成稳赚不赔的币圈余额宝。但论文对五大主流币的实证检验揪出了一个血淋淋的反例：
+            很多科普文章把「现货买多 + 永续做空」（静态 Carry 吃资金费）吹成稳赚不赔的余额宝。但论文对五大主流币的实证揪出了一个血淋淋的反例：
+          </p>
+          <p>
             在 Binance 上，BTC/ETH/DOGE/ADA 的基线利率都是 <code>I = +0.01%/8h</code>，唯独 <strong>BNBUSDT 的基线利率设为 I = 0</strong>！
           </p>
           <p>
-            少了每年 <code>+10.95%</code> 的制度安全垫后，BNBUSDT 真实平均资金费跌为 <strong>-0.1%</strong>。
-            无脑静态持有“多现货 + 空永续”的策略在 BNBUSDT 上全样本录得<strong>年化收益 -5.14%、夏普比率 -0.66、最大回撤深达 -33.61%</strong>！
-            做策略前不看单个合约的规则参数表，套模板套出大亏就在一瞬间。
+            少了每年 <code>+10.95%</code> 制度安全垫后，BNBUSDT 真实平均资金费跌为 <strong>-0.1%</strong>。
+          </p>
+          <p>
+            无脑静态持有“多现货 + 空永续”在 BNBUSDT 上全样本录得<strong>年化 -5.14%、夏普 -0.66、最大回撤 -33.61%</strong>！不核查单个合约参数表，套模板就在一瞬间大亏。
           </p>
         </CalloutBox>
 
         <CalloutBox kind="pitfall" title="踩坑 2：Bybit 静默切换 1 小时结算——出血速度瞬间放大 8 倍！">
           <p>
             你算好每 8 小时付一次资金费，觉得扛两天没问题——结果一觉醒来保证金快被抽干了？
-            Bybit 官方规则白纸黑字写着：<strong>一旦某个永续合约的资金费率触及预设上下限，系统会自动把结算频率从 8 小时切换为每 1 小时一次，且可不另行公告！</strong>
-            原本一天扣 3 次，瞬间变成一天扣 24 次，<strong>出血速度直接放大 8 倍</strong>！
           </p>
           <p>
-            此外，Bybit 结算前后 <strong>±5 秒</strong>属于系统不确定盲区（专门堵死想在 07:59:59 踩点进出偷资金费的脚本）；
+            Bybit 官方规则白纸黑字写着：<strong>一旦资金费率触及预设上下限，系统会自动把结算频率从 8 小时切为每 1 小时一次，且可不另行公告</strong>——出血速度瞬间放大 <strong>8 倍</strong>！
+          </p>
+          <p>
+            此外，Bybit 结算前后 <strong>±5 秒</strong>属于系统不确定盲区（专门堵死想在 07:59:59 踩点进出偷资金费的脚本）。
+          </p>
+          <p>
             而在 <strong>Hyperliquid</strong> 上，资金费恒定每 1 小时按 8h 公式的 <code>1/8</code> 结算，单小时硬封顶高达 <code>0.5%/h</code>（折合日化 12%！），且计价基数是<strong>多所现货预言机价（Spot Oracle Price）</strong>而非 Bybit 的<strong>标记价格（Mark Price）</strong>——跨所对冲时两边连计费基数都不一样。
           </p>
         </CalloutBox>
@@ -179,14 +195,20 @@ export const lesson04: LessonDefinition = {
               <strong>71.6%（BTC）至 90.8%（DOGE）</strong>来自永续与现货基差的快速回归，资金费率仅占 <strong>9.2%–28.4%</strong>。
             </li>
             <li>
-              <strong>散户高费率档面临长达 30 天的重尾等待煎熬</strong>：无费做市商中位持仓仅 2 小时，
-              但散户 VIP 1 档为了等基差跑赢 <code>16.38 bps</code> 往返费率，BTC 平均持仓拉长至 <strong>102.35 小时</strong>，
-              <strong>最倒霉的 1% 情况（p99）等待时长高达 726 小时（整整 30 天！）</strong>，ETH 极值更达 <strong>44 天</strong>。
-              在没把现货和合约合并算押金（缺乏统一组合保证金）的分户账户里，哪怕净基差没亏钱，单边期货腿也极易在漫长震荡中被提前强平！
+              <strong>散户高费率档面临长达 30 天的重尾等待煎熬</strong>：无费做市商中位持仓仅 2 小时，而散户 VIP 1 为等基差跑赢 <code>16.38 bps</code> 往返费率，BTC 平均持仓拉长至 <strong>102.35 小时</strong>。
+              <ul>
+                <li>
+                  最倒霉的 1% 情况（p99）等待长达 <strong>726 小时（30 天！）</strong>，ETH 极值达 <strong>44 天</strong>；缺乏统一组合保证金时，单边期货腿极易在漫长震荡中提前强平！
+                </li>
+              </ul>
             </li>
             <li>
-              <strong>套利红利剧烈衰减与交易所违约黑天鹅</strong>：随大资本涌入，2022 年后五大币种年化偏离均值暴跌近 <strong>80%</strong>（逼得 Alameda 与 3AC 从套利转向方向性赌博并最终破产）；
-              而 <strong>2022 年 11 月 FTX 破产</strong>时，全网资金费深度转负、唯独破产中的 FTX 资金费暴正（用户拼命在 FTX 内抢买现货或平空逃命）——当交易所偿付能力崩塌，一切无套利公式瞬间归零。
+              <strong>套利红利剧烈衰减与交易所违约黑天鹅</strong>：2022 年后五大币年化偏离均值暴跌近 <strong>80%</strong>（逼得 Alameda 与 3AC 转向方向性赌博并破产）。
+              <ul>
+                <li>
+                  而 <strong>2022-11 FTX 破产</strong>时，全网资金费转负、唯独 FTX 暴正（用户抢平逃命）——交易所违约时，一切无套利公式瞬间归零。
+                </li>
+              </ul>
             </li>
           </ul>
         </CalloutBox>

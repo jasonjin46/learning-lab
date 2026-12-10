@@ -358,3 +358,121 @@ export function simulateSvbStressTest(
     liquidityStatus,
   };
 }
+
+export interface SvbRescuePortfolioParams {
+  /** Interest rate shock in basis points (e.g. 400 for +400 bps). */
+  rateShockBps: number;
+  /** Deposit run outflow in $ billions (e.g. 42 for March 9 run). */
+  depositOutflowBillions: number;
+  /** Weighted duration of remaining non-cash securities book in years (SVB baseline = 6.2Y). */
+  portfolioDurationYears: number;
+  /** Total Cash + short-bond immediate liquid buffer in $ billions (SVB baseline = $39.87B). */
+  liquidBufferBillions: number;
+}
+
+export interface SvbRescuePortfolioResult {
+  rateShockBps: number;
+  depositOutflowBillions: number;
+  portfolioDurationYears: number;
+  liquidBufferBillions: number;
+  /** Remaining duration-bearing bond book ($B) after reallocating into cash/short-term bills. */
+  bondBookBillions: number;
+  /** Mark-to-market loss ($B, <= 0 when rateShockBps >= 0) on the bond book + residual AFS AOCI hit. */
+  bondMtmLossBillions: number;
+  /** Post-shock mark-to-market economic CET1 capital ($B). */
+  postShockCet1Billions: number;
+  /** Post-shock mark-to-market CET1 ratio (= postShockCet1Billions / rwaB). */
+  postShockCet1Ratio: number;
+  /** Remaining liquid buffer after covering depositOutflowBillions ($B; negative = run failure). */
+  postRunLiquidSurplusBillions: number;
+  /** True iff liquidBufferBillions covers depositOutflowBillions (no forced fire sale). */
+  liquiditySurvived: boolean;
+  /** True iff postShockCet1Ratio >= 0.07 (CET1 >= 7.0% CCB minimum). */
+  cet1AboveMinimum: boolean;
+  /** True iff rate shock >= +400 bps, outflow >= $42B, CET1 >= 7%, and liquidity survived. */
+  isRescueSolved: boolean;
+}
+
+/**
+ * Pure portfolio-restructuring evaluator for Lesson 5 SVB Rescue Challenge:
+ * Keeps the original 4-arg `simulateSvbStressTest` untouched while allowing learners
+ * to shorten bond duration and enlarge the cash/short-bond liquid buffer under a
+ * +400 bps rate shock + >= $42B deposit run.
+ */
+export function evaluateSvbRescuePortfolio(
+  params: SvbRescuePortfolioParams,
+): SvbRescuePortfolioResult {
+  const {
+    rateShockBps,
+    depositOutflowBillions,
+    portfolioDurationYears,
+    liquidBufferBillions,
+  } = params;
+
+  if (!Number.isFinite(rateShockBps)) {
+    throw new Error('rateShockBps must be finite');
+  }
+  if (!Number.isFinite(depositOutflowBillions) || depositOutflowBillions < 0) {
+    throw new Error('depositOutflowBillions must be finite and >= 0');
+  }
+  if (!Number.isFinite(portfolioDurationYears) || portfolioDurationYears < 0) {
+    throw new Error('portfolioDurationYears must be finite and >= 0');
+  }
+  if (!Number.isFinite(liquidBufferBillions) || liquidBufferBillions < 0) {
+    throw new Error('liquidBufferBillions must be finite and >= 0');
+  }
+
+  const {
+    reportedCet1B,
+    aociCet1HitB,
+    rwaB,
+    cet1MinimumWithCcb,
+    impliedHtmBookB,
+    afsFairValueB,
+    cashAndEquivalentsB,
+  } = SVB_2022Q4_BASELINE;
+
+  const baselineImmediateBuffer = cashAndEquivalentsB + afsFairValueB; // $39.869B
+  const totalCashAndSecPool = baselineImmediateBuffer + impliedHtmBookB; // $130.729B
+
+  // Shifting long bonds into cash/short bills shrinks the duration-bearing bond book 1:1
+  const bondBookBillions = Math.max(0, totalCashAndSecPool - liquidBufferBillions);
+  const deltaY = rateShockBps / 10000;
+  const rawBondMtm = -bondBookBillions * portfolioDurationYears * deltaY;
+  const bondMtmLossBillions = Math.max(-bondBookBillions, rawBondMtm);
+
+  // When liquidBuffer stays at/below baseline AFS+Cash, full -$1.88B AFS AOCI hit persists;
+  // shifting AFS into cash/short bills above baseline linearly retires that legacy AFS loss.
+  const legacyAfsFraction =
+    liquidBufferBillions <= baselineImmediateBuffer
+      ? 1
+      : Math.max(0, 1 - (liquidBufferBillions - baselineImmediateBuffer) / afsFairValueB);
+  const residualAfsHit = aociCet1HitB * legacyAfsFraction;
+
+  const postShockCet1Billions = reportedCet1B + residualAfsHit + bondMtmLossBillions;
+  const postShockCet1Ratio = postShockCet1Billions / rwaB;
+  const postRunLiquidSurplusBillions = liquidBufferBillions - depositOutflowBillions;
+
+  const liquiditySurvived = postRunLiquidSurplusBillions >= 0;
+  const cet1AboveMinimum = postShockCet1Ratio >= cet1MinimumWithCcb;
+  const isRescueSolved =
+    rateShockBps >= 400 &&
+    depositOutflowBillions >= 42 &&
+    liquiditySurvived &&
+    cet1AboveMinimum;
+
+  return {
+    rateShockBps,
+    depositOutflowBillions,
+    portfolioDurationYears,
+    liquidBufferBillions,
+    bondBookBillions,
+    bondMtmLossBillions,
+    postShockCet1Billions,
+    postShockCet1Ratio,
+    postRunLiquidSurplusBillions,
+    liquiditySurvived,
+    cet1AboveMinimum,
+    isRescueSolved,
+  };
+}

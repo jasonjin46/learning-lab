@@ -24,7 +24,10 @@ export const lesson01: LessonDefinition = {
         </p>
         <p>
           要看清真相，只需记住一个最朴素的本质：<strong>现代法定货币没有黄金白银撑腰，它本质上是一张被全社会信任的“欠条（IOU）”</strong>
-          ——对你来说是资产，对发钞者或银行来说就是负债。另外先分清两个常听到的词：<strong>基础货币</strong>是央行直接造出的“底层种子钱”，<strong>广义货币</strong>才是老百姓和企业真正能拿去买菜、买房、发工资的钱。拿“公司食堂”打个比方，现代金融体系里同时流转着三种完全不同层级的“钱”：
+          ——对你来说是资产，对发钞者或银行来说就是负债。
+        </p>
+        <p>
+          先分清两个常听到的词：<strong>基础货币</strong>是央行直接造出的“底层种子钱”，<strong>广义货币</strong>才是老百姓和企业真正能拿去买菜、买房、发工资的钱。拿“公司食堂”打个比方，现代金融体系里同时流转着三种完全不同层级的“钱”：
         </p>
 
         <div className="data-table-wrap">
@@ -66,10 +69,13 @@ export const lesson01: LessonDefinition = {
 
         <p>
           看看真实世界的数据有多震撼：英格兰银行统计显示，英国普通家庭、企业与非银机构持有的广义货币中，高达{' '}
-          <strong>97% 是商业银行账户里的电子存款</strong>，真正印出来的纸币和硬币只占区区{' '}
-          <strong>3%</strong>！美国也是一样：美国按“花起来有多方便”给广义货币分档——<code>M1</code> 代表流通现金加随时可刷的活期/高流动性储蓄，<code>M2</code> 则再加上定期存款与货币基金。截至 2021 年 11 月，美国广义货币 <code>M2</code> 高达约{' '}
-          <code>$21.4 万亿</code>（<code>M1</code> 约 <code>$20.3 万亿</code>，其中包含 2020 年 5 月起并入 M1 的高流动性储蓄存款），而 2019 年流通在外的美元现钞总量约{' '}
-          <code>$1.75 万亿</code>，而且其中还有一半到三分之二流落在海外。
+          <strong>97% 是商业银行账户里的电子存款</strong>，真正印出来的纸币和硬币只占区区 <strong>3%</strong>！
+        </p>
+        <p>
+          美国也是一样：按“花起来有多方便”分档，<code>M1</code> 代表流通现金加随时可刷的活期/高流动性储蓄，<code>M2</code> 则再加上定期存款与货币基金。
+        </p>
+        <p>
+          截至 2021 年 11 月，美国广义货币 <code>M2</code> 高达约 <code>$21.4 万亿</code>（<code>M1</code> 约 <code>$20.3 万亿</code>，含 2020 年 5 月起并入的高流动性储蓄存款）；而 2019 年流通现钞总量约 <code>$1.75 万亿</code>，其中一半到三分之二流落在海外。
         </p>
 
         <CalloutBox kind="intuition" title="两条铁律先钉死：存款是银行的“负债”，准备金借不到普通人手里">
@@ -90,9 +96,14 @@ export const lesson01: LessonDefinition = {
           既然银行不是搬运张三的旧存款，也不是把央行准备金塞进你兜里，那你去银行办一笔 100 万房贷时，账户里多出来的 100 万到底是从哪冒出来的？
         </p>
         <p>
-          答案听起来像魔术，其实是极其严谨的<strong>复式记账</strong>（会计里每笔交易都必须在账本左右两边同步记一笔、保证永远配平的规则：左边记“别人欠银行的=资产”，右边记“银行欠别人的=负债”加“股东自己的本钱=股东权益”）。当你签下贷款合同、银行审批通过的那一秒，银行只是在电脑账本左右两边<strong>同时敲入两行数字</strong>——左边（资产端）新增一笔{' '}
-          <code>+100 万</code> 的“客户贷款债权”（你欠银行的钱），右边（负债端）直接在你的活期账户里记入一笔{' '}
-          <code>+100 万</code> 的“客户存款”（银行欠你的钱）。资产和负债同步长大 100 万，银行股东权益（净资产）纹丝不动，而全社会的广义货币凭空增加了 100 万！诺奖得主 James Tobin 曾形象地把这叫做<strong>“钢笔墨水货币（Fountain Pen Money）”</strong>。
+          答案听起来像魔术，其实是严谨的<strong>复式记账</strong>（账本左右两边同步记一笔、永远配平：左边记“别人欠银行的=资产”，右边记“银行欠别人的=负债”加“股东本钱=股东权益”）。
+        </p>
+        <p>
+          当你签下 100 万房贷合同、审批通过那一秒，银行在电脑账本左右两边<strong>同时敲入两行数字</strong>：左边新增{' '}
+          <code>+100 万</code>“客户贷款债权”，右边直接在你账户记入 <code>+100 万</code>“客户存款”。
+        </p>
+        <p>
+          资产与负债同步长大 100 万，股东权益纹丝不动，全社会广义货币凭空多出 100 万——诺奖得主 James Tobin 称之为<strong>“钢笔墨水货币（Fountain Pen Money）”</strong>。
         </p>
         <p>
           更对称的是：<strong>一旦你用存款还清贷款本金，账本左右两边同步减去 100 万，这 100 万广义货币就在全社会瞬间销毁、凭空消失了！</strong>
@@ -101,16 +112,30 @@ export const lesson01: LessonDefinition = {
         <p>
           那大学教材（比如 OpenStax 第 14 章）里讲得津津有味的<strong>“货币乘数 1/rr”</strong>难道全是错的吗？不是“全错”，而是<strong>它的时代前提变了</strong>：
         </p>
-        <ul>
-          <li>
-            <strong>传统有限准备金时代（OpenStax 第 14 章 Singleton 银行经典推演）：</strong>
-            2008 年以前，银行体系里的央行准备金很少且不付息，央行会硬性规定一个<strong>法定准备金率（<code>rr</code>）</strong>——比如 <code>rr = 10%</code>，意思是银行每收到 100 块存款，必须扣留 10 块放进央行当防挤兑押金，剩下的才能借出去。此时 Singleton 银行收到 <code>$10M</code> 新存款，留下 <code>$1M</code> 法定准备金，把剩下 <code>$9M</code> 贷出去；收款人再把 <code>$9M</code> 存进另一家银行，留 <code>$0.9M</code> 再贷出 <code>$8.1M</code>……在“银行一点不多留（自愿超额准备金 <code>e = 0</code>）、老百姓一分不取现金（现金漏出 <code>c = 0</code>）”的理想假设下，经过无穷轮接力，最终新创造 <code>$90M</code> 货币、总 M1 膨胀至 <code>$100M</code>（放大倍数 <code>1 / 0.10 = 10 倍</code>）。
-          </li>
-          <li>
-            <strong>现代充裕准备金现实（英格兰银行 2014 白皮书与 2020 年后的美联储）：</strong>
-            今天欧美央行把银行准备金水池灌得满满当当（称为<strong>充裕准备金体制</strong>）：英国早已没有操作性法定准备金率；而美联储也在 <strong>2020 年 3 月把美国法定准备金率直接降到了 <code>0%</code></strong>！你拿计算器算一下 <code>1 / 0%</code>，传统乘数公式直接发生除以零的数学崩溃。现代央行根本不是靠死卡准备金<strong>数量</strong>去拧紧信贷水龙头，而是设定准备金的<strong>价格（政策利率）</strong>，再按银行清算需要足额供给准备金。多项欧美历史实证研究也印证了这个因果方向：全社会广义货币往往<strong>领先</strong>经济周期，而央行基础货币反而<strong>滞后</strong>；美国银行准备金变动与放贷变动之间并无机械因果（完整文献索引见文末「严谨依据」）。
-          </li>
-        </ul>
+        <div className="compare-grid">
+          <div className="compare-card">
+            <h4 style={{ marginBottom: '0.45rem', color: 'var(--accent-warning)' }}>
+              传统有限准备金时代（OpenStax Ch.14）
+            </h4>
+            <p style={{ fontSize: '0.88rem', marginBottom: '0.45rem' }}>
+              2008 年前央行准备金稀缺且不付息，央行规定<strong>法定准备金率 <code>rr</code></strong>（如 10%）：Singleton 银行收到 <code>$10M</code> 新存款，扣留 <code>$1M</code> 押金后贷出 <code>$9M</code>，下家银行留 <code>$0.9M</code> 再贷 <code>$8.1M</code>……
+            </p>
+            <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
+              在“银行零自愿囤积 <code>e=0</code>、公众零取现 <code>c=0</code>”的理想假设下，无穷轮接力最终创造 <code>$90M</code> 新货币、总 M1 达 <code>$100M</code>（放大 <code>1/0.10 = 10x</code>）。
+            </p>
+          </div>
+          <div className="compare-card">
+            <h4 style={{ marginBottom: '0.45rem', color: 'var(--accent-primary)' }}>
+              现代充裕准备金现实（BoE 2014 &amp; Fed 2020）
+            </h4>
+            <p style={{ fontSize: '0.88rem', marginBottom: '0.45rem' }}>
+              英国早已取消操作性法定准备金率；美联储也在 <strong>2020 年 3 月将 <code>rr</code> 直接降至 <code>0%</code></strong>——代入 <code>1/0%</code> 公式当场除以零崩溃。
+            </p>
+            <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
+              现代央行靠设定<strong>政策利率（准备金价格）</strong>调控，再按清算需要足额供应准备金。实证也表明：广义货币领先经济周期而基础货币滞后，准备金与放贷之间并无机械因果。
+            </p>
+          </div>
+        </div>
       </section>
 
       <section className="lesson-section">
@@ -195,7 +220,10 @@ export const lesson01: LessonDefinition = {
             经济学里把“单个人做没问题、所有人同时做就出大事”叫做<strong>合成谬误</strong>。你在刚才实验室的「④ 全体银行同步扩张」里已经亲眼见过这个致命漏洞：<strong>第一道刹车（单行跨行准备金流失）只在“你一家独自狂飙”时管用！</strong>
           </p>
           <p>
-            到了经济繁荣期、房价节节攀升时，所有银行都觉得抵押品很安全、集体陷入<strong>“风险错觉（Risk Illusion）”</strong>，于是全部银行同时猛踩油门放贷。结果 A 银行流出去的存款与准备金，正好被 B、C、D 银行新放贷款流进来的资金完全抵消！每一家银行看自己的账本都觉得“资金充裕、毫无压力”，全社会总信贷却在悄无声息中失控膨胀——这正是 2008 年金融危机前信贷泡沫失控的底层机制，也是危机后各国专门设立<strong>宏观审慎政策委员会</strong>（如英国金融政策委员会 FPC、美国金融稳定监督委员会 FSOC）管住系统性杠杆的根本原因。
+            到了经济繁荣期、房价节节攀升时，所有银行都觉得抵押品很安全、集体陷入<strong>“风险错觉（Risk Illusion）”</strong>，于是全部银行同时猛踩油门放贷。结果 A 银行流出去的存款与准备金，正好被 B、C、D 银行新放贷款流进来的资金完全抵消！
+          </p>
+          <p>
+            每家银行看自己的账本都觉得“资金充裕、毫无压力”，全社会总信贷却在悄无声息中失控膨胀——这正是 2008 年危机前泡沫失控的底层机制，也是各国专门设立<strong>宏观审慎政策委员会</strong>（如英国 FPC、美国 FSOC）管住系统性杠杆的根本原因。
           </p>
         </CalloutBox>
       </section>

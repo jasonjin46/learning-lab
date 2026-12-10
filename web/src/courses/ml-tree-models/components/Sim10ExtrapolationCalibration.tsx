@@ -16,6 +16,8 @@ import {
 } from '../math/extrapolationCalibration';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL10ExtrapolationCalibrationChallenge } from '../math/challenges';
 
 type Sim10Tab = 'extrapolation' | 'calibration';
 type ExtrapPresetId = 'clean_trend' | 'noisy_explosion' | 'nonlinear_trend' | 'custom';
@@ -256,14 +258,14 @@ function ExtrapolationChartSvg({
         y={padT}
         width={Math.max(0, supLeftX - padL)}
         height={plotH}
-        fill="#fff1f2"
+        fill="var(--accent-danger-soft)"
       />
       <rect
         x={supRightX}
         y={padT}
         width={Math.max(0, padL + plotW - supRightX)}
         height={plotH}
-        fill="#fff1f2"
+        fill="var(--accent-danger-soft)"
       />
       {/* In-domain subtle warm support band */}
       <rect
@@ -271,8 +273,8 @@ function ExtrapolationChartSvg({
         y={padT}
         width={Math.max(0, supRightX - supLeftX)}
         height={plotH}
-        fill="#f0fdfa"
-        opacity={0.55}
+        fill="var(--accent-positive-soft)"
+        opacity={0.75}
       />
 
       {/* Zone top labels */}
@@ -282,7 +284,7 @@ function ExtrapolationChartSvg({
         textAnchor="middle"
         fontSize="10.5"
         fontWeight={700}
-        fill="#be123c"
+        fill="var(--accent-danger)"
       >
         左外推区 (x &lt; x_min)
       </text>
@@ -292,7 +294,7 @@ function ExtrapolationChartSvg({
         textAnchor="middle"
         fontSize="11"
         fontWeight={700}
-        fill="#0f766e"
+        fill="var(--accent-positive)"
       >
         训练数据支撑区间 [0, 10]（80 个样本）
       </text>
@@ -302,7 +304,7 @@ function ExtrapolationChartSvg({
         textAnchor="middle"
         fontSize="10.5"
         fontWeight={700}
-        fill="#be123c"
+        fill="var(--accent-danger)"
       >
         右侧外推盲区 (x &gt; x_max)
       </text>
@@ -315,7 +317,7 @@ function ExtrapolationChartSvg({
             y1={toY(t)}
             x2={padL + plotW}
             y2={toY(t)}
-            stroke="#e7e2d8"
+            stroke="var(--chart-grid)"
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -325,7 +327,7 @@ function ExtrapolationChartSvg({
             textAnchor="end"
             fontSize="10.5"
             fontFamily="var(--font-mono)"
-            fill="#78716c"
+            fill="var(--chart-label)"
           >
             {t.toFixed(0)}
           </text>
@@ -338,7 +340,7 @@ function ExtrapolationChartSvg({
             y1={padT}
             x2={toX(t)}
             y2={padT + plotH}
-            stroke="#e7e2d8"
+            stroke="var(--chart-grid)"
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -348,7 +350,7 @@ function ExtrapolationChartSvg({
             textAnchor="middle"
             fontSize="10.5"
             fontFamily="var(--font-mono)"
-            fill="#78716c"
+            fill="var(--chart-label)"
           >
             x={t}
           </text>
@@ -361,7 +363,7 @@ function ExtrapolationChartSvg({
         y1={padT}
         x2={supLeftX}
         y2={padT + plotH}
-        stroke="#0f766e"
+        stroke="var(--accent-positive)"
         strokeWidth={1.3}
         strokeDasharray="5 4"
       />
@@ -370,7 +372,7 @@ function ExtrapolationChartSvg({
         y1={padT}
         x2={supRightX}
         y2={padT + plotH}
-        stroke="#0f766e"
+        stroke="var(--accent-positive)"
         strokeWidth={1.3}
         strokeDasharray="5 4"
       />
@@ -384,8 +386,8 @@ function ExtrapolationChartSvg({
             cx={toX(pt.x)}
             cy={toY(pt.y)}
             r={3}
-            fill="#78716c"
-            opacity={0.45}
+            fill="var(--chart-label)"
+            opacity={0.48}
           />
         ))}
 
@@ -393,7 +395,7 @@ function ExtrapolationChartSvg({
         <path
           d={buildPath((pt) => pt.yTrue)}
           fill="none"
-          stroke="#44403c"
+          stroke="var(--ink-secondary)"
           strokeWidth={2}
           strokeDasharray="6 4"
         />
@@ -403,7 +405,7 @@ function ExtrapolationChartSvg({
           <path
             d={buildPath((pt) => pt.olsPred)}
             fill="none"
-            stroke="#6d28d9"
+            stroke="var(--accent-purple)"
             strokeWidth={2.2}
             strokeDasharray="2 3"
           />
@@ -414,7 +416,7 @@ function ExtrapolationChartSvg({
           <path
             d={buildPath((pt) => pt.linearTreePred)}
             fill="none"
-            stroke="#0f766e"
+            stroke="var(--accent-positive)"
             strokeWidth={2.5}
           />
         )}
@@ -424,7 +426,7 @@ function ExtrapolationChartSvg({
           <path
             d={buildPath((pt) => pt.treePred)}
             fill="none"
-            stroke="#be123c"
+            stroke="var(--accent-danger)"
             strokeWidth={2.8}
           />
         )}
@@ -443,7 +445,7 @@ function ExtrapolationChartSvg({
                   width={156}
                   height={20}
                   rx={5}
-                  fill="#be123c"
+                  fill="var(--accent-danger)"
                 />
                 <text
                   x={supRightX + 90}
@@ -451,7 +453,7 @@ function ExtrapolationChartSvg({
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight={700}
-                  fill="#ffffff"
+                  fill="var(--badge-solid-fg)"
                 >
                   标准树平顶截断 (斜率 = 0)
                 </text>
@@ -464,14 +466,14 @@ function ExtrapolationChartSvg({
       {/* Badge if linear_tree exploded past viewport */}
       {showLinear && linearClipped && (
         <g>
-          <rect x={padL + plotW - 196} y={padT + 8} width={188} height={22} rx={6} fill="#b45309" />
+          <rect x={padL + plotW - 196} y={padT + 8} width={188} height={22} rx={6} fill="var(--accent-warning)" />
           <text
             x={padL + plotW - 102}
             y={padT + 23}
             textAnchor="middle"
             fontSize="10.2"
             fontWeight={700}
-            fill="#ffffff"
+            fill="var(--badge-solid-fg)"
           >
             ⚠ linear_tree 斜率发散冲出画面!
           </text>
@@ -485,7 +487,7 @@ function ExtrapolationChartSvg({
         width={plotW}
         height={plotH}
         fill="none"
-        stroke="#d6cfc2"
+        stroke="var(--chart-axis)"
         strokeWidth={1.2}
       />
     </svg>
@@ -527,7 +529,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
         textAnchor="middle"
         fontSize="12"
         fontWeight={700}
-        fill="#1c1917"
+        fill="var(--chart-label-strong)"
       >
         10 分箱可靠性图（Reliability Diagram）
       </text>
@@ -540,7 +542,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
             y1={toY(t)}
             x2={padL + plotW}
             y2={toY(t)}
-            stroke="#e7e2d8"
+            stroke="var(--chart-grid)"
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -549,7 +551,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
             y1={padT}
             x2={toX(t)}
             y2={padT + plotH}
-            stroke="#e7e2d8"
+            stroke="var(--chart-grid)"
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -559,7 +561,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
             textAnchor="end"
             fontSize="10"
             fontFamily="var(--font-mono)"
-            fill="#78716c"
+            fill="var(--chart-label)"
           >
             {(t * 100).toFixed(0)}%
           </text>
@@ -569,7 +571,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
             textAnchor="middle"
             fontSize="10"
             fontFamily="var(--font-mono)"
-            fill="#78716c"
+            fill="var(--chart-label)"
           >
             {(t * 100).toFixed(0)}%
           </text>
@@ -587,7 +589,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
             y={padT + plotH - barH}
             width={Math.max(2, barW)}
             height={barH}
-            fill="#cbd5e1"
+            fill="var(--chart-axis)"
             opacity={0.48}
           />
         );
@@ -599,7 +601,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
         y1={toY(0)}
         x2={toX(1)}
         y2={toY(1)}
-        stroke="#0f766e"
+        stroke="var(--accent-positive)"
         strokeWidth={1.8}
         strokeDasharray="6 4"
       />
@@ -608,7 +610,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
         y={toY(0.57)}
         fontSize="9.8"
         fontWeight={700}
-        fill="#0f766e"
+        fill="var(--accent-positive)"
         transform={`rotate(-37 ${toX(0.50)} ${toY(0.57)})`}
       >
         完美校准线 (y = x)
@@ -622,7 +624,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
           y1={toY(b.meanConfidence)}
           x2={toX(b.meanConfidence)}
           y2={toY(b.meanAccuracy)}
-          stroke="#be123c"
+          stroke="var(--accent-danger)"
           strokeWidth={2}
           opacity={0.42}
         />
@@ -630,7 +632,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
 
       {/* Empirical calibration polyline */}
       {nonEmpty.length > 1 && (
-        <path d={curvePath} fill="none" stroke="#1d4ed8" strokeWidth={2.5} />
+        <path d={curvePath} fill="none" stroke="var(--accent-primary)" strokeWidth={2.5} />
       )}
 
       {/* Bin dots sized slightly by count */}
@@ -642,8 +644,8 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
             cx={toX(b.meanConfidence)}
             cy={toY(b.meanAccuracy)}
             r={r}
-            fill="#1d4ed8"
-            stroke="#ffffff"
+            fill="var(--accent-primary)"
+            stroke="var(--chart-surface)"
             strokeWidth={1.4}
           />
         );
@@ -655,7 +657,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
         y={H - 8}
         textAnchor="middle"
         fontSize="10.5"
-        fill="#44403c"
+        fill="var(--ink-secondary)"
         fontWeight={600}
       >
         模型预测概率（箱内平均置信度）
@@ -665,7 +667,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
         y={padT + plotH / 2}
         textAnchor="middle"
         fontSize="10.5"
-        fill="#44403c"
+        fill="var(--ink-secondary)"
         fontWeight={600}
         transform={`rotate(-90 14 ${padT + plotH / 2})`}
       >
@@ -673,7 +675,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
       </text>
 
       {/* ECE badge */}
-      <rect x={padL + 8} y={padT + 8} width={118} height={22} rx={5} fill="#faf8f4" stroke="#d6cfc2" />
+      <rect x={padL + 8} y={padT + 8} width={118} height={22} rx={5} fill="var(--chart-surface)" stroke="var(--chart-axis)" />
       <text
         x={padL + 67}
         y={padT + 22.5}
@@ -681,7 +683,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
         fontSize="10.5"
         fontFamily="var(--font-mono)"
         fontWeight={700}
-        fill={res.ece > 0.08 ? '#be123c' : res.ece > 0.035 ? '#b45309' : '#0f766e'}
+        fill={res.ece > 0.08 ? 'var(--accent-danger)' : res.ece > 0.035 ? 'var(--accent-warning)' : 'var(--accent-positive)'}
       >
         ECE = {res.ece.toFixed(4)}
       </text>
@@ -692,7 +694,7 @@ function ReliabilityDiagramSvg({ res }: { res: CalibrationEvalResult }) {
         width={plotW}
         height={plotH}
         fill="none"
-        stroke="#d6cfc2"
+        stroke="var(--chart-axis)"
         strokeWidth={1.2}
       />
     </svg>
@@ -748,7 +750,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         textAnchor="middle"
         fontSize="12"
         fontWeight={700}
-        fill="#1c1917"
+        fill="var(--chart-label-strong)"
       >
         决策阈值 vs 期望业务代价曲线
       </text>
@@ -761,7 +763,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
             y1={toY(t)}
             x2={padL + plotW}
             y2={toY(t)}
-            stroke="#e7e2d8"
+            stroke="var(--chart-grid)"
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -771,7 +773,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
             textAnchor="end"
             fontSize="10"
             fontFamily="var(--font-mono)"
-            fill="#78716c"
+            fill="var(--chart-label)"
           >
             {t.toFixed(2)}
           </text>
@@ -784,7 +786,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
             y1={padT}
             x2={toX(t)}
             y2={padT + plotH}
-            stroke="#e7e2d8"
+            stroke="var(--chart-grid)"
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -794,7 +796,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
             textAnchor="middle"
             fontSize="10"
             fontFamily="var(--font-mono)"
-            fill="#78716c"
+            fill="var(--chart-label)"
           >
             {t.toFixed(1)}
           </text>
@@ -807,13 +809,13 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         y1={padT}
         x2={toX(0.5)}
         y2={padT + plotH}
-        stroke="#a8a29e"
+        stroke="var(--ink-faint)"
         strokeWidth={1}
         strokeDasharray="2 3"
       />
 
       {/* Expected cost curve */}
-      <path d={costPath} fill="none" stroke="#b45309" strokeWidth={2.5} />
+      <path d={costPath} fill="none" stroke="var(--accent-warning)" strokeWidth={2.5} />
 
       {/* Theoretical optimal threshold t* vertical line */}
       <line
@@ -821,23 +823,23 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         y1={padT}
         x2={optX}
         y2={padT + plotH}
-        stroke="#0f766e"
+        stroke="var(--accent-positive)"
         strokeWidth={1.8}
         strokeDasharray="5 3"
       />
-      <circle cx={optX} cy={optY} r={4.5} fill="#0f766e" stroke="#ffffff" strokeWidth={1.4} />
+      <circle cx={optX} cy={optY} r={4.5} fill="var(--accent-positive)" stroke="var(--chart-surface)" strokeWidth={1.4} />
 
       {/* If uncalibrated, highlight empirical minimum shifted away from t* */}
       {distortedShift && (
         <g>
-          <circle cx={empMinX} cy={empMinY} r={4.5} fill="#6d28d9" stroke="#ffffff" strokeWidth={1.4} />
+          <circle cx={empMinX} cy={empMinY} r={4.5} fill="var(--accent-purple)" stroke="var(--chart-surface)" strokeWidth={1.4} />
           <text
             x={Math.min(padL + plotW - 44, Math.max(padL + 44, empMinX))}
             y={Math.max(padT + 38, empMinY - 10)}
             textAnchor="middle"
             fontSize="9.5"
             fontWeight={700}
-            fill="#6d28d9"
+            fill="var(--accent-purple)"
           >
             失真谷底 t≈{empMin.threshold.toFixed(2)}
           </text>
@@ -850,10 +852,10 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         y1={padT}
         x2={curX}
         y2={padT + plotH}
-        stroke="#be123c"
+        stroke="var(--accent-danger)"
         strokeWidth={1.8}
       />
-      <circle cx={curX} cy={curY} r={5.2} fill="#be123c" stroke="#ffffff" strokeWidth={1.6} />
+      <circle cx={curX} cy={curY} r={5.2} fill="var(--accent-danger)" stroke="var(--chart-surface)" strokeWidth={1.6} />
 
       {/* Top badges */}
       <rect
@@ -862,8 +864,8 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         width={136}
         height={21}
         rx={5}
-        fill="#f0fdfa"
-        stroke="#99f6e4"
+        fill="var(--accent-positive-soft)"
+        stroke="var(--accent-positive-border)"
       />
       <text
         x={padL + 76}
@@ -872,7 +874,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         fontSize="10"
         fontFamily="var(--font-mono)"
         fontWeight={700}
-        fill="#0f766e"
+        fill="var(--accent-positive)"
       >
         理论 t* = {res.optimalThreshold.toFixed(2)}
       </text>
@@ -883,8 +885,8 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         width={126}
         height={21}
         rx={5}
-        fill="#fff1f2"
-        stroke="#fecdd3"
+        fill="var(--accent-danger-soft)"
+        stroke="var(--accent-danger-border)"
       />
       <text
         x={padL + plotW - 71}
@@ -893,7 +895,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         fontSize="10"
         fontFamily="var(--font-mono)"
         fontWeight={700}
-        fill="#be123c"
+        fill="var(--accent-danger)"
       >
         当前 t = {res.confusion.threshold.toFixed(2)}
       </text>
@@ -904,7 +906,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         y={H - 8}
         textAnchor="middle"
         fontSize="10.5"
-        fill="#44403c"
+        fill="var(--ink-secondary)"
         fontWeight={600}
       >
         分类判定阈值 t（p ≥ t 判为正类）
@@ -914,7 +916,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         y={padT + plotH / 2}
         textAnchor="middle"
         fontSize="10.5"
-        fill="#44403c"
+        fill="var(--ink-secondary)"
         fontWeight={600}
         transform={`rotate(-90 14 ${padT + plotH / 2})`}
       >
@@ -927,7 +929,7 @@ function ThresholdCostSvg({ res }: { res: CalibrationEvalResult }) {
         width={plotW}
         height={plotH}
         fill="none"
-        stroke="#d6cfc2"
+        stroke="var(--chart-axis)"
         strokeWidth={1.2}
       />
     </svg>
@@ -1232,19 +1234,19 @@ export function Sim10ExtrapolationCalibration() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#44403c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--ink-secondary)' }} />
                   真实规律 y_true（虚线）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   标准 GBDT（越界后严格平顶）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   分段线性树 linear_tree（叶内局部岭回归）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#6d28d9' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-purple)' }} />
                   全局线性 OLS（点虚线）
                 </span>
               </div>
@@ -1444,7 +1446,7 @@ export function Sim10ExtrapolationCalibration() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
                 gap: '0.85rem',
               }}
             >
@@ -1539,6 +1541,44 @@ export function Sim10ExtrapolationCalibration() {
             </div>
           </>
         )}
+
+        {/* Guided Discovery Challenge (visible across both tabs) */}
+        {(() => {
+          const challengeEval = evaluateL10ExtrapolationCalibrationChallenge({
+            extrapComp,
+            linearLambda,
+            calibRes,
+          });
+          return (
+            <ChallengeCard
+              courseSlug="ml-tree-models"
+              lessonId="lesson-10-extrapolation-and-calibration"
+              challengeId="ch-10-extrapolation-calibration"
+              title="稳住 linear_tree 外推，并把非对称代价阈值调到 Bayes 最优 t*"
+              goal={
+                activeTab === 'extrapolation'
+                  ? '左侧标准树在 x>10 外推平顶截断。保持稳健叶线性回归（λ ≥ 0.05）后，切到「② 概率校准与决策阈值」标签页，把默认 t=0.50 对齐理论最优阈值 t* = 1/(1+4) = 0.20（同时守住零权重污染）。'
+                  : '请在不开启 scale_pos_weight 污染概率的前提下，保持良好概率校准（Brier ≤ 0.115, ECE < 0.030），并把人工判定阈值 t 调到最优 Bayes 谷底 t* 附近！'
+              }
+              isSolved={challengeEval.isSolved}
+              checklist={challengeEval.checklist}
+              progressLabel={challengeEval.progressLabel}
+              hint="① 在外推页保持叶线性正则 λ ≥ 0.05（默认即满足）；② 切到「② 概率校准与决策阈值」页，保证 scale_pos_weight = 1.0 且温度 T = 1.0，把「人工判定阈值 t」向左拖到 0.20 附近。"
+              insightSummary="全章两大终极铁律：① 树模型只切空间不做斜率外推，碰到趋势外推必须改用线性混合或 linear_tree；② 上游先保概率校准，下游再用贝叶斯成本比 t* = c_FP/(c_FP+c_FN) 调阈值——绝不拿 scale_pos_weight 乱搅原始概率！"
+              onResetChallenge={() => {
+                setActiveTab('extrapolation');
+                setExtrapSeed(43);
+                applyExtrapPreset(EXTRAP_PRESETS[0]);
+                setCalibSeed(42);
+                setCalibPreset('islp_default_naive');
+                setTemperature(1.0);
+                setScalePosWeight(1.0);
+                setThreshold(0.5);
+                setCostFnRatio(4.0);
+              }}
+            />
+          );
+        })()}
       </div>
     </section>
   );

@@ -34,16 +34,16 @@ export const lesson09: LessonDefinition = {
           </p>
           <ul>
             <li>
-              <strong>Split 次数重要性（谁举手次数最多）：</strong>
-              LightGBM 的默认口径（<code>importance_type=&apos;split&apos;</code>）。不管你答没答对大题，只要举手发言就算 +1 次。于是那个话最多、取值花样多达几百种的<strong>高基数连续变量（哪怕是一列纯随机白噪声！）</strong>，在树深处的边角碎叶里靠巧合被疯狂点名，举手次数轻松霸榜；而全队最关键、但只有“是/否”两个取值的核心开关，每棵树一刀切完就没话可说了，排名惨遭腰斩！
+              <strong>Split 次数（谁举手最多）：</strong>
+              LightGBM 默认（<code>importance_type=&apos;split&apos;</code>）。高基数连续列（哪怕纯噪声！）在树深处靠巧合反复被点名轻松霸榜；而只有 0/1 两个取值的核心开关，每棵树一刀切完就没话可说，排名惨遭腰斩！
             </li>
             <li>
-              <strong>Gain 增益重要性（谁在模拟题上提分最多）：</strong>
-              把每个特征每次分裂带来的<strong>训练集</strong>损失降幅累加起来（<code>importance_type=&apos;gain&apos;</code>）。这比纯数次数合理得多，但 Friedman 本人明确把它定性为<strong>“纯启发式指标（purely heuristic）”</strong>——一来它算在训练集上，模型一旦过拟合，纯噪声特征照样能靠死记硬背刷出漂亮的虚假 Gain；二来如果两个核心特征高度共线性（像双胞胎），树会在它们之间轮流切分，把功劳活活劈成两半！
+              <strong>Gain 增益（模拟题提分最多）：</strong>
+              累加各特征在<strong>训练集</strong>带来的损失降幅（<code>importance_type=&apos;gain&apos;</code>）。Friedman 定性它为<strong>“纯启发式”</strong>：过拟合时噪声列照样刷出高 Gain；共线性双胞胎特征还会轮流切分、把功劳劈成两半！
             </li>
             <li>
-              <strong>样本外置换重要性（OOS Permutation：蒙住谁的眼睛，高考真题掉分最惨）：</strong>
-              把训练好的模型锁死，拿到<strong>从未参与训练的独立验证集</strong>上，单独把某一列特征的值整列随机打乱（彻底破坏它和答案的对应关系，但保留它原本的数值分布），再看验证集误差暴涨了多少。哪怕某个随机噪声列在训练集上被切了 100 刀，在独立验证集上打乱它丝毫不影响真题成绩——误差增量 <code>ΔMSE ≈ 0</code>（甚至略降噪声），假神一秒现出原形！
+              <strong>OOS 置换重要性（高考真题掉分最惨）：</strong>
+              锁死训练好的模型，在<strong>独立验证集</strong>上把某列整列随机打乱，看验证误差暴涨多少。噪声列就算在训练集切了 100 刀，验证集打乱它 <code>ΔMSE ≈ 0</code>，假神一秒现出原形！
             </li>
           </ul>
         </CalloutBox>
@@ -113,12 +113,12 @@ export const lesson09: LessonDefinition = {
 
         <CalloutBox kind="pitfall" title="真实踩坑现场：高基数噪声霸榜 & 共线性把头号功臣砍半">
           <p>
-            <strong>坑一（用户 ID / 时间戳 / 随机噪声霸榜）：</strong>
-            在 LightGBM 默认的 255 桶直方图搜索下，一个连续噪声特征拥有上百个候选切分点，而一个关键的“是否黑名单”二元开关只有 1 个切分点。只要树长得稍微深一点、残差里开始只剩噪声，贪心算法就会在几百个噪声切分点里总能碰巧撞出一个微小的训练增益——于是纯随机噪声列轻松爬上 Split 榜第一！
+            <strong>坑一（高基数噪声霸榜）：</strong>
+            在 LightGBM 默认 255 桶搜索下，连续噪声列拥有上百个切分点，二元开关却只有 1 个。树稍微深一点、残差只剩噪声时，随机噪声总能靠巧合抢到微小增益、轻松爬上 Split 榜第一！
           </p>
           <p>
-            <strong>坑二（双胞胎共线性稀释）：</strong>
-            正如 ISLP 在 <code>Credit</code> 信用卡数据中揭示的，信用额度 <code>limit</code> 与信用评分 <code>rating</code> 几乎完全共线（衡量共线程度的警报尺子方差膨胀因子 <code>VIF &gt; 160</code>，一般超过 10 就该警报）；在高维基因位点（SNP）数据里更是动辄成千上万个强相关特征。树模型在每次分裂时随机撞上谁就切谁，结果两者的 Gain 被强行平分、单看榜单都显得“平平无奇”，换个随机种子排名甚至彻底洗牌。
+            <strong>坑二（共线性把头号功臣砍半）：</strong>
+            ISLP <code>Credit</code> 中信用额度 <code>limit</code> 与评分 <code>rating</code> 几乎共线（方差膨胀因子 <code>VIF &gt; 160</code>，&gt;10 即预警）；高维基因 SNP 更甚。树每次随机撞上谁就切谁，把两者 Gain 强行平分，换个种子排名甚至洗牌。
           </p>
         </CalloutBox>
       </section>
@@ -129,7 +129,10 @@ export const lesson09: LessonDefinition = {
           就算你用验证集置换重要性排出了全局榜单，风控经理依然会追问一个更扎心的问题：“别跟我扯全局！我就问<strong>张三今天这个具体客户</strong>，模型为什么给他打出 78 分的高风险（全体均值才 50 分）？这多出来的 <code>+28 分</code> 里，收入、负债和信用历史各自要背几分锅？”
         </p>
         <p>
-          2017 年 Lundberg &amp; Lee 在 NeurIPS 提出了 <strong>SHAP（SHapley Additive exPlanations）</strong>。它的聪明之处在于没有拍脑袋再发明一套玄学启发式规则，而是先问了一个直击灵魂的问题：<strong>如果一套单样本归因方法值得人类信任，它必须死守哪三条不容讨价还价的底线（公理）？</strong>
+          2017 年 Lundberg &amp; Lee 在 NeurIPS 提出了 <strong>SHAP（SHapley Additive exPlanations）</strong>。他们没有拍脑袋发明玄学规则，而是先问了一个直击灵魂的问题：
+        </p>
+        <p>
+          <strong>如果一套单样本归因方法值得信任，它必须死守哪三条不容讨价还价的底线（公理）？</strong>
         </p>
 
         <CalloutBox kind="intuition" title="合作博弈论的“公平分账三铁律”：SHAP 三大公理">
@@ -152,7 +155,10 @@ export const lesson09: LessonDefinition = {
           </ol>
           <p>
             <strong>震撼的数学定理（Theorem 1）：</strong>
-            Lundberg &amp; Lee 证明，在所有“加法型归因方法”中，<strong>全世界有且仅有唯一一种算法</strong>同时满足这三条公理——那就是诺贝尔经济学奖得主 Lloyd Shapley 在 1953 年提出的 <strong>Shapley 值</strong>：让所有特征按全部 <code>M!</code> 种可能的先后顺序依次入场，计算特征 <code>i</code> 每次入场瞬间带来的边际预测增量，再对全部顺序取等权平均！
+            Lundberg &amp; Lee 证明，在所有“加法型归因方法”中，<strong>全世界有且仅有唯一一种算法</strong>同时满足这三条公理——那就是 Lloyd Shapley (1953) 提出的 <strong>Shapley 值</strong>。
+          </p>
+          <p>
+            核心算式就是：让所有特征按全部 <code>M!</code> 种先后顺序依次入场，计算特征 <code>i</code> 每次入场瞬间带来的边际增量，再对全部顺序等权平均！
           </p>
         </CalloutBox>
 
@@ -163,19 +169,23 @@ export const lesson09: LessonDefinition = {
           <ul>
             <li>
               <strong>名场面 A（非单调病症评分，Fig. 4A）：</strong>
-              规则是一个带反向交互的小函数——无症状基准 <code>f(∅) = 0</code>，<strong>单独发烧（Fever）或单独咳嗽（Cough）</strong>各给 <code>5</code> 分，但<strong>两者同时出现</strong>反而降到 <code>2</code> 分，鼻塞（Congestion）完全无关。
-              面对同时发烧且咳嗽的病人（当前输出 <code>2</code> 分），精确 SHAP 对两种顺序求平均：先到场贡献 <code>5 − 0 = +5</code>，后到场带来 <code>2 − 5 = −3</code>，平均后恰为 <code>φ_Fever = φ_Cough = 0.5×(+5) + 0.5×(−3) = +1.0</code>，<code>φ_Congestion = 0.0</code>（与论文里人类众包直觉完全一致，且 <code>0 + 1 + 1 + 0 = 2</code> 守恒）。
-              可原论文实测 <strong>LIME</strong> 时，因为 LIME 的局部核权重高度集中在当前点 <code>(1, 1)</code> 的 1 步邻域，它只“看见”去掉任一症状会让分数从 <code>2</code> 暴涨到 <code>5</code>（局部斜率 <code>−3</code>），完全无视从无症状 <code>0</code> 到当前 <code>2</code> 的整体正向变化，最终荒谬地把发烧和咳嗽都判成了强负归因（约 <code>−1.15</code>，鼻塞约 <code>−0.05</code>）！
+              无症状基准 <code>f(∅)=0</code>，<strong>单发烧或单咳嗽</strong>各给 <code>5</code> 分，<strong>两者同时出现</strong>反降到 <code>2</code> 分，鼻塞无关。
             </li>
             <li>
-              <strong>名场面 B（竞价最大值函数 <code>max(x₁, x₂, x₃)</code>，Fig. 4B）：</strong>
-              输入 <code>(5, 4, 0)</code>，模型输出 <code>5.0</code>（基线 0）。如果按原版 DeepLIFT 或局部梯度，因为微调 <code>x₂ = 4</code> 暂时撼动不了最大值 5，它们把全部功劳判给 <code>x₁</code>，给出 <code>(5.0, 0.0, 0.0)</code>——相当于声称 <code>x₂ = 4</code> 一点用没有！
-              而用 <strong>SHAP 穷举 3! = 6 种入场顺序</strong>：在 3 种 <code>x₁</code> 先到的顺序里 <code>x₁</code> 贡献 <code>+5</code>、<code>x₂</code> 贡献 <code>0</code>；在另 3 种 <code>x₂</code> 先到的顺序里 <code>x₂</code> 先撑起了 <code>+4</code>，随后 <code>x₁</code> 只额外抬高了 <code>5 − 4 = +1</code>！两头一平均：
-              <code>φ₁ = (3×5 + 3×1)/6 = 3.0</code>，<code>φ₂ = (3×4 + 3×0)/6 = 2.0</code>，<code>φ₃ = 0.0</code>，合计严丝合缝 <code>5.0</code>！这和论文里人类众包投票直觉完全一致。
+              <strong>SHAP vs LIME 对决（Fig. 4A）：</strong>
+              SHAP 对两种入场顺序平均（先到 <code>+5</code>，后到 <code>2−5=−3</code>），得 <code>φ_Fever = φ_Cough = +1.0</code>、<code>φ_Congestion = 0.0</code>（守恒 <code>0+1+1+0=2</code>）。而 <strong>LIME</strong> 只盯 1 步邻域斜率 <code>−3</code>，荒谬地把发烧和咳嗽都判成强负归因（约 <code>−1.15</code>，鼻塞约 <code>−0.05</code>）！
+            </li>
+            <li>
+              <strong>名场面 B（竞价最大值 <code>max(x₁, x₂, x₃)</code>，Fig. 4B）：</strong>
+              输入 <code>(5, 4, 0)</code> 输出 <code>5.0</code>。原版 DeepLIFT 因微调 <code>x₂=4</code> 撼不动最大值 5，竟把功劳全给 <code>x₁</code>（<code>(5, 0, 0)</code>）。
+            </li>
+            <li>
+              <strong>SHAP 穷举 3!=6 种顺序还原公平（Fig. 4B）：</strong>
+              3 种 <code>x₁</code> 先到时 <code>x₁</code> 拿 <code>+5</code>、<code>x₂</code> 拿 <code>0</code>；另 3 种 <code>x₂</code> 先到时 <code>x₂</code> 先撑起 <code>+4</code>、<code>x₁</code> 只添 <code>+1</code>。平均得 <code>φ₁=3.0, φ₂=2.0, φ₃=0.0</code>，合计 <code>5.0</code>！
             </li>
           </ul>
           <p>
-            更巧妙的是 <strong>Kernel SHAP（Theorem 2）</strong>：哪怕你把 LIME 的局部加权直线回归搬过来，只要把里面的距离权重替换成精确的 <strong>U 型 Shapley 核权重</strong>（给“孤立单特征子集”和“缺一特征子集”最高权重，给“半满混乱子集”最低权重，并在空集/全集处硬性锁死首尾账目对齐），加权最小二乘竟然能<strong>分毫不差地还原精确 Shapley 值</strong>！
+            更巧妙的是 <strong>Kernel SHAP（Theorem 2）</strong>：哪怕沿用 LIME 的局部加权直线回归框架，只要把距离权重换成精确的 <strong>U 型 Shapley 核权重</strong>（高配“孤立单特征/缺一特征”子集、低配“半满混乱”子集，并锁死首尾账目对齐），加权最小二乘也能<strong>分毫不差还原精确 Shapley 值</strong>！
           </p>
         </CalloutBox>
       </section>
@@ -187,12 +197,12 @@ export const lesson09: LessonDefinition = {
         </p>
         <ol>
           <li>
-            <strong>第一步（面板「1. 特征重要性照妖镜」· 拆穿 Split 造假）：</strong>
-            保持默认的「深树无正则（Split 造假经典陷阱）」预设，盯住红色背景的 <code>纯随机白噪声</code> 行——看它的橙色 <strong>Split 次数</strong>条如何拿到远超全表最强二元特征 <code>binary_signal</code> 十倍以上的切分次数（两列噪声合计窃走近四成分裂，切到「4 列高基数白噪声洪流测试」甚至过半），而绿色 <strong>OOS Permutation</strong> 条却几乎归零、把真正的二元强信号送回第一名！接着试着打开右上角「正则防线」或把深度拖到 3，看看即使压住过拟合，Split 为什么依然歧视只有 2 个取值的二元强特征。
+            <strong>第一步（面板 1 · 拆穿 Split 造假）：</strong>
+            保持「深树无正则」，看 <code>纯随机白噪声</code> 的橙色 <strong>Split</strong> 条如何拿到比 <code>binary_signal</code> 多十倍以上的切分，而绿色 <strong>OOS Permutation</strong> 一秒把它打回原形！再开正则并降深度到 ≤4，观察为什么 Split 仍歧视二元特征，最后选出真第一信号通关。
           </li>
           <li>
-            <strong>第二步（面板「2. 精确 SHAP 瀑布与公理」· 实时拖动客户画像）：</strong>
-            切换到「2. 精确 SHAP 瀑布与公理」，体验 4 特征真实风控 GBDT 的单样本瀑布图。先点「低收入 + 高负债（触发非线性交互）」观察非线性交互如何拉爆风险分，再狂拖「无关噪声列 RandomNoise」滑块看它几乎撼动不了归因，同时核对下方 <code>Exact vs Kernel SHAP 最大差</code> 是否严格小于 <code>1e-9</code>。
+            <strong>第二步（面板 2 · 客户画像归因）：</strong>
+            切到「2. 精确 SHAP 瀑布与公理」，点「低收入 + 高负债」看交互如何拉爆风险分，再拖 <code>RandomNoise</code> 滑块看它几乎零归因，并核对 <code>Exact vs Kernel SHAP 最大差 &lt; 1e-9</code>。
           </li>
           <li>
             <strong>第三步（面板 2 · 手验原论文 Fig. 4A 与 4B）：</strong>
@@ -210,34 +220,35 @@ export const lesson09: LessonDefinition = {
         </p>
 
         <CalloutBox kind="boundary" title="SHAP 的四大现实盲区（不看懂这四条，千万别拿 SHAP 做业务决策）">
-          <ol>
-            <li>
-              <strong>盲区 1：精确条件期望（Eq. 10）vs 特征独立近似（Eq. 11）与“离流形”归因分歧</strong>
-              <br />
-              SHAP 理论公理定义的缺失特征填充是<strong>条件期望 <code>E[f(X) | X_S = x_S]</code></strong>（打个比方：“已知这人 5 岁，就按 5 岁孩子真实对应的工龄去补全”），但高维条件分布几乎算不出来！因此原论文里的通用算法（Kernel SHAP、Linear SHAP 等）都退而求其次采用<strong>特征相互独立假设 <code>E[f(x_S, X_补)]</code></strong>（“闭眼从全体成年人里瞎抽一个工龄塞给 5 岁孩子”）。一旦特征之间高度相关（例如“工龄”和“年龄”），独立近似会把现实中绝不可能出现的“离流形怪物组合”塞进树里求值；而且更换背景数据集或换一种缺失定义（边际独立 vs 树路径条件比例），<strong>同一个模型、同一个客户会算出不一样的 SHAP 值</strong>！
-              <br />
-              <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                （来源诚实注：本课通读的 2017 NeurIPS 原论文 <code>[Doc05-SHAP]</code> 尚未提出 TreeSHAP，仅推导了 Kernel/Linear/Deep/Max SHAP 并将树专用高速算法列为未来工作；LightGBM 内置的 <code>predict_contrib</code> 路径依赖算法 / <code>QuadratureTreeSHAP</code> 特性严格依据官方 <code>[Doc06-LGBM-Feat]</code> 与 <code>[Doc07-LGBM-Params]</code>，不假装引用未收录的 2020 期刊论文。）
-              </span>
-            </li>
-            <li>
-              <strong>盲区 2：相关性 ≠ 因果性——SHAP 解释的是“模型脑子”，不是“现实世界因果图”！</strong>
-              <br />
-              SHAP 的全部输入只有训练好的函数 <code>f(x)</code> 和观测数据，它完全不懂现实世界的因果方向。假设数据里同时有“随身带打火机”和“是否吸烟”两个高度相关的特征，如果树模型恰巧选了“带打火机”做分裂点预测肺癌，SHAP 会极其诚实、极其精确地把头号高归因颁给“带打火机”！如果你据此得出业务结论“没收全国打火机就能消灭肺癌”，锅不在 SHAP，而在把<strong>模型归因</strong>错当成了<strong>因果干预</strong>。
-            </li>
-            <li>
-              <strong>盲区 3：一阶加性分解会“摊平”高阶非线性交互效应</strong>
-              <br />
-              SHAP 强行把复杂预测拆成一维加法 <code>φ₀ + Σ φᵢ</code>。面对剧烈的非单调交互——正如前面刚看过的原论文 Fig. 4A（单独发烧 5 分、单独咳嗽 5 分，两者同现反降为 2 分）——一维 SHAP 值只能把 <code>+5</code> 与 <code>−3</code> 揉碎平摊成每个特征各一个标量（<code>+1.0, +1.0</code>），光看单特征瀑布图根本看不出交互反向！并且 LightGBM 官方明确写着：内置的 <code>predict_contrib=true</code> <strong>不计算 SHAP 交互值</strong>，也<strong>不支持 <code>linear_tree=true</code></strong>。
-            </li>
-            <li>
-              <strong>盲区 4：LightGBM <code>predict_contrib</code> 的 <code>raw_score</code> 尺度陷阱（不是概率！）</strong>
-              <br />
-              LightGBM 官方文档反复警示：调用 <code>model.predict(X, pred_contrib=True)</code> 返回的 <code>#features + 1</code> 维向量（最后一列是基线 <code>expected_value</code>），其横向加和严格等于模型的 <strong><code>raw_score</code>（原始未变换边际分数）</strong>——在二分类里是 <strong>对数几率 log-odds</strong>（<code>ln[p/(1−p)]</code>），在用于计数或理赔金额预测的泊松/Gamma/Tweedie 回归里是 <strong><code>log ŷ</code></strong>，<strong>绝不是可以直接加减的预测概率！</strong>
-              <br />
-              如果基线概率是 30%（<code>log-odds ≈ −0.847</code>），某个特征的 LightGBM SHAP 值是 <code>+0.847</code>，它意味着 log-odds 变成 <code>0</code>（概率从 30% 升到 <code>50%</code>，即 +20 个百分点），<strong>绝对不是</strong>荒谬的 <code>30% + 84.7% = 114.7%</code>！
-            </li>
-          </ol>
+          <div className="compare-grid" style={{ margin: '0.35rem 0 0.65rem' }}>
+            <div className="compare-card">
+              <h4 style={{ margin: '0 0 0.3rem', fontSize: '0.9rem' }}>盲区 1：条件期望 (Eq. 10) vs 独立近似 (Eq. 11)</h4>
+              <p style={{ margin: '0 0 0.35rem', fontSize: '0.84rem' }}>
+                理论公理要求按条件期望 <code>E[f(X)|X_S=x_S]</code> 补全缺失特征，但高维难算；Kernel/Linear SHAP 退回独立假设 <code>E[f(x_S, X_补)]</code>，强相关时会制造“5 岁配 30 年工龄”等离流形怪物，且换背景集结果会变！
+              </p>
+              <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                注：2017 原论文 <code>[Doc05]</code> 尚未提出 TreeSHAP；LightGBM <code>predict_contrib</code> 路径算法严格依据 <code>[Doc06/Doc07]</code>。
+              </p>
+            </div>
+            <div className="compare-card">
+              <h4 style={{ margin: '0 0 0.3rem', fontSize: '0.9rem' }}>盲区 2：相关性 ≠ 现实因果干预</h4>
+              <p style={{ margin: 0, fontSize: '0.84rem' }}>
+                SHAP 只忠实解释模型 <code>f(x)</code>，不懂现实因果。若模型恰好挑了“带打火机”预测肺癌，SHAP 会把高归因颁给打火机——切勿把<strong>模型归因</strong>当成<strong>因果干预</strong>去下政策！
+              </p>
+            </div>
+            <div className="compare-card">
+              <h4 style={{ margin: '0 0 0.3rem', fontSize: '0.9rem' }}>盲区 3：一阶加性会“摊平”高阶交互</h4>
+              <p style={{ margin: 0, fontSize: '0.84rem' }}>
+                SHAP 强制拆成 <code>φ₀ + Σ φᵢ</code>：Fig. 4A 里 <code>+5</code> 与 <code>−3</code> 被摊平为 <code>[+1.0, +1.0]</code>，单看瀑布图看不出交互反向！且 LightGBM <code>predict_contrib</code> 不算交互值、也不支持 <code>linear_tree</code>。
+              </p>
+            </div>
+            <div className="compare-card">
+              <h4 style={{ margin: '0 0 0.3rem', fontSize: '0.9rem' }}>盲区 4：<code>predict_contrib</code> 吐的是 raw_score！</h4>
+              <p style={{ margin: 0, fontSize: '0.84rem' }}>
+                <code>pred_contrib=True</code> 之和等于原始 <code>raw_score</code>（二分类是 log-odds、泊松/Tweedie 是 <code>log ŷ</code>），绝不是概率！基线 30%（log-odds <code>−0.847</code>）加上 <code>+0.847</code> 是 <code>50%</code>，不是 <code>114.7%</code>。
+              </p>
+            </div>
+          </div>
         </CalloutBox>
       </section>
     </>

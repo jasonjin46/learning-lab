@@ -17,6 +17,8 @@ import {
   type HorizontalGuide,
   type VerticalGuide,
 } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL03Challenge } from '../math/challenges';
 
 type GravityPresetId = 'hike-300' | 'cut-low' | 'earnings-tug' | 'singularity' | 'custom';
 
@@ -70,10 +72,10 @@ const PRESETS: GravityPreset[] = [
 ];
 
 const ASSET_ZH: Record<string, { short: string; name: string; color: string }> = {
-  'cash-cow-3y': { short: '3Y 现金牛', name: '3 年期短久期现金牛 [100×3]', color: '#0f766e' },
-  'level-10y': { short: '10Y 均匀债', name: '10 年期均匀现金流 [100×10]', color: '#1d4ed8' },
-  'backloaded-growth-10y': { short: '10Y 后置成长', name: '10 年期后置成长股 [前5年0]', color: '#b45309' },
-  'gordon-perpetuity': { short: 'Gordon 永续', name: 'Gordon 永续成长资产', color: '#be123c' },
+  'cash-cow-3y': { short: '3Y 现金牛', name: '3 年期短久期现金牛 [100×3]', color: 'var(--accent-positive)' },
+  'level-10y': { short: '10Y 均匀债', name: '10 年期均匀现金流 [100×10]', color: 'var(--accent-primary)' },
+  'backloaded-growth-10y': { short: '10Y 后置成长', name: '10 年期后置成长股 [前5年0]', color: 'var(--accent-warning)' },
+  'gordon-perpetuity': { short: 'Gordon 永续', name: 'Gordon 永续成长资产', color: 'var(--accent-danger)' },
 };
 
 function fmtSignedPct(v: number | null, digits = 2): string {
@@ -165,21 +167,21 @@ export function Sim03DiscountingGravity() {
       {
         id: 'cow',
         label: '3Y 现金牛',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: sweepData.map((p) => p.cashCow3yIndexed),
         strokeWidth: 2.5,
       },
       {
         id: 'level10',
         label: '10Y 均匀债',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: sweepData.map((p) => p.level10yIndexed),
         strokeWidth: 2.5,
       },
       {
         id: 'growth10',
         label: '10Y 后置成长股',
-        color: '#b45309',
+        color: 'var(--accent-warning)',
         values: sweepData.map((p) => p.backloadedGrowth10yIndexed),
         strokeWidth: 2.6,
       },
@@ -192,7 +194,7 @@ export function Sim03DiscountingGravity() {
         series.push({
           id: 'gordon',
           label: 'Gordon 永续成长',
-          color: '#be123c',
+          color: 'var(--accent-danger)',
           values: gordonCustomIndexed,
           strokeWidth: 2.8,
         });
@@ -201,13 +203,13 @@ export function Sim03DiscountingGravity() {
 
     const shockedIdx = Math.round(((shockedRf - 0.005) / (0.08 - 0.005)) * (sweepData.length - 1));
     const guides: HorizontalGuide[] = [
-      { y: 100, label: `基准估值 = 100 (r_f = ${(baseRf * 100).toFixed(1)}%)`, color: '#78716c', dashed: true },
+      { y: 100, label: `基准估值 = 100 (r_f = ${(baseRf * 100).toFixed(1)}%)`, color: 'var(--chart-label)', dashed: true },
     ];
     const vGuides: VerticalGuide[] = [
       {
         xIndex: Math.max(0, Math.min(sweepData.length - 1, shockedIdx)),
         label: `当前 r_f = ${(shockedRf * 100).toFixed(2)}%`,
-        color: shockedRf >= baseRf ? '#be123c' : '#0f766e',
+        color: shockedRf >= baseRf ? 'var(--accent-danger)' : 'var(--accent-positive)',
       },
     ];
 
@@ -229,7 +231,7 @@ export function Sim03DiscountingGravity() {
           return {
             label: meta.short,
             value: pctVal,
-            color: pctVal >= 0 ? '#0f766e' : meta.color,
+            color: pctVal >= 0 ? 'var(--accent-positive)' : meta.color,
             subLabel: a.macaulayDuration !== null ? `久期 ${a.macaulayDuration.toFixed(1)}年` : '',
           };
         }),
@@ -280,6 +282,22 @@ export function Sim03DiscountingGravity() {
 
   const deltaBps = Math.round((shockedRf - baseRf) * 10000);
   const gordonSingularityHit = !gordonBase.valid || !gordonShock.valid;
+
+  const l03Challenge = useMemo(
+    () =>
+      evaluateL03Challenge({
+        baseRf,
+        shockedRf,
+        cashFlowBoostPct,
+        gordonG,
+        gordonErp,
+      }),
+    [baseRf, shockedRf, cashFlowBoostPct, gordonG, gordonErp],
+  );
+
+  const handleResetChallenge = () => {
+    applyPreset(PRESETS[0]);
+  };
 
   const insightText = useMemo(() => {
     if (gordonSingularityHit) {
@@ -472,19 +490,19 @@ export function Sim03DiscountingGravity() {
           />
           <div className="chart-legend">
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#0f766e' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
               3Y 现金牛（平缓，抗加息）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
               10Y 均匀现金流
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#b45309' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
               10Y 后置成长股（前5年零现金流）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#be123c' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
               Gordon 永续成长{!sweepChart.hasFullGordonLine ? '（低利率段已触碰 r ≤ g 边界）' : '（陡峭悬崖）'}
             </span>
           </div>
@@ -621,6 +639,20 @@ export function Sim03DiscountingGravity() {
           <strong>实时直觉解读：</strong>
           {insightText}
         </div>
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-03-discounting-gravity"
+          challengeId="ch-03-gravity-hedge"
+          title="闯关任务：顶住 +300 bps 加息重力，用分子盈利实现逆势正估值"
+          goal="在无风险利率大幅加息至 r_f ≥ 5.0%（Δr_f ≥ +300 bps）的冲击下，上调「预期现金流 / 盈利变化」并确保 Gordon 永续模型不触碰 r ≤ g 奇异点，使 10Y 均匀债与 10Y 后置成长股估值双双守住 ≥ 0% 安全区。"
+          isSolved={l03Challenge.isSolved}
+          hint="默认 +300 bps 加息下 10Y 后置成长股下跌 -22.65%。试着拖动「分子对冲：预期现金流 / 盈利变化」滑块到 +30% 或更高，体验盈利上修如何击败折现率重力！"
+          insightSummary="加息绝不机械等于一切资产必跌！10 年期后置成长股在 +300 bps 加息下本来重挫 -22.65%，需要约 +29.3% 以上的盈利上修（分子变强）才能抵消分母折现率抬升。看懂分子与分母的实时拔河，就能区分“过热加息里的盈利牛”与“滞胀加息里的杀估值熊”。"
+          checklist={l03Challenge.checklist}
+          progressLabel={l03Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );

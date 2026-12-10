@@ -22,6 +22,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { LineChartSvg, type ChartSeries, type HorizontalGuide } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL04Challenge } from '../math/challenges';
 
 type ActiveTab = 'corridor' | 'transmission';
 
@@ -238,21 +240,24 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         y={pad.top}
         width={Math.max(0, scarceEndX - pad.left)}
         height={plotH}
-        fill="rgba(190, 18, 60, 0.06)"
+        fill="var(--accent-danger-soft)"
+        opacity={0.7}
       />
       <rect
         x={scarceEndX}
         y={pad.top}
         width={Math.max(0, transEndX - scarceEndX)}
         height={plotH}
-        fill="rgba(180, 83, 9, 0.07)"
+        fill="var(--accent-warning-soft)"
+        opacity={0.7}
       />
       <rect
         x={transEndX}
         y={pad.top}
         width={Math.max(0, width - pad.right - transEndX)}
         height={plotH}
-        fill="rgba(15, 118, 110, 0.06)"
+        fill="var(--accent-positive-soft)"
+        opacity={0.7}
       />
 
       {/* Regime zone titles */}
@@ -262,7 +267,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         textAnchor="middle"
         fontSize={10}
         fontWeight={600}
-        fill="#be123c"
+        fill="var(--accent-danger)"
         fontFamily="var(--font-sans)"
       >
         稀缺陡坡区 (&lt;0.85x)
@@ -273,7 +278,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         textAnchor="middle"
         fontSize={9.5}
         fontWeight={600}
-        fill="#b45309"
+        fill="var(--accent-warning)"
         fontFamily="var(--font-sans)"
       >
         拐点
@@ -284,7 +289,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         textAnchor="middle"
         fontSize={10}
         fontWeight={600}
-        fill="#0f766e"
+        fill="var(--accent-positive)"
         fontFamily="var(--font-sans)"
       >
         充裕准备金平坦地板区 (≥1.10x · 现代常态)
@@ -300,7 +305,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
               y1={y}
               x2={width - pad.right}
               y2={y}
-              stroke="#e7e2d8"
+              stroke="var(--chart-grid)"
               strokeWidth={1}
             />
             <text
@@ -308,7 +313,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
               y={y + 4}
               textAnchor="end"
               fontSize={10.5}
-              fill="#78716c"
+              fill="var(--chart-label)"
               fontFamily="var(--font-mono)"
             >
               {(val * 100).toFixed(2)}%
@@ -323,7 +328,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         y1={yDisc}
         x2={width - pad.right}
         y2={yDisc}
-        stroke="#be123c"
+        stroke="var(--accent-danger)"
         strokeWidth={1.5}
         strokeDasharray="6 4"
       />
@@ -333,7 +338,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         textAnchor="end"
         fontSize={10}
         fontWeight={600}
-        fill="#be123c"
+        fill="var(--accent-danger)"
         fontFamily="var(--font-sans)"
       >
         贴现窗天花板 {formatRatePct(corridor.discountRate)}
@@ -344,7 +349,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         y1={yIorb}
         x2={width - pad.right}
         y2={yIorb}
-        stroke="#1d4ed8"
+        stroke="var(--accent-primary)"
         strokeWidth={1.4}
         strokeDasharray="5 4"
       />
@@ -354,7 +359,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         textAnchor="end"
         fontSize={10}
         fontWeight={600}
-        fill="#1d4ed8"
+        fill="var(--accent-primary)"
         fontFamily="var(--font-sans)"
       >
         IORB 银行主底 {formatRatePct(corridor.iorb)}
@@ -365,7 +370,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         y1={yRrp}
         x2={width - pad.right}
         y2={yRrp}
-        stroke="#0f766e"
+        stroke="var(--accent-positive)"
         strokeWidth={1.5}
         strokeDasharray="4 3"
       />
@@ -375,7 +380,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         textAnchor="end"
         fontSize={10}
         fontWeight={600}
-        fill="#0f766e"
+        fill="var(--accent-positive)"
         fontFamily="var(--font-sans)"
       >
         ON RRP 非银硬底 {formatRatePct(corridor.onRrp)}
@@ -385,7 +390,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
       <path
         d={curvePath}
         fill="none"
-        stroke="#1c1917"
+        stroke="var(--chart-label-strong)"
         strokeWidth={2.8}
         strokeLinejoin="round"
         strokeLinecap="round"
@@ -397,7 +402,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         y1={pad.top + 18}
         x2={opX}
         y2={pad.top + plotH}
-        stroke="#b45309"
+        stroke="var(--accent-warning)"
         strokeWidth={2.1}
         strokeDasharray="5 3"
       />
@@ -407,14 +412,14 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         textAnchor={opX > width - 160 ? 'end' : 'start'}
         fontSize={10}
         fontWeight={700}
-        fill="#b45309"
+        fill="var(--accent-warning)"
         fontFamily="var(--font-sans)"
       >
         准备金供给 {corridor.reserveSupplyRatio.toFixed(2)}x
       </text>
 
       {/* Operating point dot + callout pill */}
-      <circle cx={opX} cy={opY} r={6.5} fill="#1d4ed8" stroke="#ffffff" strokeWidth={2.5} />
+      <circle cx={opX} cy={opY} r={6.5} fill="var(--accent-primary)" stroke="var(--chart-surface)" strokeWidth={2.5} />
       <g
         transform={`translate(${Math.min(width - pad.right - 126, Math.max(pad.left + 8, opX - 58))}, ${
           opY < pad.top + 52 ? opY + 12 : opY - 34
@@ -426,16 +431,18 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
           width={118}
           height={24}
           rx={6}
-          fill="#1c1917"
-          opacity={0.92}
+          fill="var(--bg-subtle)"
+          fillOpacity={0.96}
+          stroke="var(--border-strong)"
+          strokeWidth={1}
         />
         <text
           x={59}
           y={15.5}
           textAnchor="middle"
           fontSize={10.5}
-          fontWeight={600}
-          fill="#faf8f4"
+          fontWeight={700}
+          fill="var(--ink-primary)"
           fontFamily="var(--font-mono)"
         >
           EFFR {formatRatePct(corridor.effr)}
@@ -448,7 +455,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         y1={pad.top + plotH}
         x2={width - pad.right}
         y2={pad.top + plotH}
-        stroke="#d6cfc2"
+        stroke="var(--chart-axis)"
         strokeWidth={1.2}
       />
       {xTicks.map((t, i) => (
@@ -458,7 +465,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
           y={height - 16}
           textAnchor="middle"
           fontSize={10.2}
-          fill="#78716c"
+          fill="var(--chart-label)"
           fontFamily="var(--font-mono)"
         >
           {t.toFixed(2)}x
@@ -469,7 +476,7 @@ function CorridorDemandSvg({ corridor }: { corridor: AmpleReservesCorridorResult
         y={height - 2}
         textAnchor="middle"
         fontSize={10}
-        fill="#78716c"
+        fill="var(--chart-label)"
         fontFamily="var(--font-sans)"
       >
         银行体系准备金供给充裕度（1.00x = 充裕拐点）
@@ -489,9 +496,9 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
   const toW = (v: number) => Math.max(0, (Math.max(0, v) / scaleMax) * barW);
 
   const assetSegments = [
-    { label: '美国国债', value: after.assets.treasuries, color: '#1d4ed8' },
-    { label: '机构债与 MBS', value: after.assets.mbs, color: '#3b82f6' },
-    { label: '其他资产', value: after.assets.other, color: '#93c5fd' },
+    { label: '美国国债', value: after.assets.treasuries, color: 'var(--accent-primary)', textColor: 'var(--badge-solid-fg)' },
+    { label: '机构债与 MBS', value: after.assets.mbs, color: '#2563eb', textColor: '#ffffff' },
+    { label: '其他资产', value: after.assets.other, color: '#93c5fd', textColor: '#0f172a' },
   ];
 
   const reservesPos = Math.max(0, after.reserves);
@@ -499,11 +506,12 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
     {
       label: '银行准备金',
       value: reservesPos,
-      color: after.ampleReserveStressWarning ? '#be123c' : '#0f766e',
+      color: after.ampleReserveStressWarning ? 'var(--accent-danger)' : 'var(--accent-positive)',
+      textColor: 'var(--badge-solid-fg)',
     },
-    { label: '流通现金', value: after.nonReserveLiab.currency, color: '#78716c' },
-    { label: '财政部 TGA', value: after.nonReserveLiab.tga, color: '#d97706' },
-    { label: '资本及其他', value: after.nonReserveLiab.other, color: '#a8a29e' },
+    { label: '流通现金', value: after.nonReserveLiab.currency, color: 'var(--ink-muted)', textColor: 'var(--badge-solid-fg)' },
+    { label: '财政部 TGA', value: after.nonReserveLiab.tga, color: 'var(--accent-warning)', textColor: 'var(--badge-solid-fg)' },
+    { label: '资本及其他', value: after.nonReserveLiab.other, color: '#a8a29e', textColor: '#0f172a' },
   ];
 
   const stressX = pad.left + toW(SEPT_2019_RESERVE_STRESS_THRESHOLD_B);
@@ -526,7 +534,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         textAnchor="end"
         fontSize={11.5}
         fontWeight={700}
-        fill="#1c1917"
+        fill="var(--chart-label-strong)"
         fontFamily="var(--font-sans)"
       >
         联储总资产
@@ -536,7 +544,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         y={pad.top + 32}
         textAnchor="end"
         fontSize={10.5}
-        fill="#1d4ed8"
+        fill="var(--accent-primary)"
         fontFamily="var(--font-mono)"
       >
         {formatBillions(after.totalAssets)}
@@ -547,8 +555,8 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         width={barW}
         height={38}
         rx={6}
-        fill="#ebe5d9"
-        opacity={0.45}
+        fill="var(--bg-muted)"
+        opacity={0.55}
       />
       {assetSegments.map((seg) => {
         const w = toW(seg.value);
@@ -556,7 +564,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         assetCursor += w;
         return (
           <g key={seg.label}>
-            <rect x={x} y={pad.top} width={w} height={38} fill={seg.color} stroke="#faf8f4" strokeWidth={1.2} />
+            <rect x={x} y={pad.top} width={w} height={38} fill={seg.color} stroke="var(--chart-surface)" strokeWidth={1.2} />
             {w >= 72 && (
               <text
                 x={x + w / 2}
@@ -564,7 +572,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
                 textAnchor="middle"
                 fontSize={10}
                 fontWeight={600}
-                fill="#ffffff"
+                fill={seg.textColor}
                 fontFamily="var(--font-sans)"
               >
                 {seg.label} {formatBillions(seg.value)}
@@ -581,7 +589,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         textAnchor="end"
         fontSize={10.5}
         fontWeight={700}
-        fill="#78716c"
+        fill="var(--chart-label)"
         fontFamily="var(--font-mono)"
       >
         ≡ 恒等于
@@ -591,7 +599,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         y1={pad.top + 55}
         x2={width - pad.right}
         y2={pad.top + 55}
-        stroke="#e7e2d8"
+        stroke="var(--chart-grid)"
         strokeDasharray="4 4"
       />
 
@@ -602,7 +610,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         textAnchor="end"
         fontSize={11.5}
         fontWeight={700}
-        fill="#1c1917"
+        fill="var(--chart-label-strong)"
         fontFamily="var(--font-sans)"
       >
         负债与准备金
@@ -612,7 +620,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         y={pad.top + 104}
         textAnchor="end"
         fontSize={10.5}
-        fill={after.ampleReserveStressWarning ? '#be123c' : '#0f766e'}
+        fill={after.ampleReserveStressWarning ? 'var(--accent-danger)' : 'var(--accent-positive)'}
         fontFamily="var(--font-mono)"
       >
         准备金 {formatBillions(after.reserves)}
@@ -623,8 +631,8 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         width={barW}
         height={38}
         rx={6}
-        fill="#ebe5d9"
-        opacity={0.45}
+        fill="var(--bg-muted)"
+        opacity={0.55}
       />
       {liabSegments.map((seg) => {
         const w = toW(seg.value);
@@ -632,7 +640,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         liabCursor += w;
         return (
           <g key={seg.label}>
-            <rect x={x} y={pad.top + 72} width={w} height={38} fill={seg.color} stroke="#faf8f4" strokeWidth={1.2} />
+            <rect x={x} y={pad.top + 72} width={w} height={38} fill={seg.color} stroke="var(--chart-surface)" strokeWidth={1.2} />
             {w >= 72 && (
               <text
                 x={x + w / 2}
@@ -640,7 +648,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
                 textAnchor="middle"
                 fontSize={10}
                 fontWeight={600}
-                fill="#ffffff"
+                fill={seg.textColor}
                 fontFamily="var(--font-sans)"
               >
                 {seg.label} {formatBillions(seg.value)}
@@ -657,7 +665,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         textAnchor="end"
         fontSize={11}
         fontWeight={700}
-        fill="#44403c"
+        fill="var(--ink-secondary)"
         fontFamily="var(--font-sans)"
       >
         准备金安全垫
@@ -667,7 +675,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         y={pad.top + 172}
         textAnchor="end"
         fontSize={9.8}
-        fill="#78716c"
+        fill="var(--chart-label)"
         fontFamily="var(--font-mono)"
       >
         对比 $1,500B 底线
@@ -678,8 +686,8 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         width={barW}
         height={24}
         rx={5}
-        fill="#f4f0e8"
-        stroke="#e7e2d8"
+        fill="var(--bg-subtle)"
+        stroke="var(--chart-grid)"
       />
       <rect
         x={pad.left}
@@ -687,7 +695,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         width={reserveBarW}
         height={24}
         rx={5}
-        fill={after.ampleReserveStressWarning ? '#be123c' : '#0f766e'}
+        fill={after.ampleReserveStressWarning ? 'var(--accent-danger)' : 'var(--accent-positive)'}
         opacity={0.9}
       />
       <line
@@ -695,7 +703,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         y1={pad.top + 132}
         x2={stressX}
         y2={pad.top + 178}
-        stroke="#be123c"
+        stroke="var(--accent-danger)"
         strokeWidth={2}
         strokeDasharray="4 3"
       />
@@ -704,7 +712,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         y={pad.top + 137}
         fontSize={10}
         fontWeight={700}
-        fill="#be123c"
+        fill="var(--accent-danger)"
         fontFamily="var(--font-sans)"
       >
         2019.09 回购压力底线 ($1,500B / ~7% GDP)
@@ -714,7 +722,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
         y={pad.top + 159}
         fontSize={10.5}
         fontWeight={700}
-        fill={after.ampleReserveStressWarning ? '#be123c' : '#0f766e'}
+        fill={after.ampleReserveStressWarning ? 'var(--accent-danger)' : 'var(--accent-positive)'}
         fontFamily="var(--font-mono)"
       >
         {formatBillions(after.reserves)} ({(after.reservesShareOfAssets * 100).toFixed(1)}% 资产)
@@ -731,7 +739,7 @@ function BalanceSheetIdentitySvg({ scenario }: { scenario: FedBalanceSheetScenar
             y={height - 6}
             textAnchor="middle"
             fontSize={9.5}
-            fill="#78716c"
+            fill="var(--chart-label)"
             fontFamily="var(--font-mono)"
           >
             ${v.toLocaleString('en-US')}B
@@ -900,6 +908,26 @@ export function Sim04CentralBankToolbox() {
     [rStar, initialInflation, initialGap, wPi],
   );
 
+  const l04Challenge = useMemo(
+    () =>
+      evaluateL04Challenge({
+        iorbPct,
+        onRrpPct,
+        discountPct,
+        supplyRatio,
+        qeDeltaB,
+        tgaDeltaB,
+        currencyDeltaB,
+      }),
+    [iorbPct, onRrpPct, discountPct, supplyRatio, qeDeltaB, tgaDeltaB, currencyDeltaB],
+  );
+
+  const handleResetChallenge = () => {
+    setActiveTab('corridor');
+    applyCorridorPreset(CORRIDOR_PRESETS[0]);
+    applyBalancePreset(BALANCE_PRESETS[0]);
+  };
+
   // Sync balance-sheet reserves ratio into corridor supply slider
   const syncReservesToCorridor = () => {
     // Map $1,500B stress floor -> ~0.85x scarce knee, $2,938B baseline -> ~1.66x ample floor
@@ -917,21 +945,21 @@ export function Sim04CentralBankToolbox() {
       {
         id: 'inflation',
         label: '通胀率 π_t (%)',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: inflationSeries,
         strokeWidth: 2.8,
       },
       {
         id: 'output-gap',
         label: '产出缺口 y_t − y* (%)',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: gapSeries,
         strokeWidth: 2.6,
       },
     ];
     const guides: HorizontalGuide[] = [
-      { y: 2.0, label: '美联储 2% 通胀目标', color: '#0f766e', dashed: true },
-      { y: 0.0, label: '潜在产出零缺口 (0%)', color: '#78716c', dashed: true },
+      { y: 2.0, label: '美联储 2% 通胀目标', color: 'var(--accent-positive)', dashed: true },
+      { y: 0.0, label: '潜在产出零缺口 (0%)', color: 'var(--chart-label)', dashed: true },
     ];
     return { series, guides };
   }, [transmission]);
@@ -1073,19 +1101,19 @@ export function Sim04CentralBankToolbox() {
               <CorridorDemandSvg corridor={corridor} />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1c1917' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--chart-label-strong)' }} />
                   银行准备金需求曲线（左陡右平）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   贴现窗天花板（上限）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   IORB 主底板（银行）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   ON RRP 辅底板（非银）
                 </span>
               </div>
@@ -1413,7 +1441,7 @@ export function Sim04CentralBankToolbox() {
                   {
                     xIndex: transmission.peakOutputImpactQuarter,
                     label: `产出冲击峰值 (Q${transmission.peakOutputImpactQuarter})`,
-                    color: '#b45309',
+                    color: 'var(--accent-warning)',
                   },
                 ]}
                 shadedRegion={{
@@ -1428,11 +1456,11 @@ export function Sim04CentralBankToolbox() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   通胀率路径 π_t（初始 {initialInflation.toFixed(1)}% → Q16 {transmission.finalInflation.toFixed(2)}%）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   产出缺口 y_t − y*（峰值 {transmission.peakOutputImpactGap >= 0 ? '+' : ''}{transmission.peakOutputImpactGap.toFixed(2)}% @ Q{transmission.peakOutputImpactQuarter}）
                 </span>
               </div>
@@ -1495,6 +1523,32 @@ export function Sim04CentralBankToolbox() {
             </div>
           </>
         )}
+
+        {activeTab === 'transmission' && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setActiveTab('corridor')}
+            >
+              切回「利率走廊 &amp; 联储账本」完成闯关任务
+            </button>
+          </div>
+        )}
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-04-central-bank-toolbox"
+          challengeId="ch-04-corridor-control"
+          title="闯关任务：将高息走廊平稳引导至中性充裕走廊"
+          goal="在「利率走廊 & 联储账本」面板中，通过调节 IORB、ON RRP 与贴现窗，把市场利率 EFFR 稳稳压入 [2.75%, 3.25%] 中性区间，保持走廊总宽度 ≤ 50 bps、准备金维持充裕地板区（≥ 1.10x）且 Box 3.5 准备金 > $1,500B。"
+          isSolved={l04Challenge.isSolved}
+          hint="当前走廊处于 5.4% 高息区间。先把 ON RRP 下调至 ~2.95%、IORB 调至 ~3.05%、贴现窗调至 ~3.25%（走廊宽度 30 bps），并确保准备金供给 ≥ 1.10x 且未因深度 QT/TGA 吸金跌破 $1,500B。"
+          insightSummary="在现代充裕准备金框架下，美联储不需要通过稀缺准备金曲线去“挤”利率，只需同步平移 ON RRP（非银硬底）与 IORB（银行主底）并守住贴现窗天花板和 $1.5T+ 准备金安全水位，就能像调恒温器一样精准控住隔夜市场利率 EFFR。"
+          checklist={l04Challenge.checklist}
+          progressLabel={l04Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );

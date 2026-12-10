@@ -32,6 +32,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { BarChartSvg, LineChartSvg, type ChartSeries, type VerticalGuide } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL06XgbLgbChallenge } from '../math/challenges';
 
 type MainTab = 'growth' | 'goss-efb';
 type GrowthPresetId = 'asymmetric' | 'histogram' | 'regularized' | 'depth-capped' | 'custom';
@@ -222,7 +224,7 @@ const EFB_PRESETS: Record<
   },
 };
 
-const FEAT_COLORS = ['#1d4ed8', '#0f766e', '#b45309', '#6d28d9'];
+const FEAT_COLORS = ['var(--accent-primary)', 'var(--accent-positive)', 'var(--accent-warning)', 'var(--accent-purple)'];
 
 interface PositionedNode {
   node: SecondOrderTreeNode;
@@ -360,7 +362,7 @@ function TreeDiagramSvg({
                 y1={y}
                 x2={width - 8}
                 y2={y}
-                stroke="#ebe5d9"
+                stroke="var(--chart-grid)"
                 strokeWidth={0.9}
                 strokeDasharray="3 3"
               />
@@ -368,7 +370,7 @@ function TreeDiagramSvg({
                 x={4}
                 y={y + 3}
                 fontSize={8.5}
-                fill="#a8a29e"
+                fill="var(--ink-faint)"
                 fontFamily="var(--font-mono)"
               >
                 d{d}
@@ -390,7 +392,7 @@ function TreeDiagramSvg({
               y1={parent.y}
               x2={x}
               y2={y}
-              stroke={isNewEdge ? accentColor : '#cbd5e1'}
+              stroke={isNewEdge ? accentColor : 'var(--chart-axis)'}
               strokeWidth={isNewEdge ? 2.2 : 1.3}
             />
           );
@@ -412,8 +414,8 @@ function TreeDiagramSvg({
                   width={boxW}
                   height={boxH}
                   rx={6}
-                  fill={isChosen ? '#eff6ff' : '#ffffff'}
-                  stroke={isChosen ? accentColor : '#94a3b8'}
+                  fill={isChosen ? 'var(--accent-primary-soft)' : 'var(--bg-surface)'}
+                  stroke={isChosen ? accentColor : 'var(--border-strong)'}
                   strokeWidth={isChosen ? 2 : 1.2}
                 />
                 <text
@@ -422,7 +424,7 @@ function TreeDiagramSvg({
                   textAnchor="middle"
                   fontSize={8.5}
                   fontWeight={700}
-                  fill={isChosen ? accentColor : '#1c1917'}
+                  fill={isChosen ? accentColor : 'var(--chart-label-strong)'}
                   fontFamily="var(--font-mono)"
                 >
                   {`x${node.splitFeature ?? 0}≤${(node.splitThreshold ?? 0).toFixed(1)}`}
@@ -432,7 +434,7 @@ function TreeDiagramSvg({
                   y={y + 9}
                   textAnchor="middle"
                   fontSize={7.5}
-                  fill="#78716c"
+                  fill="var(--chart-label)"
                   fontFamily="var(--font-mono)"
                 >
                   {`+${(node.splitGain ?? 0).toFixed(0)}`}
@@ -442,15 +444,15 @@ function TreeDiagramSvg({
           }
 
           // Terminal leaf pill
-          const wColor = node.weight >= 0 ? '#0f766e' : '#be123c';
+          const wColor = node.weight >= 0 ? 'var(--accent-positive)' : 'var(--accent-danger)';
           return (
             <g key={`nd-${node.id}`}>
               <circle
                 cx={x}
                 cy={y}
                 r={isNewChild ? 15 : 13}
-                fill={isNewChild ? '#fffbeb' : '#faf8f4'}
-                stroke={isNewChild ? '#b45309' : wColor}
+                fill={isNewChild ? 'var(--accent-warning-soft)' : 'var(--chart-surface)'}
+                stroke={isNewChild ? 'var(--accent-warning)' : wColor}
                 strokeWidth={isNewChild ? 2.2 : 1.5}
               />
               <text
@@ -469,7 +471,7 @@ function TreeDiagramSvg({
                 y={y + 8.5}
                 textAnchor="middle"
                 fontSize={7}
-                fill="#78716c"
+                fill="var(--chart-label)"
                 fontFamily="var(--font-mono)"
               >
                 n={node.sampleCount}
@@ -602,7 +604,7 @@ export function Sim06XgbLgbCore() {
       {
         id: 'level-obj',
         label: 'Level-wise（按层平衡）',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: levelVals,
         strokeWidth: 2.4,
         dashed: true,
@@ -610,7 +612,7 @@ export function Sim06XgbLgbCore() {
       {
         id: 'leaf-obj',
         label: 'Leaf-wise（最大增益优先）',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: leafVals,
         strokeWidth: 2.8,
       },
@@ -618,7 +620,7 @@ export function Sim06XgbLgbCore() {
   }, [levelTree, leafTree]);
 
   const objVerticalGuides: VerticalGuide[] = useMemo(
-    () => [{ xIndex: clampedStep, label: `当前第 ${clampedStep} 步`, color: '#b45309' }],
+    () => [{ xIndex: clampedStep, label: `当前第 ${clampedStep} 步`, color: 'var(--accent-warning)' }],
     [clampedStep],
   );
 
@@ -685,19 +687,19 @@ export function Sim06XgbLgbCore() {
         label: '全量精确增益',
         subLabel: 'Exact V_j(d)',
         value: gossResult.exactGain,
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
       },
       {
         label: 'GOSS 无偏重加权',
         subLabel: `小梯度 ×${gossResult.fact.toFixed(2)}`,
         value: gossResult.gossGain,
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
       },
       {
         label: '忘记重加权陷阱',
         subLabel: '乘数 = 1.00 (有偏!)',
         value: gossResult.unweightedGossGain,
-        color: '#be123c',
+        color: 'var(--accent-danger)',
       },
     ],
     [gossResult],
@@ -978,19 +980,19 @@ export function Sim06XgbLgbCore() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
                 gap: '0.9rem',
               }}
             >
               <TreeDiagramSvg
                 title="Level-wise（按层对称 · 传统 XGBoost）"
-                accentColor="#0f766e"
+                accentColor="var(--accent-positive)"
                 stepData={levelStep}
                 maxDepthScale={maxDepthScale}
               />
               <TreeDiagramSvg
                 title="Leaf-wise（最大增益优先 · LightGBM）"
-                accentColor="#1d4ed8"
+                accentColor="var(--accent-primary)"
                 stepData={leafStep}
                 maxDepthScale={maxDepthScale}
               />
@@ -1008,11 +1010,11 @@ export function Sim06XgbLgbCore() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   Level-wise 目标函数 Obj（当前 {levelStep.totalObj.toFixed(1)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   Leaf-wise 目标函数 Obj（当前 {leafStep.totalObj.toFixed(1)}，越低越好）
                 </span>
               </div>
@@ -1049,7 +1051,7 @@ export function Sim06XgbLgbCore() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
                     gap: '0.65rem',
                   }}
                 >
@@ -1057,7 +1059,7 @@ export function Sim06XgbLgbCore() {
                     {
                       label: `父节点直方图 (${histSubtractionDemo.sub.totalParentSamples} 条)`,
                       bins: histSubtractionDemo.parentHist,
-                      color: '#475569',
+                      color: 'var(--ink-secondary)',
                     },
                     {
                       label: `直接扫描小儿子 (${histSubtractionDemo.sub.samplesScanned} 条)`,
@@ -1065,7 +1067,7 @@ export function Sim06XgbLgbCore() {
                         histSubtractionDemo.sub.smallSide === 'left'
                           ? histSubtractionDemo.sub.leftHist
                           : histSubtractionDemo.sub.rightHist,
-                      color: '#b45309',
+                      color: 'var(--accent-warning)',
                     },
                     {
                       label: `作差秒得大儿子 (${histSubtractionDemo.sub.samplesSaved} 条，0 次扫描!)`,
@@ -1073,7 +1075,7 @@ export function Sim06XgbLgbCore() {
                         histSubtractionDemo.sub.smallSide === 'left'
                           ? histSubtractionDemo.sub.rightHist
                           : histSubtractionDemo.sub.leftHist,
-                      color: '#0f766e',
+                      color: 'var(--accent-positive)',
                     },
                   ].map((panel) => {
                     const maxCnt = Math.max(1, ...histSubtractionDemo.parentHist.map((b) => b.count));
@@ -1117,7 +1119,7 @@ export function Sim06XgbLgbCore() {
                                   y={54}
                                   textAnchor="middle"
                                   fontSize={7.5}
-                                  fill="#78716c"
+                                  fill="var(--chart-label)"
                                   fontFamily="var(--font-mono)"
                                 >
                                   {b.count}
@@ -1323,7 +1325,7 @@ export function Sim06XgbLgbCore() {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
                   gap: '0.9rem',
                   alignItems: 'stretch',
                 }}
@@ -1335,7 +1337,7 @@ export function Sim06XgbLgbCore() {
                   </div>
                   <svg viewBox="0 0 340 155" className="chart-svg" role="img" aria-label="GOSS 样本梯度与采样可视化">
                     {/* Zero baseline */}
-                    <line x1={18} y1={82} x2={326} y2={82} stroke="#a8a29e" strokeWidth={1} />
+                    <line x1={18} y1={82} x2={326} y2={82} stroke="var(--chart-axis)" strokeWidth={1} />
                     {/* Split line */}
                     {(() => {
                       const n = gossDataset.x.length;
@@ -1348,7 +1350,7 @@ export function Sim06XgbLgbCore() {
                             y1={14}
                             x2={sx}
                             y2={140}
-                            stroke="#6d28d9"
+                            stroke="var(--accent-purple)"
                             strokeWidth={1.5}
                             strokeDasharray="4 3"
                           />
@@ -1358,7 +1360,7 @@ export function Sim06XgbLgbCore() {
                             textAnchor="middle"
                             fontSize={9}
                             fontWeight={700}
-                            fill="#6d28d9"
+                            fill="var(--accent-purple)"
                             fontFamily="var(--font-mono)"
                           >
                             切分 d={gossDataset.threshold}
@@ -1378,7 +1380,11 @@ export function Sim06XgbLgbCore() {
                         const cx = 20 + idx * slot + slot / 2;
                         const h = (Math.abs(gi) / maxG) * 56;
                         const y = gi >= 0 ? 82 - h : 82;
-                        const fill = isTop ? '#1d4ed8' : isSmallPicked ? '#b45309' : '#d6cfc2';
+                        const fill = isTop
+                          ? 'var(--accent-primary)'
+                          : isSmallPicked
+                            ? 'var(--accent-warning)'
+                            : 'var(--bg-muted)';
                         return (
                           <rect
                             key={idx}
@@ -1393,22 +1399,22 @@ export function Sim06XgbLgbCore() {
                         );
                       });
                     })()}
-                    <text x={22} y={150} fontSize={8.5} fill="#78716c" fontFamily="var(--font-sans)">
+                    <text x={22} y={150} fontSize={8.5} fill="var(--chart-label)" fontFamily="var(--font-sans)">
                       左叶样本 (n_L={gossResult.nLeft})
                     </text>
-                    <text x={324} y={150} textAnchor="end" fontSize={8.5} fill="#78716c" fontFamily="var(--font-sans)">
+                    <text x={324} y={150} textAnchor="end" fontSize={8.5} fill="var(--chart-label)" fontFamily="var(--font-sans)">
                       右叶样本 (n_R={gossResult.nRight})
                     </text>
                   </svg>
                   <div className="chart-legend" style={{ marginTop: '0.3rem' }}>
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#1d4ed8' }} />大梯度全留 A
+                      <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />大梯度全留 A
                     </span>
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#b45309' }} />小梯度抽中 B (×{gossResult.fact.toFixed(2)})
+                      <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />小梯度抽中 B (×{gossResult.fact.toFixed(2)})
                     </span>
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#d6cfc2' }} />未抽中跳过
+                      <span className="legend-swatch" style={{ background: 'var(--bg-muted)' }} />未抽中跳过
                     </span>
                   </div>
                 </div>
@@ -1595,7 +1601,7 @@ export function Sim06XgbLgbCore() {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
                   gap: '0.75rem',
                 }}
               >
@@ -1649,7 +1655,7 @@ export function Sim06XgbLgbCore() {
                               style={{
                                 width: `${pct}%`,
                                 background: FEAT_COLORS[fIdx % FEAT_COLORS.length],
-                                color: '#fff',
+                                color: 'var(--badge-solid-fg)',
                                 fontSize: '0.68rem',
                                 fontFamily: 'var(--font-mono)',
                                 display: 'flex',
@@ -1705,6 +1711,40 @@ export function Sim06XgbLgbCore() {
             </div>
           </>
         )}
+
+        {/* Guided Discovery Challenge (visible across both tabs) */}
+        {(() => {
+          const challengeEval = evaluateL06XgbLgbChallenge({
+            binning,
+            lambda,
+            newtonGain: newtonDemo.gain,
+            levelStep,
+            leafStep,
+          });
+          return (
+            <ChallengeCard
+              courseSlug="ml-tree-models"
+              lessonId="lesson-06-xgboost-lightgbm-core"
+              challengeId="ch-06-xgb-lgb-core"
+              title="开启直方图作差砍半扫描 + 调高二阶 L2 正则 λ"
+              goal={
+                activeTab === 'growth'
+                  ? '目前处于精确扫描且 λ=1.0 偏弱。请把分桶方式切换为「直方图 + 作差」省下 ≥ 25% 扫描，同时把 L2 正则 λ 调至 ≥ 3.0 且保持牛顿分裂增益为正、叶子 ≥ 5。'
+                  : '当前闯关控制台位于「① 分裂引擎 & 直方图」标签页（可随时切回调节滑块，进度已实时保存）。'
+              }
+              isSolved={challengeEval.isSolved}
+              checklist={challengeEval.checklist}
+              progressLabel={challengeEval.progressLabel}
+              hint="切到「① Level-wise vs Leaf-wise & 直方图」标签页，把分裂扫描开关切到「直方图 + 作差」并把「二阶 L2 正则 λ」拉到 3.0~6.0（别让 γ 太大把分裂全部锁死）。"
+              insightSummary="XGBoost 用二阶泰勒展开（带 λ 阻尼与 γ 门限）精确防过拟合；LightGBM 则靠直方图分桶 + 父减子作差砍半扫描、Leaf-wise 最大增益生长、GOSS 重加权和 EFB 捆绑将大表算力开销打下一两个数量级。"
+              onResetChallenge={() => {
+                setActiveTab('growth');
+                setSeed(42);
+                applyGrowthPreset(GROWTH_PRESETS[0]);
+              }}
+            />
+          );
+        })()}
       </div>
     </section>
   );

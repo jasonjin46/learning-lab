@@ -36,9 +36,12 @@ export const lesson03: LessonDefinition = {
             说明剩下的押金只够应付强制平仓的流动性缓冲，引擎必须立刻接管平仓。
           </li>
           <li>
-            <strong>预估平仓手续费缓冲</strong>：像 Bybit 会在开仓与强平公式中按普通用户的 <code>0.055%</code> 市价吃单（Taker，直接按现价成交）费率，
-            预估强平那一刻的平仓手续费。更有意思的是，<strong>空单的破产价（恰好把保证金亏到 0 的上涨价位）比多单的破产价（下跌价位）高</strong>，
-            因此做空时系统需要冻结更高的平仓费缓冲，且随着价格上涨，空单的名义仓位价值和所需维持保证金同步变大——<strong>同样杠杆下，做空的安全垫天生比做多更窄</strong>！
+            <strong>预估平仓手续费缓冲</strong>：像 Bybit 会按普通用户 <code>0.055%</code> 市价 Taker 费率预估强平平仓费。
+            <ul>
+              <li>
+                <strong>做空安全垫天生更窄</strong>：<strong>空单破产价高于多单</strong>，冻结平仓费更贵；且涨价时名义仓位和维持保证金同步膨胀！
+              </li>
+            </ul>
           </li>
         </ul>
       </section>
@@ -87,8 +90,10 @@ export const lesson03: LessonDefinition = {
         </p>
         <p>
           这样每跨过一档边界，维持保证金曲线都是平滑折弯、严格连续的。但请注意一个极其隐蔽的<strong>「被动升档夹杀」</strong>：
-          在 Bybit 等动态风险限额平台上，你的仓位名义价值按 <code>数量 Q × 标记价格</code> 实时重算。
-          <strong>如果你拿着空单遇到标的暴涨，即便你一分钱都没加仓，名义价值也会被迫膨胀、自动跳进更高一档 MMR</strong>——一边浮亏扩大，一边强平门槛自己抬高，形成双重绞杀！
+          在 Bybit 等动态风险限额平台上，仓位名义价值按 <code>数量 Q × 标记价格</code> 实时重算。
+        </p>
+        <p>
+          <strong>如果你拿着空单遇到标的暴涨，即便一分钱没加仓，名义价值也会被迫膨胀、跳进更高一档 MMR</strong>——一边浮亏扩大，一边强平门槛抬高，形成双重绞杀！
         </p>
       </section>
 
@@ -126,8 +131,12 @@ export const lesson03: LessonDefinition = {
           </li>
           <li>
             <strong>标记价格（Mark Price）</strong>：专门用来<strong>计算未实现盈亏和触发强平</strong>的裁判价。为了防止恶意砸盘定点爆破，
-            交易所取三个价格的<strong>中位数</strong>：<code>Mark = Median(Price1, Price2, LastPrice)</code>，其中前两个价格都牢牢锚定在多家外部大所的<strong>现货指数（Spot Index）</strong>上。
-            只要其他大所现货没暴跌，本所哪怕瞬间砸出 -12% 的孤立假针，这个异常低价也会被中位数稳稳踢出去！
+            交易所取三个价格的中位数：<code>Mark = Median(Price1, Price2, LastPrice)</code>。
+            <ul>
+              <li>
+                其中前两个价格锚定多家外部大所的<strong>现货指数</strong>：只要外所现货没暴跌，本所哪怕瞬间砸出 -12% 假针，异常低价也会被中位数踢出！
+              </li>
+            </ul>
           </li>
         </ul>
 
@@ -136,8 +145,10 @@ export const lesson03: LessonDefinition = {
             <strong>失效边界 1（全市场真暴跌）</strong>：如果所有现货交易所同时暴跌 -15%，那现货指数、Price 1、Price 2 和本所成交价会<strong>一起暴跌</strong>，三者中位数同样直线击穿强平线——Mark Price 只防“单所假针”，绝不防“全网真崩”。
           </p>
           <p>
-            <strong>失效边界 2（现货源故障退化暗门）</strong>：根据 Bybit 官方规则，一旦任一外部现货交易所指数异常或数据缺失导致 2.5 分钟平均价差（基差均值）无法计算，
-            <strong>Bybit 的 Mark Price 将直接退化为本所最新成交价（LTP）</strong>！恰恰是在全网闪崩、各所行情接口（API）集体卡顿的最危急时刻，防插针护盾可能瞬间消失。
+            <strong>失效边界 2（现货源故障退化暗门）</strong>：根据 Bybit 官方规则，一旦任一外部现货交易所指数异常或数据缺失导致 2.5 分钟平均价差无法计算，
+            <strong>Bybit 的 Mark Price 将直接退化为本所最新成交价（LTP）</strong>！恰恰在全网闪崩、API 集体卡顿的最危急时刻，防插针护盾可能瞬间消失。
+          </p>
+          <p>
             而在 Hyperliquid 上，Mark Price 依赖链上验证者节点共识约每 <strong>3 秒</strong>更新一次，在极速插针行情下，基于 Mark Price 触发的止损单也会面临 3 秒窗口的延迟滑点。
           </p>
         </CalloutBox>
@@ -153,8 +164,10 @@ export const lesson03: LessonDefinition = {
           <p>
             币本位合约用 BTC 本身做抵押品。当你以 <code>$60,000</code> 押入 1 BTC 开 1x 做多，如果 BTC 腰斩到 <code>$30,000</code>：
             你的合约产生 1 BTC 的币本位亏损（正好亏光你的 1 BTC 押金），而此时那 1 BTC 的美元价值也缩水了一半。
-            代入 Bybit 官方反向强平公式（<code>MMR = 0.5%</code>）：1x 反向多单的强平价精确等于 <code>0.5025 × 开仓价</code>——<strong>只要跌 49.75% 就彻底爆仓归零！</strong>
-            反过来，<strong>1x 币本位做空</strong>分母恰好归零，强平价为 <strong>+∞（永不爆仓）</strong>，跌多少涨多少美元总值恒定，是机构最常用的“零爆仓合成美元”套保工具。
+          </p>
+          <p>
+            代入 Bybit 官方反向强平公式（<code>MMR = 0.5%</code>）：1x 反向多单强平价精确等于 <code>0.5025 × 开仓价</code>——<strong>跌 49.75% 即彻底爆仓归零！</strong>
+            反过来，<strong>1x 币本位做空</strong>强平价为 <strong>+∞（永不爆仓）</strong>，是机构最常用的“零爆仓合成美元”套保工具。
           </p>
         </CalloutBox>
 
@@ -165,15 +178,21 @@ export const lesson03: LessonDefinition = {
           </p>
           <p>
             为什么爆掉的仓位能比全市场原有持仓还多？因为 60x–100x 高杠杆强平砸穿了变薄的订单簿，触发 30x → 20x → 10x 连环踩踏瀑布，叠加日内抄底多头反复进场被爆。
-            研究者用专门刻画极端暴涨暴跌的“极值理论”（GEV / 厚尾 Fréchet 分布，第 10 课详拆）测算后发出铁血裁决：<strong>教科书里的正态分布模型至少低估最优保证金 54% 以上</strong>——
-            想把单日爆仓强平的概率压到 1% 以下，BTC 币本位反向合约的真实安全边界远不是 100x，而是<strong>多头约 3 倍杠杆（32.56% 保证金）、空头约 5 倍杠杆（21.01% 保证金）</strong>！
+          </p>
+          <p>
+            研究者用刻画极端暴跌的“极值理论”（GEV / 厚尾 Fréchet 分布，第 10 课详拆）测算后发出铁血裁决：<strong>教科书正态模型至少低估最优保证金 54% 以上</strong>。
+          </p>
+          <p>
+            想把单日强平概率压到 1% 以下，BTC 币本位反向合约的真实安全边界远不是 100x，而是<strong>多头约 3 倍杠杆（32.56% 保证金）、空头约 5 倍杠杆（21.01% 保证金）</strong>！
           </p>
         </CalloutBox>
 
         <CalloutBox kind="pitfall" title="踩坑 3：你以为的无风险稳定币中性对冲，暗藏跨币种错配（Quanto）脱锚炸弹">
           <p>
-            在 Hyperliquid 交易 BTC/ETH 永续时，很多人顺手在另一家所买现货做“价格中性对冲”（行话叫 Delta 中性套利：买现货同时开等额永续空单，涨跌抵消只赚资金费），却漏看了官方规格书里的一行关键小字：
-            除 <code>PURR-USD</code> 与 <code>HYPE-USD</code> 外，Hyperliquid 绝大多数永续合约采用 <strong>USDC 缴纳保证金和结算盈亏，但锚定的却是外部 USDT 报价源（预言机 Oracle，直接 1:1 不做汇率换算）</strong>！
+            在 Hyperliquid 交易 BTC/ETH 永续时，很多人顺手在另一家所买现货做“价格中性对冲”（Delta 中性套利：买现货同时开等额永续空单，只赚资金费），却漏看了官方规格书里的一行关键小字：
+          </p>
+          <p>
+            除 <code>PURR-USD</code> 与 <code>HYPE-USD</code> 外，Hyperliquid 绝大多数永续合约采用 <strong>USDC 缴纳保证金和结算盈亏，但锚定的却是外部 USDT 报价源（直接 1:1 不做汇率换算）</strong>！
           </p>
           <p>
             这在金融工程上属于隐性<strong>跨币种计价错配合约（Quanto）</strong>。平时 USDC ≈ USDT 毫无察觉，一旦重演 2023 年硅谷银行危机导致 USDC 脱锚至 $0.88，
@@ -186,8 +205,10 @@ export const lesson03: LessonDefinition = {
             当极端暴跌击穿了对手方的保证金、连交易所的官方兜底流动性金库（如 Hyperliquid 的 HLP）或保险基金都扛不住穿仓坏账时，交易所会启动终极核按钮——<strong>自动减仓（Auto-Deleveraging, ADL）</strong>。
           </p>
           <p>
-            系统不会找亏钱的人，而是按<strong>「盈利幅度 × 有效杠杆」</strong>排名，<strong>优先把全市场赚最多钱的高杠杆顶级赢家按上一时刻标记价强制撮合平仓（把你的盈利单硬性砍掉去填穿仓窟窿</strong>，在 Hyperliquid 上甚至连平台兜底的 HLP 仓位都不豁免！）。
-            如果你在做跨所对冲，盈利腿因为杠杆太高被 ADL 强行砍掉，另一家交易所的亏损腿瞬间裸奔在单边暴行情中！同时千万别迷信「逐仓双向锁仓」：在 Bybit 逐仓模式下，多空 100% 锁仓依然会单边爆仓且可被单独 ADL，只有<strong>全仓完全对冲</strong>才享 ADL 豁免。
+            系统不会找亏钱的人，而是按<strong>「盈利幅度 × 有效杠杆」</strong>排名，<strong>优先把全市场赚最多钱的高杠杆顶级赢家按上一时刻标记价强制撮合平仓</strong>（去填穿仓窟窿，在 Hyperliquid 上连平台兜底的 HLP 仓位都不豁免！）。
+          </p>
+          <p>
+            如果你在做跨所对冲，盈利腿因为杠杆太高被 ADL 强行砍掉，另一家交易所的亏损腿瞬间裸奔在单边暴跌中！同时别迷信「逐仓双向锁仓」：在 Bybit 逐仓下多空 100% 锁仓依然会单边爆仓且可被单独 ADL，只有<strong>全仓完全对冲</strong>才享 ADL 豁免。
           </p>
         </CalloutBox>
 

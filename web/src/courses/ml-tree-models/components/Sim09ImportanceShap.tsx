@@ -21,6 +21,8 @@ import {
 } from '../math/importanceShap';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL09ImportanceShapChallenge } from '../math/challenges';
 
 type Sim09Tab = 'importance' | 'shap';
 type ShapMode = 'credit' | 'fever_cough' | 'max_gate';
@@ -230,7 +232,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               y1={padT - 6}
               x2={x}
               y2={H - padB}
-              stroke={idx === 0 ? '#a8a29e' : '#e7e2d8'}
+              stroke={idx === 0 ? 'var(--ink-faint)' : 'var(--chart-grid)'}
               strokeWidth={idx === 0 ? 1.2 : 1}
               strokeDasharray={idx === 0 ? undefined : '3 3'}
             />
@@ -239,7 +241,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               y={H - 12}
               textAnchor="middle"
               fontSize="11"
-              fill="#78716c"
+              fill="var(--chart-label)"
               fontFamily="var(--font-mono)"
             >
               {(t * 100).toFixed(0)}%
@@ -253,7 +255,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
         y={16}
         textAnchor="middle"
         fontSize="11.5"
-        fill="#78716c"
+        fill="var(--chart-label)"
         fontWeight={600}
       >
         各项指标内部占比（总和 100%，直观对比谁被捧上天、谁被打回原形）
@@ -284,8 +286,8 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               width={W - 12}
               height={rowH - 4}
               rx={8}
-              fill={meta.isNoise ? '#fff1f2' : idx % 2 === 0 ? '#faf8f4' : '#ffffff'}
-              stroke={meta.isNoise ? '#fecdd3' : '#efebe3'}
+              fill={meta.isNoise ? 'var(--accent-danger-soft)' : idx % 2 === 0 ? 'var(--chart-surface)' : 'var(--bg-surface)'}
+              stroke={meta.isNoise ? 'var(--accent-danger-border)' : 'var(--border-subtle)'}
               strokeWidth={1}
             />
 
@@ -295,7 +297,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               y={y0 + 25}
               fontSize="12.5"
               fontWeight={700}
-              fill={meta.isNoise ? '#be123c' : '#1c1917'}
+              fill={meta.isNoise ? 'var(--accent-danger)' : 'var(--chart-label-strong)'}
             >
               {meta.title}
             </text>
@@ -303,21 +305,21 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               x={16}
               y={y0 + 43}
               fontSize="10.8"
-              fill={meta.isNoise ? '#9f1239' : '#78716c'}
+              fill={meta.isNoise ? 'var(--accent-danger)' : 'var(--chart-label)'}
               fontFamily="var(--font-mono)"
             >
               {meta.badge}
             </text>
             {isSplitWinnerNoise && (
               <g>
-                <rect x={16} y={y0 + 48} width={92} height={14} rx={4} fill="#be123c" />
+                <rect x={16} y={y0 + 48} width={92} height={14} rx={4} fill="var(--accent-danger)" />
                 <text
                   x={62}
                   y={y0 + 58}
                   textAnchor="middle"
                   fontSize="9.5"
                   fontWeight={700}
-                  fill="#ffffff"
+                  fill="var(--badge-solid-fg)"
                 >
                   Split 造假榜首!
                 </text>
@@ -331,7 +333,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               width={wSplit}
               height={barH}
               rx={3}
-              fill={meta.isNoise ? '#d97706' : '#b45309'}
+              fill="var(--accent-warning)"
               opacity={0.9}
             />
             <text
@@ -340,7 +342,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               fontSize="10.5"
               fontFamily="var(--font-mono)"
               fontWeight={600}
-              fill="#92400e"
+              fill="var(--accent-warning)"
             >
               Split {(feat.splitShare * 100).toFixed(1)}% ({feat.splitImportance}次)
             </text>
@@ -352,7 +354,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               width={wGain}
               height={barH}
               rx={3}
-              fill="#1d4ed8"
+              fill="var(--accent-primary)"
               opacity={0.85}
             />
             <text
@@ -360,7 +362,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               y={yGain + 9.5}
               fontSize="10.5"
               fontFamily="var(--font-mono)"
-              fill="#1e40af"
+              fill="var(--accent-primary)"
             >
               Gain {(feat.gainShare * 100).toFixed(1)}%
             </text>
@@ -372,7 +374,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               width={feat.oosPermutationImportance > 0 ? wPerm : 3}
               height={barH}
               rx={3}
-              fill={feat.oosPermutationImportance > 0 ? '#0f766e' : '#a8a29e'}
+              fill={feat.oosPermutationImportance > 0 ? 'var(--accent-positive)' : 'var(--ink-faint)'}
             />
             <text
               x={padL + (feat.oosPermutationImportance > 0 ? wPerm : 3) + 6}
@@ -380,7 +382,7 @@ function ImportanceGroupedBarSvg({ diag }: { diag: ImportanceDiagnosticResult })
               fontSize="10.5"
               fontFamily="var(--font-mono)"
               fontWeight={600}
-              fill={feat.oosPermutationImportance > 0.05 ? '#0f766e' : '#78716c'}
+              fill={feat.oosPermutationImportance > 0.05 ? 'var(--accent-positive)' : 'var(--chart-label)'}
             >
               OOS {(feat.oosPermutationShare * 100).toFixed(1)}% (Δ{formatSigned(feat.oosPermutationImportance, 2)})
             </text>
@@ -450,7 +452,7 @@ function ShapWaterfallSvg({
               y1={padT - 8}
               x2={x}
               y2={H - padB + 4}
-              stroke="#e7e2d8"
+              stroke="var(--chart-grid)"
               strokeWidth={1}
               strokeDasharray="3 3"
             />
@@ -459,7 +461,7 @@ function ShapWaterfallSvg({
               y={H - padB + 18}
               textAnchor="middle"
               fontSize="11"
-              fill="#78716c"
+              fill="var(--chart-label)"
               fontFamily="var(--font-mono)"
             >
               {t.toFixed(1)}
@@ -474,11 +476,11 @@ function ShapWaterfallSvg({
         y1={padT - 12}
         x2={baseX}
         y2={H - padB + 4}
-        stroke="#78716c"
+        stroke="var(--chart-label)"
         strokeWidth={1.5}
         strokeDasharray="5 4"
       />
-      <rect x={Math.max(padL, Math.min(W - padR - 132, baseX - 66))} y={6} width={132} height={22} rx={6} fill="#f4f0e8" stroke="#d6cfc2" />
+      <rect x={Math.max(padL, Math.min(W - padR - 132, baseX - 66))} y={6} width={132} height={22} rx={6} fill="var(--bg-subtle)" stroke="var(--border-strong)" />
       <text
         x={Math.max(padL + 66, Math.min(W - padR - 66, baseX))}
         y={21}
@@ -486,7 +488,7 @@ function ShapWaterfallSvg({
         fontSize="11"
         fontWeight={700}
         fontFamily="var(--font-mono)"
-        fill="#44403c"
+        fill="var(--ink-secondary)"
       >
         基线 φ₀ = {baseValue.toFixed(2)}
       </text>
@@ -497,7 +499,7 @@ function ShapWaterfallSvg({
         y1={padT - 6}
         x2={predX}
         y2={H - padB + 16}
-        stroke="#1d4ed8"
+        stroke="var(--accent-primary)"
         strokeWidth={1.8}
         strokeDasharray="4 3"
       />
@@ -512,8 +514,8 @@ function ShapWaterfallSvg({
         const width = Math.max(3, Math.abs(x2 - x1));
         const isPos = row.delta >= 0;
         const isZero = Math.abs(row.delta) < 1e-6;
-        const fillColor = isZero ? '#a8a29e' : isPos ? '#be123c' : '#0f766e';
-        const textColor = isZero ? '#78716c' : isPos ? '#9f1239' : '#0f766e';
+        const fillColor = isZero ? 'var(--ink-faint)' : isPos ? 'var(--accent-danger)' : 'var(--accent-positive)';
+        const textColor = isZero ? 'var(--chart-label)' : isPos ? 'var(--accent-danger)' : 'var(--accent-positive)';
 
         // Place delta label neatly outside the bar without overflowing right margin
         const labelText = formatSigned(row.delta, 2);
@@ -533,7 +535,7 @@ function ShapWaterfallSvg({
               y1={yCenter}
               x2={W - padR}
               y2={yCenter}
-              stroke="#f1ede6"
+              stroke="var(--border-subtle)"
               strokeWidth={1}
             />
 
@@ -544,7 +546,7 @@ function ShapWaterfallSvg({
                 y1={yCenter - rowH + barH / 2}
                 x2={x1}
                 y2={yCenter - barH / 2}
-                stroke="#a8a29e"
+                stroke="var(--ink-faint)"
                 strokeWidth={1.1}
                 strokeDasharray="2 2"
               />
@@ -556,7 +558,7 @@ function ShapWaterfallSvg({
               y={row.sublabel ? yCenter - 2 : yCenter + 4}
               fontSize="12.5"
               fontWeight={600}
-              fill="#1c1917"
+              fill="var(--chart-label-strong)"
             >
               {row.label}
             </text>
@@ -565,7 +567,7 @@ function ShapWaterfallSvg({
                 x={14}
                 y={yCenter + 13}
                 fontSize="10.5"
-                fill="#78716c"
+                fill="var(--chart-label)"
                 fontFamily="var(--font-mono)"
               >
                 {row.sublabel}
@@ -601,15 +603,15 @@ function ShapWaterfallSvg({
 
       {/* Final prediction pill cleanly below x-axis ticks */}
       <g>
-        <circle cx={predX} cy={H - padB + 4} r={4.5} fill="#1d4ed8" />
+        <circle cx={predX} cy={H - padB + 4} r={4.5} fill="var(--accent-primary)" />
         <rect
           x={Math.max(padL, Math.min(W - padR - 172, predX - 86))}
           y={H - padB + 32}
           width={172}
           height={24}
           rx={6}
-          fill="#eff6ff"
-          stroke="#bfdbfe"
+          fill="var(--accent-primary-soft)"
+          stroke="var(--accent-primary-border)"
         />
         <text
           x={Math.max(padL + 86, Math.min(W - padR - 86, predX))}
@@ -618,7 +620,7 @@ function ShapWaterfallSvg({
           fontSize="11"
           fontWeight={700}
           fontFamily="var(--font-mono)"
-          fill="#1d4ed8"
+          fill="var(--accent-primary)"
         >
           {unitLabel} = {prediction.toFixed(2)}
         </text>
@@ -637,6 +639,7 @@ export function Sim09ImportanceShap() {
   const [nNoiseFeatures, setNNoiseFeatures] = useState(2);
   const [regularized, setRegularized] = useState(false);
   const [seed, setSeed] = useState(42);
+  const [selectedTopFeature, setSelectedTopFeature] = useState<string>('');
 
   // Panel 2: Exact SHAP & Axioms state
   const [shapMode, setShapMode] = useState<ShapMode>('credit');
@@ -914,15 +917,15 @@ export function Sim09ImportanceShap() {
               <ImportanceGroupedBarSvg diag={diag} />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#b45309' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
                   Split 次数占比（LightGBM 默认，严重偏爱高基数连续列）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   训练集 Gain 占比（过拟合时也会给噪声虚高增益）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   验证集 OOS Permutation 占比（独立样本外打乱列后的真实 ΔMSE）
                 </span>
               </div>
@@ -965,6 +968,44 @@ export function Sim09ImportanceShap() {
             <div className="sim-insight">
               <strong>实时照妖镜诊断：</strong>
               {buildImportanceInsight(diag, maxDepth, regularized)}
+            </div>
+
+            {/* Interactive Top-Driver Selector for Challenge */}
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.5rem',
+                padding: '0.7rem 0.9rem',
+                background: 'var(--bg-page)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-md)',
+              }}
+            >
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-primary)' }}>
+                根据验证集 OOS Permutation（青条）纠偏结果，谁才是真正的头号核心信号特征？
+              </span>
+              <div className="pill-group" role="group" aria-label="判别真实头号核心特征">
+                {(
+                  [
+                    { id: 'binary_signal', label: '0/1 二元阈值 (binary_signal)' },
+                    { id: 'continuous_signal', label: '连续主信号 (continuous_signal)' },
+                    { id: 'weak_signal', label: '微弱辅助信号 (weak_signal)' },
+                    { id: 'high_card_noise_1', label: '高基数 ID 噪声 #1' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`pill-btn ${selectedTopFeature === opt.id ? 'active' : ''}`}
+                    onClick={() => setSelectedTopFeature(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </>
         ) : (
@@ -1123,15 +1164,15 @@ export function Sim09ImportanceShap() {
                   />
                   <div className="chart-legend">
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#be123c' }} />
+                      <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                       正向推高风险（φᵢ &gt; 0）
                     </span>
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                      <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                       负向拉低风险（φᵢ &lt; 0）
                     </span>
                     <span className="legend-item">
-                      <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                      <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                       公理 1 闭环：φ₀ + Σ φᵢ ={' '}
                       {(
                         creditExplanation.baseValue +
@@ -1259,7 +1300,7 @@ export function Sim09ImportanceShap() {
                                 y1={22}
                                 x2={toX(t)}
                                 y2={188}
-                                stroke={t === 0 ? '#78716c' : '#e7e2d8'}
+                                stroke={t === 0 ? 'var(--chart-label)' : 'var(--chart-grid)'}
                                 strokeWidth={t === 0 ? 1.5 : 1}
                                 strokeDasharray={t === 0 ? undefined : '3 3'}
                               />
@@ -1269,7 +1310,7 @@ export function Sim09ImportanceShap() {
                                 textAnchor="middle"
                                 fontSize="11"
                                 fontFamily="var(--font-mono)"
-                                fill="#78716c"
+                                fill="var(--chart-label)"
                               >
                                 {formatSigned(t, 1)}
                               </text>
@@ -1289,7 +1330,7 @@ export function Sim09ImportanceShap() {
                                   y={y0 + 21}
                                   fontSize="12.5"
                                   fontWeight={600}
-                                  fill="#1c1917"
+                                  fill="var(--chart-label-strong)"
                                 >
                                   {lbl}
                                 </text>
@@ -1300,7 +1341,7 @@ export function Sim09ImportanceShap() {
                                   width={Math.max(3, Math.abs(xExact - zeroX))}
                                   height={15}
                                   rx={4}
-                                  fill={Math.abs(exactVal) < 1e-9 ? '#a8a29e' : '#0f766e'}
+                                  fill={Math.abs(exactVal) < 1e-9 ? 'var(--ink-faint)' : 'var(--accent-positive)'}
                                 />
                                 <text
                                   x={Math.max(zeroX, xExact) + 8}
@@ -1308,7 +1349,7 @@ export function Sim09ImportanceShap() {
                                   fontSize="10.8"
                                   fontWeight={700}
                                   fontFamily="var(--font-mono)"
-                                  fill="#0f766e"
+                                  fill="var(--accent-positive)"
                                 >
                                   Exact≡Kernel: {formatSigned(exactVal, 2)}
                                 </text>
@@ -1320,7 +1361,7 @@ export function Sim09ImportanceShap() {
                                   width={Math.max(3, Math.abs(xLime - zeroX))}
                                   height={15}
                                   rx={4}
-                                  fill={limeVal < -0.5 ? '#be123c' : '#94a3b8'}
+                                  fill={limeVal < -0.5 ? 'var(--accent-danger)' : 'var(--ink-faint)'}
                                   opacity={0.85}
                                 />
                                 <text
@@ -1330,7 +1371,7 @@ export function Sim09ImportanceShap() {
                                   fontSize="10.8"
                                   fontWeight={600}
                                   fontFamily="var(--font-mono)"
-                                  fill={limeVal < -0.5 ? '#be123c' : '#78716c'}
+                                  fill={limeVal < -0.5 ? 'var(--accent-danger)' : 'var(--chart-label)'}
                                 >
                                   {limeVal < -0.5
                                     ? `← 原论文 LIME: ${limeVal.toFixed(2)} (符号反转!)`
@@ -1547,6 +1588,39 @@ export function Sim09ImportanceShap() {
             </div>
           </>
         )}
+
+        {/* Guided Discovery Challenge (visible across both tabs) */}
+        {(() => {
+          const challengeEval = evaluateL09ImportanceShapChallenge({
+            diag,
+            creditExplanation,
+            selectedTopFeature,
+          });
+          return (
+            <ChallengeCard
+              courseSlug="ml-tree-models"
+              lessonId="lesson-09-importance-and-shap"
+              challengeId="ch-09-importance-shap"
+              title="纠偏「高基数 Split 骗局」并找出真实头号信号"
+              goal={
+                activeTab === 'importance'
+                  ? '目前深树无正则把高基数白噪声捧成了 Split 假榜首（占用了大量切分）。请开启防过拟合正则并压低树深（≤ 4）把白噪声切分压到 < 15%，再点选真正的第一核心信号特征。'
+                  : '闯关进度已与风控 SHAP 加和守恒实时联动；切回「① 全局重要性陷阱」标签页即可调节树深/正则并完成最终指认。'
+              }
+              isSolved={challengeEval.isSolved}
+              checklist={challengeEval.checklist}
+              progressLabel={challengeEval.progressLabel}
+              hint="切回标签页①，点「浅树 + 正则约束」（或把 maxDepth 降到 ≤ 4 并打开防过拟合正则开关），然后盯着青色 OOS Permutation 最长的特征并在下方选出它（binary_signal）。"
+              insightSummary="Split 次数偏爱高基数噪声列，连训练 Gain 也会过拟合虚高；只有样本外 OOS Permutation 才能揭穿伪信号，而满足三公理的精确 SHAP 则在单样本层面保证 φ₀ + Σφᵢ ≡ f(x) 守恒。"
+              onResetChallenge={() => {
+                setActiveTab('importance');
+                setSeed(42);
+                applyImpPreset(IMPORTANCE_PRESETS[0]);
+                setSelectedTopFeature('');
+              }}
+            />
+          );
+        })()}
       </div>
     </section>
   );

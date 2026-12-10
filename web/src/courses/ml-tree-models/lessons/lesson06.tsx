@@ -19,7 +19,10 @@ export const lesson06: LessonDefinition = {
           上一课的 Friedman (2001) 经典 GBDT 已经非常强大，但它在「建树找切分点」时有一个小小的遗憾：它只看一阶导数（坡度朝哪边斜），却不看二阶导数（弯道有多急），而且目标函数里没有给树结构装显式刹车。
         </p>
         <p>
-          想象你在山路夜骑下坡：<strong>一阶梯度 <code>g_i</code></strong> 告诉你“坡朝哪边倾斜、有多陡”；而<strong>二阶海森曲率 <code>h_i</code></strong> 告诉你“前面弯道有多急、你这一脚油门踩下去会不会飞出悬崖”。Tianqi Chen &amp; Carlos Guestrin (2016) 的 <strong>XGBoost</strong> 干了一件极其优雅的事：它在每一轮把任意平滑碗状（凸二阶可微）损失曲线，在当前点附近用一条开口向上的二次抛物线精准贴合（<strong>二阶泰勒展开</strong>），并把两个“结构刹车”焊死进目标函数里：
+          想象你在山路夜骑下坡：<strong>一阶梯度 <code>g_i</code></strong> 告诉你“坡朝哪边倾斜、有多陡”；而<strong>二阶海森曲率 <code>h_i</code></strong> 告诉你“前面弯道有多急、一脚油门下去会不会飞出悬崖”。
+        </p>
+        <p>
+          Tianqi Chen &amp; Carlos Guestrin (2016) 的 <strong>XGBoost</strong> 在每一轮把任意平滑碗状（凸二阶可微）损失曲线，在当前点附近用一条二次抛物线精准贴合（<strong>二阶泰勒展开</strong>），并把两个“结构刹车”焊死进目标函数里：
         </p>
         <ul>
           <li>
@@ -40,8 +43,10 @@ export const lesson06: LessonDefinition = {
             分裂增益 Gain = 0.5 × [ G_L²/(H_L+λ) + G_R²/(H_R+λ) − (G_L+G_R)²/(H_L+H_R+λ) ] − γ
           </p>
           <p>
-            顺手算一个能秒懂 <code>λ</code> 威力的迷你算例：假设 4 个样本的梯度 <code>g = [-2, -1, +1, +2]</code>、曲率 <code>h = [1, 1, 1, 1]</code>，左右平分得 <code>G_L = -3, H_L = 2</code> 与 <code>G_R = +3, H_R = 2</code>：
-            不加正则（<code>λ=0, γ=0</code>）时叶权为 <code>±1.50</code>、增益 <code>4.50</code>；把 <code>λ</code> 调到 <code>1</code>，叶权立刻稳健收缩到 <code>±1.00</code>、增益降为 <code>3.00</code>；再设过路费 <code>γ=0.5</code>，净增益变为 <code>2.50</code>（且严格等于“父叶目标 − 子叶目标之和”）。注意配方法对应的牛顿伪目标是 <strong><code>−g_i / h_i</code></strong>（原论文 p.4 此处曾出现一处加减号印刷笔误，务必以负号为准！）。
+            顺手算一个秒懂 <code>λ</code> 威力的迷你算例：设 4 个样本梯度 <code>g = [-2, -1, +1, +2]</code>、曲率 <code>h = [1, 1, 1, 1]</code>，左右平分得 <code>G_L = -3, H_L = 2</code> 与 <code>G_R = +3, H_R = 2</code>：
+          </p>
+          <p>
+            不加正则（<code>λ=0, γ=0</code>）时叶权为 <code>±1.50</code>、增益 <code>4.50</code>；把 <code>λ</code> 调到 <code>1</code>，叶权缩至 <code>±1.00</code>、增益降为 <code>3.00</code>；再设 <code>γ=0.5</code>，净增益变为 <code>2.50</code>（注意牛顿伪目标是 <strong><code>−g_i / h_i</code></strong>，原论文 p.4 此处有正负号笔误）。
           </p>
         </CalloutBox>
 
@@ -64,7 +69,10 @@ export const lesson06: LessonDefinition = {
       <section className="lesson-section">
         <h2>2. 先破除流传最广的历史误区，再拆透 LightGBM 四大引擎</h2>
         <p>
-          当表格数据膨胀到千万行、上千维时，哪怕经过工程加速的预排序精确切分，每轮依然要扫描全量数据与全量特征（计算量与“数据行数 × 特征列数”成正比，记作 <code>O(#data × #features)</code>），内存与耗时双双告急。2017 年微软团队的 <strong>LightGBM（Ke et al., NeurIPS 2017）</strong> 横空出世，在五大基准上跑出最高 <strong>15–21 倍</strong>加速。但在吹捧它之前，必须先给两句满天飞的“伪科普”泼盆冷水：
+          当表格数据膨胀到千万行、上千维时，哪怕经过预排序加速，每轮依然要扫描全量数据与特征（计算复杂度 <code>O(#data × #features)</code>），内存与耗时双双告急。
+        </p>
+        <p>
+          2017 年微软团队的 <strong>LightGBM（Ke et al., NeurIPS 2017）</strong> 横空出世，在五大基准上跑出最高 <strong>15–21 倍</strong>加速。但在吹捧它之前，先给两句常见“伪科普”泼盆冷水：
         </p>
 
         <CalloutBox kind="boundary" title="防洗脑澄清：直方图和 Leaf-wise 都不是 LightGBM 发明的！">
@@ -86,10 +94,13 @@ export const lesson06: LessonDefinition = {
 
         <h3>引擎一：直方图分桶（Histogram）+ 直方图作差砍半（Histogram Subtraction）</h3>
         <p>
-          与其在几百万个带小数点的数字里逐一排序找切分点，不如在训练前把每个连续特征装进最多 <code>max_bin = 255</code> 个有序小水桶里——为什么偏偏是 <code>255</code>？因为 <code>0..255</code> 恰好能塞进 <strong>1 个字节的无符号小整数（<code>uint8_t</code>）</strong>，相比常规 8 字节浮点数，内存直接省下约 <strong>8 倍</strong>！每次找分裂只需扫完最多 255 个桶（<code>O(#bins × #features)</code>），而且粗糙分桶顺带过滤了微小浮点抖动，意外自带轻微正则化效果。
+          与其在几百万个带小数点的数字里逐一排序找切分点，不如训练前把每个连续特征装进最多 <code>max_bin = 255</code> 个有序小水桶里——因为 <code>0..255</code> 恰好能塞进 <strong>1 字节无符号整数（<code>uint8_t</code>）</strong>，相比 8 字节浮点数，内存直接省下约 <strong>8 倍</strong>！
         </p>
         <p>
-          更拍案叫绝的是<strong>直方图作差恒等式</strong>：父节点分裂成一大一小两个子节点时，三个直方图逐桶满足 <code>H_大儿子 = H_父节点 − H_小儿子</code>！既然父节点直方图早就建好了，算法只需老老实实扫描<strong>样本数较少的那一侧小儿子</strong>，另一侧大儿子的直方图直接用 255 次数组减法瞬间算出来——零样本扫描，速度直接再砍半（最高近 2 倍加速）！
+          每次找分裂只需扫完最多 255 个桶（<code>O(#bins × #features)</code>），而且适度分桶过滤了微小浮点抖动，意外自带轻微正则化效果。
+        </p>
+        <p>
+          更妙的是<strong>直方图作差恒等式</strong>：父节点分裂成一大一小两个子节点时，满足 <code>H_大儿子 = H_父节点 − H_小儿子</code>！算法只需扫描<strong>样本较少的小儿子</strong>，大儿子直方图靠 255 次减法瞬间得出——零样本扫描，速度再砍半！
         </p>
 
         <h3>引擎二：Leaf-wise（挑最痛的疮挖）vs Level-wise（按层齐步走）</h3>
@@ -97,18 +108,24 @@ export const lesson06: LessonDefinition = {
           传统树（如早期 XGBoost 默认）采用 <strong>Level-wise</strong>：像修梯田一样，把第 1 层所有叶子劈完，再把第 2 层所有叶子一起劈完——哪怕左边那片叶子已经很干净、再劈几乎没增益，也要白花预算去劈。
         </p>
         <p>
-          LightGBM 默认采用 <strong>Leaf-wise（最优叶优先）</strong>：每一刀都不管层级，直接在当前全部叶子里挑出<strong>分裂增益最大</strong>的那一片一分为二。好处显而易见：<strong>在相同叶数预算下，Leaf-wise 几乎总能获得更低的训练损失</strong>；但致命代价是它会把分裂名额集中砸向局部高误差区，长出一条极深、极不对称的“细长针枝”——在数据少或噪声大时，这根针枝会把偶然噪声刺穿，瞬间过拟合！
+          LightGBM 默认采用 <strong>Leaf-wise（最优叶优先）</strong>：不管层级，直接在当前全部叶子里挑出<strong>分裂增益最大</strong>的那一片一分为二。
+        </p>
+        <p>
+          好处显而易见：<strong>相同叶数预算下，Leaf-wise 几乎总能获得更低的训练损失</strong>；代价则是它会把分裂名额砸向局部高误差区，长出极深、极不对称的“细长针枝”——小样本或高噪声时瞬间过拟合！
         </p>
 
         <h3>引擎三：GOSS 单边采样——记住“必须乘 (1−a)/b”与 Theorem 3.2 边界</h3>
         <p>
-          在 GBDT 里，一阶梯度绝对值 <code>|g_i|</code> 大的样本，代表模型还没学好、错得最离谱（信息金矿）；<code>|g_i|</code> 接近 0 的样本已经学得滚瓜烂熟。GOSS 的想法很聪明：把按 <code>|g_i|</code> 降序排名前 <code>a</code> 的大梯度样本 <strong>100% 原封保留（集合 A）</strong>，再从剩余小梯度池里随机抽取占全量比例 <code>b</code> 的样本（<code>|B| = b·n</code>，要求 <code>a + b ≤ 1</code>）。
+          在 GBDT 里，一阶梯度绝对值 <code>|g_i|</code> 大的样本还没学好（信息金矿）；<code>|g_i|</code> 接近 0 的样本已经学得滚瓜烂熟。
+        </p>
+        <p>
+          GOSS 按 <code>|g_i|</code> 降序保留前 <code>a</code> 大梯度样本（<strong>集合 A</strong>），再从其余小梯度池随机抽占全量 <code>b</code> 的样本（<code>|B| = b·n</code>，要求 <code>a + b ≤ 1</code>）。
         </p>
         <p>
           但这里藏着一个生死关键：<strong>绝对不能直接把抽出来的集合 A 和 B 直接算分裂增益！</strong>因为你扔掉了绝大部分小梯度样本，如果直接算，小梯度区域的话语权被严重腰斩，数据分布彻底变形！你必须在计算方差增益时，把集合 B 的梯度和乘以<strong>无偏放大系数 <code>(1 − a) / b</code></strong>：
         </p>
         <p>
-          举例（下文模拟器可直接点出）：<code>n = 10</code>、大梯度保留 <code>a = 0.2</code>（2 个 <code>±5</code>）、小梯度抽样 <code>b = 0.4</code>（4 个 <code>±0.5</code>），放大系数 <code>(1−0.2)/0.4 = 2.0</code>。均衡抽样下重加权 GOSS 精确复原全量方差增益 <strong><code>1.9600</code></strong>；一旦忘记乘 <code>2.0</code>，增益瞬间塌陷到 <strong><code>1.4400</code></strong>（惨烈向下偏差 <code>−26.5%</code>）！
+          举例（下文模拟器可直接点出）：<code>n = 10</code>、大梯度 <code>a = 0.2</code>（2 个 <code>±5</code>）、小梯度 <code>b = 0.4</code>（4 个 <code>±0.5</code>），放大系数 <code>(1−0.2)/0.4 = 2.0</code>。重加权精确复原全量增益 <strong><code>1.9600</code></strong>；忘记乘 <code>2.0</code> 则瞬间塌陷到 <strong><code>1.4400</code></strong>（低估 <code>−26.5%</code>）！
         </p>
 
         <CalloutBox kind="case" title="GOSS 的真实加速比与 Theorem 3.2 失效边界（打破无损神话）">
@@ -118,7 +135,10 @@ export const lesson06: LessonDefinition = {
           </p>
           <p>
             <strong>2. 什么时候 GOSS 会比普通随机采样更差？（Theorem 3.2 边界）</strong>
-            GOSS 估计误差以 <code>O(1/√n)</code> 收敛（样本量翻 4 倍、误差减半）有两个硬前提：左右子节点不能太小或太偏斜（要求 <code>n_l, n_r ≥ O(√n)</code>），且大梯度必须真的远大于小梯度（长尾分布，大梯度与小梯度比值 <code>α_a</code> 够大）。在<strong>小样本表格</strong>、<strong>极端偏斜深叶</strong>或<strong>所有样本梯度差不多大（无长尾）</strong>的场景下，GOSS 理论误差界反而劣于普通均匀随机采样！
+            GOSS 误差以 <code>O(1/√n)</code> 收敛有两个硬前提：左右子节点不能太偏斜（<code>n_l, n_r ≥ O(√n)</code>），且大梯度远大于小梯度（长尾分布）。
+          </p>
+          <p>
+            在<strong>小样本表格</strong>、<strong>极端偏斜深叶</strong>或<strong>所有样本梯度差不多大（无长尾）</strong>时，GOSS 理论误差界反而劣于普通均匀随机采样！
           </p>
           <p>
             <strong>3. LightGBM 4.x 实盘参数迁移提醒：</strong>
@@ -128,13 +148,16 @@ export const lesson06: LessonDefinition = {
 
         <h3>引擎四：EFB 互斥特征捆绑 &amp; 原生类别特征 Fisher 最优二分</h3>
         <p>
-          在广告点击日志、文本词袋或 <strong>One-Hot 独热编码</strong>（把一个多类别拆成几十列“只有一格为 1、其余全为 0”的开关列）的高维稀疏表里，几百列特征往往<strong>互斥</strong>——同一行里几乎从不同时出现两个非零值。EFB 把「怎么用最少包把互斥特征全装下」类比成经典的“地图填色”问题（图着色问题，精确求解计算极慢，属 NP-Hard，因此用“先塞最忙的列”的贪心法近似解决），再给同包里的每个特征分配<strong>互不重叠的桶号偏置（Offset）</strong>：比如特征 A 占桶 <code>[0, 10)</code>，特征 B 占桶 <code>[0, 20)</code>，把 B 的非零值统一加偏置 <code>+10</code> 后塞进 <code>[0, 30)</code>，两列秒变一列且 100% 无损可逆解码！
+          在广告点击日志或 <strong>One-Hot 独热编码</strong>的高维稀疏表里，几百列特征往往<strong>互斥</strong>（同一行几乎不同时非零）。EFB 把“最少包打包”近似成经典图着色贪心问题，再为同包特征分配<strong>互不重叠的桶号偏置（Offset）</strong>。
         </p>
         <p>
-          但请务必记住论文 Table 2 里的<strong>防洗脑反例</strong>：EFB 在高维稀疏集（Allstate / KDD10 / KDD12）上狂飙 <strong><code>5.15x–8.55x</code></strong> 加速，可在<strong>稠密特征集 LETOR（136 列几乎全非零）</strong>上，开启 EFB 耗时只从 <code>0.49s</code> 降到 <code>0.46s</code>——<strong>仅提速 <code>1.07x</code>（+6.5%）</strong>！因为稠密金融因子或物理指标每行都同时非零，根本捆不到一起；如果强行调大冲突容忍度 <code>K</code> 硬捆，同一行后遍历的特征会直接<strong>覆写</strong>前一个特征的值！
+          例如特征 A 占桶 <code>[0, 10)</code>、特征 B 占 <code>[0, 20)</code>，把 B 的非零值统一加 <code>+10</code> 后塞进 <code>[0, 30)</code>，两列秒变一列且 100% 无损可逆解码！
         </p>
         <p>
-          顺带一提，遇到“城市、职业”这类多类别特征时别傻傻手动 One-Hot：若有 <code>k</code> 个类别，硬枚举所有左右分法多达 <code>2^(k−1)−1</code> 种（100 个城市就是天文数字）；LightGBM 利用 <strong>Fisher (1958) 定理</strong>，每次分裂把 <code>k</code> 个类别按 <code>sum_gradient / (sum_hessian + cat_l2)</code> 排一次序后从左到右切一刀，计算量骤降到极快的 <code>O(k log k)</code> 就能找到全局最优二分（官方称比 One-Hot 最高快 <strong>8 倍</strong>）。
+          但务必牢记论文 Table 2 的<strong>防洗脑反例</strong>：EFB 在稀疏集（Allstate / KDD10 / KDD12）提速 <strong><code>5.15x–8.55x</code></strong>，但在<strong>稠密集 LETOR（136 列全非零）</strong>上耗时只从 <code>0.49s</code> 降到 <code>0.46s</code>（仅 <strong><code>1.07x</code></strong>）——硬调冲突 <code>K</code> 只会覆写原值！
+        </p>
+        <p>
+          遇到多类别特征也别手动 One-Hot（<code>k</code> 个类别硬枚举多达 <code>2^(k−1)−1</code> 种切分）。LightGBM 利用 <strong>Fisher (1958) 定理</strong>按 <code>sum_gradient / (sum_hessian + cat_l2)</code> 排序切一刀，计算量降至 <code>O(k log k)</code>（官方称比 One-Hot 最高快 <strong>8 倍</strong>）。
         </p>
       </section>
 
@@ -145,13 +168,13 @@ export const lesson06: LessonDefinition = {
         </p>
         <ol>
           <li>
-            <strong>第一步（分页「1. 树生长剧场 &amp; 直方图作差」）：</strong>保持默认剧本「非对称深枝对照 (Leaf-wise 钻深)」，把「同步分裂步进（第 k 次分裂）」先拉回 <code>0</code> 再逐步拖到 <code>7</code>——对比左右两棵树在完全相同叶数下的深度差异和下方目标函数下降曲线；再点「深度封顶 max_depth=3（仍为 Leaf-wise!）」（会自动停在第 4 步露出分叉），验证限深后右图<strong>依然是 Leaf-wise</strong> 而非 Level-wise！
+            <strong>第一步（分页 1 · 树生长与深枝）：</strong>保持「非对称深枝对照」，把「同步分裂步进」从 <code>0</code> 拖到 <code>7</code>，对比同叶数下两棵树的深度与目标函数曲线；再点「深度封顶 max_depth=3」验证限深后依然是 Leaf-wise！
           </li>
           <li>
             <strong>第二步（直方图作差砍半）：</strong>点击「直方图分桶 + 作差砍半扫描」，观察下方三联桶图怎样只扫小儿子、零扫描减出大儿子，以及累计扫描次数的真实降幅。
           </li>
           <li>
-            <strong>第三步（分页「2. GOSS 重加权 &amp; EFB 捆绑」）：</strong>先在 GOSS 检验台亲眼核对「教科书精确算例 (1.96 vs 1.44)」的无偏重加权对比，再切到「反例：均匀无长尾梯度 (Thm 3.2 边界)」；最后在 EFB 检验台对比「稀疏互斥双特征 (A[0..9] + B[0..19] → 2合1)」与「反例：稠密金融因子矩阵 (LETOR 现实：无法打包!)」（调大冲突数 <code>K</code> 立刻触发红字冲突覆盖！）。
+            <strong>第三步（分页 2 · GOSS 与 EFB）：</strong>在 GOSS 台核对「教科书精确算例 (1.96 vs 1.44)」及无长尾边界；再到 EFB 台对比「稀疏互斥双特征」与「稠密金融因子矩阵 (LETOR)」（调大 <code>K</code> 触发冲突覆写）。
           </li>
         </ol>
 
@@ -236,7 +259,7 @@ export const lesson06: LessonDefinition = {
         <CalloutBox kind="pitfall" title="三个常被忽略的硬核反例：列采样掉点、粗分桶掉点与 L1 曲率为零">
           <ul>
             <li>
-              <strong>列采样并非永远更好（Higgs-1M 反例）：</strong>XGBoost 原论文 Table 3 vs Table 4 显示，在高维 Yahoo! LTRC（700 维）上 <code>colsample=0.5</code> 提速 40% 且指标微升；但在<strong>低维稠密 Higgs-1M（仅 28 维）</strong>上，<code>colsample=0.5</code> 反而把测试 <strong>AUC</strong>（衡量把正负样本排对顺序的能力，1.0 满分、0.5 瞎猜，第 10 课详讲）从 <strong><code>0.8304</code> 拉跌到 <code>0.8245</code></strong>！
+              <strong>列采样并非永远更好（Higgs-1M 反例）：</strong>XGBoost Table 3 vs 4 显示，高维 Yahoo! LTRC（700 维）用 <code>colsample=0.5</code> 提速 40% 且微升；但低维稠密 <strong>Higgs-1M（28 维）</strong>上 <code>colsample=0.5</code> 反让测试 AUC 从 <strong><code>0.8304</code> 跌到 <code>0.8245</code></strong>！
             </li>
             <li>
               <strong>粗糙分桶的精度代价（Higgs-10M 反例）：</strong>XGBoost 论文 Fig. 3 证实，若全局分位数分桶太粗（<code>global eps=0.3</code>），测试 AUC 会直接暴跌超过 <strong><code>0.02</code></strong>（<code>~0.800</code> vs 精确切分 <code>~0.823</code>），且无加权分位会把大量桶浪费在低曲率（<code>h_i ≈ 0</code>）样本上。

@@ -9,3 +9,4 @@ export * from './validation';
 export * from './sizing';
 export * from './strategies';
 export * from './riskGuardrails';
+export * from './challenges';

@@ -11,6 +11,8 @@ import {
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { BarChartSvg, LineChartSvg, type ChartSeries } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateLesson10Challenge } from '../math/challenges';
 
 type GevPresetKey = '1d_inverse_long' | '1d_inverse_short' | '1d_standard_short';
 
@@ -128,14 +130,14 @@ function formatEventChinese(
 }
 
 export function Sim10RiskCockpit() {
-  // Lab A state: Black Swan & Disconnect Guardrail Cockpit
+  // Lab A state: Black Swan & Disconnect Guardrail Cockpit (starts in naked Black Thursday dilemma)
   const [scenario, setScenario] = useState<CockpitScenario>('black_thursday_50');
   const [desiredLeverage, setDesiredLeverage] = useState<number>(15);
-  const [hardCapOn, setHardCapOn] = useState<boolean>(true);
-  const [dailyKillOn, setDailyKillOn] = useState<boolean>(true);
-  const [ddLadderOn, setDdLadderOn] = useState<boolean>(true);
-  const [exchangeStopOn, setExchangeStopOn] = useState<boolean>(true);
-  const [earlyDisconnect, setEarlyDisconnect] = useState<boolean>(false);
+  const [hardCapOn, setHardCapOn] = useState<boolean>(false);
+  const [dailyKillOn, setDailyKillOn] = useState<boolean>(false);
+  const [ddLadderOn, setDdLadderOn] = useState<boolean>(false);
+  const [exchangeStopOn, setExchangeStopOn] = useState<boolean>(false);
+  const [earlyDisconnect, setEarlyDisconnect] = useState<boolean>(true);
 
   // Lab B state: GEV vs Normal Margin Comparator
   const [gevKey, setGevKey] = useState<GevPresetKey>('1d_inverse_long');
@@ -173,7 +175,7 @@ export function Sim10RiskCockpit() {
       {
         id: 'naked-account',
         label: '无护栏裸奔账户',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: cockpit.naked.equityCurve,
         strokeWidth: 2.3,
         dashed: false,
@@ -181,7 +183,7 @@ export function Sim10RiskCockpit() {
       {
         id: 'protected-account',
         label: '风控护栏保护账户',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: cockpit.protected.equityCurve,
         strokeWidth: 3.1,
       },
@@ -196,6 +198,30 @@ export function Sim10RiskCockpit() {
   const protVerdict = verdictText(cockpit.protected.survivalVerdict);
   const activeScenarioMeta =
     SCENARIO_OPTIONS.find((s) => s.id === scenario) ?? SCENARIO_OPTIONS[0];
+
+  const challenge = useMemo(
+    () =>
+      evaluateLesson10Challenge({
+        scenario,
+        desiredLeverage,
+        hardCapOn,
+        dailyKillOn,
+        ddLadderOn,
+        exchangeStopOn,
+        earlyDisconnect,
+      }),
+    [scenario, desiredLeverage, hardCapOn, dailyKillOn, ddLadderOn, exchangeStopOn, earlyDisconnect],
+  );
+
+  const resetChallenge = () => {
+    setScenario('black_thursday_50');
+    setDesiredLeverage(15);
+    setHardCapOn(false);
+    setDailyKillOn(false);
+    setDdLadderOn(false);
+    setExchangeStopOn(false);
+    setEarlyDisconnect(true);
+  };
 
   // Lab B calculations
   const tailProb = PROB_STOPS[probStopIdx] ?? 0.01;
@@ -252,25 +278,25 @@ export function Sim10RiskCockpit() {
       {
         label: '100x 营销线',
         value: 1.0,
-        color: '#94a3b8',
+        color: 'var(--ink-faint)',
         subLabel: '100.0x 杠杆',
       },
       {
         label: '正态保证金 (单日)',
         value: Number(normSingle.marginPct.toFixed(2)),
-        color: '#d97706',
+        color: 'var(--accent-warning)',
         subLabel: `对应 ${normSingle.maxSafeLeverage.toFixed(1)}x`,
       },
       {
         label: '对齐正态 (10日块)',
         value: Number(normAligned.marginPct.toFixed(2)),
-        color: '#ea580c',
+        color: 'var(--accent-warning)',
         subLabel: `对应 ${normAligned.maxSafeLeverage.toFixed(1)}x`,
       },
       {
         label: '极值理论 GEV',
         value: Number(gevRes.marginPct.toFixed(2)),
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         subLabel: `安全上限 ${gevRes.maxSafeLeverage.toFixed(1)}x`,
       },
     ],
@@ -502,20 +528,20 @@ export function Sim10RiskCockpit() {
                 label: 'API 断网 / 强平瀑布窗口',
               }}
               horizontalGuides={[
-                { y: 100_000, label: '初始本金 $100k', color: '#a8a29e', dashed: true },
-                { y: 0, label: '强平归零线 $0', color: '#be123c', dashed: true },
+                { y: 100_000, label: '初始本金 $100k', color: 'var(--chart-label)', dashed: true },
+                { y: 0, label: '强平归零线 $0', color: 'var(--accent-danger)', dashed: true },
               ]}
               ariaLabel="无护栏裸奔账户与风控护栏保护账户权益曲线对比"
             />
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#be123c' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                 <span>无护栏裸奔账户（{nakedVerdict.label}）</span>
               </span>
               <span className="legend-item">
                 <span
                   className="legend-swatch"
-                  style={{ background: '#0f766e', height: '4px' }}
+                  style={{ background: 'var(--accent-positive)', height: '4px' }}
                 />
                 <strong>护栏保护账户（{protVerdict.label}）</strong>
               </span>
@@ -651,6 +677,26 @@ export function Sim10RiskCockpit() {
           </div>
 
           <div className="sim-insight">{labAInsight}</div>
+
+          <ChallengeCard
+            courseSlug="quant-intuition"
+            lessonId={challenge.lessonId}
+            challengeId={challenge.challengeId}
+            title="闯关任务：在黑色星期四 + API 断网危机中配置护栏死里逃生"
+            goal="保持初始目标杠杆 ≥ 10x（不靠调成 1x 躲压力测试），开启「① 硬杠杆上限」与「④ 交易所侧 Reduce-Only 止损」，在断网瀑布中躲过强平、保住 ≥ $75,000（75% 以上）本金并脱离 ADL 高危区。"
+            isSolved={challenge.isSolved}
+            checklist={challenge.checklist}
+            progressLabel={challenge.progressLabel}
+            hint={
+              desiredLeverage < 10
+                ? '目标杠杆被拉低到了 10x 以下——请保持 ≥ 10x 目标杠杆接受压力测试，靠风控护栏本身把风险关进笼子！'
+                : !hardCapOn || !exchangeStopOn
+                  ? '单靠本地脚本（②/③）会在 API 断网窗口里哑火，而单靠其中一道也扛不住 -50.5% 瀑布！请同时点亮「① 硬杠杆上限」与「④ 交易所侧 Reduce-Only 止损」。'
+                  : '调整护栏组合或切回「黑色星期四 (-50% 瀑布)」查看保护效果。'
+            }
+            insightSummary="恭喜通关！这就是多道工程护栏互相兜底的真正威力：在 15x 高杠杆 + API 断网 + -50.5% 暴跌的三重绝境下，本地熔断和降仓脚本都会在断网窗口失灵，唯独「① 硬杠杆上限（压至 ≤3x）+ ④ 交易所原生 Reduce-Only 止损」能在断网瞬间守住 $76,000 本金底线！"
+            onResetChallenge={resetChallenge}
+          />
         </div>
 
         {/* Studio divider between Lab A and Lab B */}

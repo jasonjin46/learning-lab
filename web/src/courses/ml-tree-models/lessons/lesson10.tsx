@@ -45,7 +45,7 @@ export const lesson10: LessonDefinition = {
           </li>
           <li>
             <strong>双刃剑方案（LightGBM <code>linear_tree=true</code>）：</strong>
-            LightGBM 允许你在每片叶子内部不再填死常数，而是拟合一个局部岭回归直线（由 <code>linear_lambda</code> 控制斜率收缩）。在干净线性趋势上，它确实能漂亮地延续斜率；但一旦边界叶样本稀少或噪声偏大，<strong>局部拟合出的歪斜直线反而会在外推区炸飞到天际</strong>，比死板平顶错得更惨！
+            每片叶子内部不再填死常数，而是拟合局部岭回归直线（由 <code>linear_lambda</code> 控斜率）。干净趋势上可延续斜率；但若边界叶少样本或高噪，<strong>局部歪斜直线外推反而炸飞到天际</strong>！
           </li>
         </ul>
 
@@ -122,7 +122,10 @@ export const lesson10: LessonDefinition = {
         </div>
 
         <p>
-          顺带打破一个常见幻想：<strong>LightGBM 的增量微调 <code>refit</code>（通过 <code>refit_decay_rate=0.9</code> 按新旧加权刷新叶值）并不是概念漂移的万能解药</strong>！官方文档写得清清楚楚：<code>refit</code> <strong>只更新叶子里的输出数值，完全不改变已经长死的树结构和分裂阈值</strong>；Friedman 第 10 节也警告分块续训通常不如全量重训且易遗忘旧模式。一旦业务发生了概念漂移、核心切分变量和阈值都变了，必须老老实实做<strong>滚动窗口全量重训</strong>。
+          顺带打破一个常见幻想：<strong>LightGBM 的增量微调 <code>refit</code>（通过 <code>refit_decay_rate=0.9</code> 刷新叶值）并不是概念漂移的万能解药</strong>！
+        </p>
+        <p>
+          官方文档明确指出：<code>refit</code> <strong>只更新叶内输出数值，不改变已长死的树结构与分裂阈值</strong>（Friedman 第 10 节也警告续训易遗忘旧模式）。一旦核心规律漂移，必须做<strong>滚动窗口全量重训</strong>。
         </p>
       </section>
 
@@ -145,8 +148,10 @@ export const lesson10: LessonDefinition = {
             </li>
           </ul>
           <p>
-            <strong>背后直觉极其通透：</strong>
-            0-1 错误率（以及只看排序的 ROC AUC）只关心 log-odds 是正还是负、谁排在谁前面；但 Boosting 越往后迭代，为了压低训练集最后一点残差，会把 log-odds 的绝对值疯狂推向 <code>±∞</code>，把原本应该是 70% 的真实概率硬生生挤成 <strong>99.9% 或 0.1%（严重过度自信）</strong>！如果你按 Accuracy 或 AUC 在第 400 轮才早停，得到的概率早就严重失真了。
+            <strong>背后直觉极其通透：</strong>0-1 错误率与 ROC AUC 只关心 log-odds 正负号和排序；但 Boosting 越往后，为压低最后一点残差，会把 log-odds 疯狂推向 <code>±∞</code>。
+          </p>
+          <p>
+            原本 70% 的概率被挤成 <strong>99.9% 或 0.1%（过度自信）</strong>！若按 Accuracy/AUC 在第 400 轮早停，概率早就严重失真。
           </p>
         </CalloutBox>
 
@@ -154,10 +159,13 @@ export const lesson10: LessonDefinition = {
           比晚停更隐蔽、却每天都在工业界大面积发生的“概率毁容手术”，叫做<strong>盲目开启 <code>is_unbalance=true</code> 或 <code>scale_pos_weight</code></strong>！
         </p>
         <p>
-          面对只有 3% 违约率或 1% 欺诈率的不平衡数据，很多教程张口就来：“样本太不平衡了，赶紧把 LightGBM 的 <code>scale_pos_weight</code> 调成 <code>10</code> 或打开 <code>is_unbalance=true</code>！”但你只要翻开 <strong>LightGBM 官方参数手册（<code>[Doc07-LGBM-Params, L1130–1148]</code>）</strong>，就会看到官方用极其直白的英文发出硬警告：这两项参数不仅<strong>彼此互斥</strong>（严禁同时设），而且一旦启用，<strong>“会导致对个体类别概率的极差估计（poor estimates of the individual class probabilities）”</strong>！
+          面对 3% 违约率或 1% 欺诈率的不平衡数据，很多教程张口就来：“快把 LightGBM 的 <code>scale_pos_weight</code> 调成 <code>10</code> 或开 <code>is_unbalance=true</code>！”
         </p>
         <p>
-          数学上，给正类乘上权重 <code>w₊</code>，相当于把所有样本的 log-odds 整体向右暴力平移 <code>+ln(w₊)</code>——因为这是严格单调递增变换，<strong>ROC AUC 精确到小数点后无数位一丁点都不会变</strong>，但所有客户的预测概率全被虚高放大了好几倍！如果下游拿这个虚高概率去乘以贷款本金算“预期坏账损失（Expected Loss = p × 敞口）”或算最优仓位比例（凯利公式），整个风控定价体系会瞬间崩塌。
+          但翻开 <strong>LightGBM 官方参数手册（<code>[Doc07-LGBM-Params, L1130–1148]</code>）</strong>就能看到硬警告：这两项不仅<strong>彼此互斥</strong>，而且会<strong>“导致对个体类别概率的极差估计（poor estimates of the individual class probabilities）”</strong>！
+        </p>
+        <p>
+          数学上，正类乘权重 <code>w₊</code> 等价于给 log-odds 暴力加 <code>+ln(w₊)</code>：单调变换让 <strong>ROC AUC 纹丝不动</strong>，但概率全被虚高放大！一旦下游拿这个假概率算“预期坏账损失（p × 敞口）”或凯利仓位，风控定价会瞬间崩塌。
         </p>
 
         <div className="data-table-wrap">
@@ -224,11 +232,11 @@ export const lesson10: LessonDefinition = {
               死用默认对称阈值 <code>t = 0.50</code>：总错误率看似极低（<code>2.75%</code>），但 333 名真正违约者里漏掉了整整 <strong>252 人（漏报率高达 75.7%！）</strong>；
             </li>
             <li>
-              若银行评估漏掉一笔坏账的损失是误拒一位好客户的 <strong>4 倍</strong>（<code>c_FP=1, c_FN=4</code>），直接代入公式得最优阈值 <code>t* = 1/(1+4) = 0.20</code>：总错误率仅微升至 <code>3.73%</code>，违约漏报率却直接腰斩至 <strong>41.4%（138/333）</strong>，多截住了 114 笔坏账！若代价悬殊到 <strong>9:1</strong>（如恶性疾病初筛或重大欺诈拦截），最优阈值自然下移到 <code>t* = 1/(1+9) = 0.10</code>。
+              若漏掉坏账代价是误拒好人的 <strong>4 倍</strong>（<code>c_FP=1, c_FN=4</code>），最优阈值 <code>t* = 1/(1+4) = 0.20</code>：错误率仅微升至 <code>3.73%</code>，漏报率却腰斩至 <strong>41.4%（138/333）</strong>，多拦 114 笔坏账！若代价 <strong>9:1</strong>，则 <code>t* = 0.10</code>。
             </li>
           </ul>
           <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-            顺带一提回归里的“隐形偏差”：如果为了抗右偏对目标做了对数变换（如 ISLP <code>Hitters</code> 预测 <code>log(Salary)</code>），直接把叶子均值做指数还原 <code>exp(mean(log Y))</code> 得到的是几何平均而非算术平均——因为指数函数向上弯曲（数学上叫 <strong>Jensen 不等式</strong> <code>E[eᶻ] &gt; e^(E[Z])</code>），直接还原求和会系统性低估总体理赔额或总营收！
+            回归里的隐形偏差：对右偏目标做对数变换后（如 <code>log(Salary)</code>），直接做指数还原 <code>exp(mean(log Y))</code> 得到的是几何均值；因 <strong>Jensen 不等式</strong> <code>E[eᶻ] &gt; e^(E[Z])</code>，直接还原求和会系统性低估总理赔额或总营收！
           </p>
         </CalloutBox>
       </section>
@@ -244,16 +252,16 @@ export const lesson10: LessonDefinition = {
             保持默认「干净线性趋势（平顶截断 vs linear_tree 救场）」，看红色<strong>标准 GBDT</strong>在绿色训练区间 <code>[0, 10]</code> 内紧贴数据，一迈进右侧红色外推区 <code>x &gt; 10</code> 却瞬间锁死成一条水平死线（右外推斜率严格 <code>0.0000</code>）！
           </li>
           <li>
-            <strong>第二步（标签 1 · 亲眼看 <code>linear_tree</code> 翻车）：</strong>
-            点击预设「高噪边界斜率爆炸（linear_tree 翻车反例！）」，看青色 <code>linear_tree</code> 在高噪声 + 弱正则（<code>linear_lambda = 0.001</code>）下如何把边界叶斜率拟合歪、外推直接炸飞；再把「叶内岭惩罚 linear_lambda」往右拉到 <code>5~25</code> 驯服它。
+            <strong>第二步（标签 1 · 看 <code>linear_tree</code> 翻车）：</strong>
+            点预设「高噪边界斜率爆炸」，看 <code>linear_tree</code> 在弱正则（<code>linear_lambda=0.001</code>）下如何外推炸飞；再把「叶内岭惩罚」拉到 <code>5~25</code> 驯服它。
           </li>
           <li>
-            <strong>第三步（标签「2. 校准失真与非对称代价阈值」· 看 AUC 纹丝不动而校准崩塌）：</strong>
-            切到「2. 校准失真与非对称代价阈值」，盯住下方第一张 <strong>ROC AUC 卡片</strong>，然后点击「开启 scale_pos_weight=10（AUC 纹丝不动 · 校准崩塌！）」或缓慢向右拖动「正类加权 scale_pos_weight (w₊)」——亲眼见证 <strong>AUC 精确到小数点后 4 位一动不动</strong>，而左侧可靠性曲线整条跌穿 45° 对角线、ECE 暴涨，连右侧代价曲线的最低谷也被扭曲偏移！
+            <strong>第三步（标签 2 · 看 AUC 不动而校准崩塌）：</strong>
+            切到「2. 校准失真与非对称代价阈值」，盯住 <strong>ROC AUC 卡片</strong>并点「开启 scale_pos_weight=10」：见证 <strong>AUC 小数点后 4 位纹丝不动</strong>，但可靠性曲线跌穿对角线、ECE 暴涨、代价谷底扭曲偏移！
           </li>
           <li>
-            <strong>第四步（标签 2 · 体验晚停过度自信 &amp; 最优阈值对齐）：</strong>
-            先点击「晚停过拟合 Boosting（T=0.35 过度自信）」观察 S 形可靠性曲线与 Log-Loss 暴涨；再点回「校准良好但误用 t=0.50（ISLP Default 4:1 代价）」，点击右侧绿色按钮「一键对齐理论最优 t*」，亲眼看漏报率与期望业务代价瞬间大降！
+            <strong>第四步（标签 2 · 晚停过度自信 &amp; 最优阈值）：</strong>
+            先点「晚停过拟合 (T=0.35)」看 S 形失真与 Log-Loss 暴涨；再切回「校准良好但误用 t=0.50」点「一键对齐理论最优 t*」，看漏报率与业务代价大降！
           </li>
         </ol>
 
@@ -263,7 +271,10 @@ export const lesson10: LessonDefinition = {
       <section className="lesson-section">
         <h2>5. 全课收官：树模型选型全景地图——什么时候应该果断放弃 LightGBM？</h2>
         <p>
-          走完这 10 课，你已经从最底层的误差分解、CART 不纯度切分、随机森林去相关，一路打通到 Friedman 函数空间梯度下降、XGBoost 二阶分裂、LightGBM 直方图/Leaf-wise/GOSS/EFB、小样本保命正则化、时序防泄露验证、SHAP 归因与校准外推边界。在合上这门课之前，请一定带走最后这张<strong>防洗脑范式选型地图</strong>——记住统计学习的头号铁律：<strong>世上没有“免费午餐”（No Free Lunch），没有统治一切任务的单一神算法！</strong>
+          走完这 10 课，你已经从误差分解、CART 切分、随机森林去相关，一路打通到 Friedman 梯度提升、XGBoost 二阶分裂、LightGBM 四大引擎、小样本正则化、时序防泄露、SHAP 归因与校准外推边界。
+        </p>
+        <p>
+          在合上这门课前，请带走最后这张<strong>防洗脑范式选型地图</strong>——记住头号铁律：<strong>世上没有“免费午餐”（No Free Lunch），没有统治一切任务的单一神算法！</strong>
         </p>
 
         <CalloutBox kind="boundary" title="收官防洗脑指南：何时重仓 LightGBM，何时果断换模型？">

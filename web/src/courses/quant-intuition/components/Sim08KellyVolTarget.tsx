@@ -3,12 +3,14 @@ import { RefreshCw } from 'lucide-react';
 import { LineChartSvg } from '../../../shell/ui/SvgChart';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
 import {
   computeKellyEstimationError,
   simulateKellySurvival,
   simulateVolTargeting,
   type VolTargetAssetRegime,
 } from '../math/sizing';
+import { evaluateLesson08Challenge } from '../math/challenges';
 
 const KELLY_MULTIPLIERS = [0.25, 0.5, 1.0, 1.5, 2.2] as const;
 
@@ -16,11 +18,11 @@ const KELLY_STYLES: Record<
   number,
   { name: string; color: string; strokeWidth: number; dashed?: boolean }
 > = {
-  0.25: { name: '0.25× 凯利（极保守）', color: '#64748b', strokeWidth: 1.8 },
-  0.5: { name: '0.5× 半凯利（推荐基线）', color: '#0f766e', strokeWidth: 2.8 },
-  1.0: { name: '1.0× 满凯利', color: '#1d4ed8', strokeWidth: 2.2 },
-  1.5: { name: '1.5× 超配（高危）', color: '#d97706', strokeWidth: 1.9, dashed: true },
-  2.2: { name: '2.2× 自杀过配', color: '#be123c', strokeWidth: 2.1 },
+  0.25: { name: '0.25× 凯利（极保守）', color: 'var(--ink-muted)', strokeWidth: 1.8 },
+  0.5: { name: '0.5× 半凯利（推荐基线）', color: 'var(--accent-positive)', strokeWidth: 2.8 },
+  1.0: { name: '1.0× 满凯利', color: 'var(--accent-primary)', strokeWidth: 2.2 },
+  1.5: { name: '1.5× 超配（高危）', color: 'var(--accent-warning)', strokeWidth: 1.9, dashed: true },
+  2.2: { name: '2.2× 自杀过配', color: 'var(--accent-danger)', strokeWidth: 2.1 },
 };
 
 function formatWealth(v: number): string {
@@ -45,8 +47,58 @@ function downsample(values: readonly number[], stride: number): number[] {
   return out;
 }
 
+function computeChartYDomain(
+  series: readonly { values: number[] }[],
+  guides: readonly number[],
+  logScale: boolean,
+  forcedMin?: number,
+  forcedMax?: number,
+): { min: number; max: number } {
+  const vals: number[] = [];
+  for (const s of series) {
+    for (const v of s.values) {
+      if (Number.isFinite(v)) vals.push(logScale ? Math.max(v, 1e-4) : v);
+    }
+  }
+  for (const g of guides) {
+    if (Number.isFinite(g)) vals.push(logScale ? Math.max(g, 1e-4) : g);
+  }
+  let min = forcedMin !== undefined ? forcedMin : vals.length ? Math.min(...vals) : 0;
+  let max = forcedMax !== undefined ? forcedMax : vals.length ? Math.max(...vals) : 1;
+  if (logScale) {
+    min = Math.max(min, 1e-3);
+    max = Math.max(max, min * 1.2);
+  } else if (Math.abs(max - min) < 1e-9) {
+    min -= 1;
+    max += 1;
+  } else if (forcedMin === undefined && forcedMax === undefined) {
+    const span = max - min;
+    min -= span * 0.06;
+    max += span * 0.06;
+  }
+  return { min, max };
+}
+
+function mapChartY(
+  value: number,
+  min: number,
+  max: number,
+  height: number,
+  logScale: boolean,
+): number {
+  const padTop = 26;
+  const padBottom = 34;
+  const plotH = height - padTop - padBottom;
+  const t = logScale
+    ? (Math.log10(Math.max(value, 1e-4)) - Math.log10(min)) /
+      Math.max(Math.log10(max) - Math.log10(min), 1e-9)
+    : (value - min) / Math.max(max - min, 1e-9);
+  return padTop + plotH * (1 - Math.max(-0.05, Math.min(1.05, t)));
+}
+
 export function Sim08KellyVolTarget() {
   // ===== Lab A: 500-Round Kelly Survival & Estimation Error =====
+  const [selectedKellyMult, setSelectedKellyMult] = useState<number>(2.0);
   const [winProbPct, setWinProbPct] = useState<number>(55);
   const [winPayoff, setWinPayoff] = useState<number>(1.0);
   const [alphaM, setAlphaM] = useState<number>(1.0);
@@ -92,7 +144,7 @@ export function Sim08KellyVolTarget() {
       kellySim.outcomes.map((o) => {
         const st = KELLY_STYLES[o.multiplier] ?? {
           name: o.label,
-          color: '#1d4ed8',
+          color: 'var(--accent-primary)',
           strokeWidth: 2,
         };
         return {
@@ -111,6 +163,26 @@ export function Sim08KellyVolTarget() {
   const fullOutcome = kellySim.outcomes[2];
   const over15Outcome = kellySim.outcomes[3];
   const over22Outcome = kellySim.outcomes[4];
+
+  const challenge = useMemo(
+    () =>
+      evaluateLesson08Challenge({
+        selectedKellyMult,
+        winProbPct,
+        winPayoff,
+        alphaM,
+        kellySeedStep,
+      }),
+    [selectedKellyMult, winProbPct, winPayoff, alphaM, kellySeedStep],
+  );
+
+  const resetChallenge = () => {
+    setSelectedKellyMult(2.0);
+    setWinProbPct(55);
+    setWinPayoff(1.0);
+    setAlphaM(1.0);
+    setKellySeedStep(0);
+  };
 
   // ===== Lab B Computation =====
   const volSim = useMemo(
@@ -132,7 +204,7 @@ export function Sim08KellyVolTarget() {
       {
         id: 'unscaled',
         label: '未缩放基准（恒定 1.0× 仓位）',
-        color: '#78716c',
+        color: 'var(--chart-label)',
         strokeWidth: 1.9,
         dashed: true,
         values: downsample(volSim.unscaled.equityCurve, 3),
@@ -140,7 +212,7 @@ export function Sim08KellyVolTarget() {
       {
         id: 'vol-targeted',
         label: `严格 t-2 波动率目标（目标 ${targetVolPct}%）`,
-        color: assetRegime === 'risk_asset' ? '#0f766e' : '#b45309',
+        color: assetRegime === 'risk_asset' ? 'var(--accent-positive)' : 'var(--accent-warning)',
         strokeWidth: 2.5,
         values: downsample(volSim.volTargeted.equityCurve, 3),
       },
@@ -153,7 +225,7 @@ export function Sim08KellyVolTarget() {
       {
         id: 'dynamic-weight',
         label: '动态杠杆权重 w_t = σ_target / σ_{t-2}',
-        color: assetRegime === 'risk_asset' ? '#1d4ed8' : '#be123c',
+        color: assetRegime === 'risk_asset' ? 'var(--accent-primary)' : 'var(--accent-danger)',
         strokeWidth: 1.9,
         values: downsample(volSim.weights, 3),
       },
@@ -164,6 +236,41 @@ export function Sim08KellyVolTarget() {
   const srDelta = volSim.volTargeted.sharpeAnn - volSim.unscaled.sharpeAnn;
   const ddImproved = volSim.volTargeted.maxDrawdown < volSim.unscaled.maxDrawdown;
   const vovImproved = volSim.volTargeted.volOfVolAnn < volSim.unscaled.volOfVolAnn;
+
+  // Pill label coordinates for Lab 8A log-scale chart (rendered above curves with opaque backdrop)
+  const kellyDomain = useMemo(
+    () => computeChartYDomain(kellySeries, [1.0, 0.5], true),
+    [kellySeries],
+  );
+  const kellyPillH = 18;
+  const kellyPillW = 86;
+  const kellyPillX = 740 - 20 - 4 - kellyPillW;
+  const rawYOne = mapChartY(1.0, kellyDomain.min, kellyDomain.max, 295, true);
+  const rawYHalf = mapChartY(0.5, kellyDomain.min, kellyDomain.max, 295, true);
+  const kellyHalfPillY = Math.max(
+    28 + kellyPillH + 4,
+    Math.min(295 - 34 - kellyPillH - 2, rawYHalf + 3),
+  );
+  const kellyOnePillY = Math.max(
+    28,
+    Math.min(kellyHalfPillY - kellyPillH - 4, rawYOne - kellyPillH - 3),
+  );
+
+  // Pill label coordinates for Lab 8B charts
+  const volEqDomain = useMemo(
+    () => computeChartYDomain(volEquitySeries, [1.0], false),
+    [volEquitySeries],
+  );
+  const volEqOneY = Math.max(
+    28,
+    Math.min(255 - 34 - 18 - 2, mapChartY(1.0, volEqDomain.min, volEqDomain.max, 255, false) - 21),
+  );
+  const volWtMin = 0;
+  const volWtMax = Math.max(maxLeverage * 1.08, 1.2);
+  const volWtOneRaw = mapChartY(1.0, volWtMin, volWtMax, 145, false);
+  const volWtCapRaw = mapChartY(maxLeverage, volWtMin, volWtMax, 145, false);
+  const volWtOnePillY = Math.max(28 + 20, Math.min(145 - 34 - 20, volWtOneRaw + 3));
+  const volWtCapPillY = Math.max(28, Math.min(volWtOnePillY - 21, volWtCapRaw - 20));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.65rem', margin: '1.75rem 0 2.25rem' }}>
@@ -218,6 +325,17 @@ export function Sim08KellyVolTarget() {
           </div>
 
           <div className="sim-controls-grid">
+            <SliderControl
+              id="sim08-selected-kelly"
+              label="我的实盘仓位倍数 c（闯关主滑块）"
+              value={selectedKellyMult}
+              min={0.25}
+              max={2.2}
+              step={0.05}
+              formatValue={(v) => `${v.toFixed(2)}× 凯利`}
+              helpText="起始处于 2.00× 超配破产边缘！往左拉回 0.50× 半凯利查看财富与回撤巨变。"
+              onChange={setSelectedKellyMult}
+            />
             <SliderControl
               id="sim08-winprob"
               label="估计胜率 p"
@@ -306,14 +424,63 @@ export function Sim08KellyVolTarget() {
                 width={740}
                 height={295}
                 logScale={true}
+                yMin={kellyDomain.min}
+                yMax={kellyDomain.max}
                 yFormat={formatWealth}
                 xLabels={(idx, total) => `第 ${Math.round((idx / Math.max(1, total - 1)) * 500)} 局`}
                 horizontalGuides={[
-                  { y: 1.0, label: '初始本金 1.0×', color: '#78716c', dashed: true },
-                  { y: 0.5, label: '腰斩红线 0.5×', color: '#be123c', dashed: true },
+                  { y: 1.0, label: '', color: 'var(--chart-label)', dashed: true },
+                  { y: 0.5, label: '', color: 'var(--accent-danger)', dashed: true },
                 ]}
                 ariaLabel="不同凯利倍数 500 局对数净值曲线对比图"
-              />
+              >
+                <g aria-hidden="true">
+                  <rect
+                    x={kellyPillX}
+                    y={kellyOnePillY}
+                    width={kellyPillW}
+                    height={kellyPillH}
+                    rx={4}
+                    fill="var(--bg-surface)"
+                    fillOpacity={0.92}
+                    stroke="var(--border-subtle)"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={kellyPillX + kellyPillW - 6}
+                    y={kellyOnePillY + 12.5}
+                    textAnchor="end"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="var(--chart-label)"
+                    fontFamily="var(--font-sans)"
+                  >
+                    初始本金 1.0×
+                  </text>
+                  <rect
+                    x={kellyPillX}
+                    y={kellyHalfPillY}
+                    width={kellyPillW}
+                    height={kellyPillH}
+                    rx={4}
+                    fill="var(--bg-surface)"
+                    fillOpacity={0.92}
+                    stroke="var(--border-subtle)"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={kellyPillX + kellyPillW - 6}
+                    y={kellyHalfPillY + 12.5}
+                    textAnchor="end"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="var(--accent-danger)"
+                    fontFamily="var(--font-sans)"
+                  >
+                    腰斩红线 0.5×
+                  </text>
+                </g>
+              </LineChartSvg>
               <div className="chart-legend">
                 {kellySeries.map((s) => (
                   <span key={s.id} className="legend-item">
@@ -332,45 +499,104 @@ export function Sim08KellyVolTarget() {
           </div>
 
           {/* Comparison Table: Median vs Mean, Halving, Ruin, MaxDD */}
-          <div>
-            <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink-primary)', marginBottom: '0.3rem' }}>
-              200 组独立 500 局蒙特卡洛全景对比表（警惕「算术均值」与「中位数」的巨大劈叉！）
+          <div style={{ minWidth: 0, width: '100%' }}>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
+                gap: '0.35rem 0.75rem',
+                marginBottom: '0.35rem',
+              }}
+            >
+              <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink-primary)' }}>
+                200 组独立 500 局蒙特卡洛全景对比表（警惕「算术均值」与「中位数」的巨大劈叉！）
+              </div>
+              <span
+                style={{
+                  fontSize: '0.73rem',
+                  fontWeight: 600,
+                  color: 'var(--ink-muted)',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '999px',
+                  padding: '0.12rem 0.55rem',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                左右滑动对比全列 →
+              </span>
             </div>
-            <div className="data-table-wrap" style={{ margin: '0.4rem 0 0' }}>
-              <table className="data-table">
+            <div
+              className="data-table-wrap"
+              style={{
+                margin: 0,
+                overflowX: 'auto',
+                WebkitOverflowScrolling: 'touch',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--bg-surface)',
+              }}
+            >
+              <table className="data-table" style={{ minWidth: 640 }}>
                 <thead>
                   <tr>
-                    <th>凯利倍数（单局仓位）</th>
-                    <th className="num">中位终端财富</th>
-                    <th className="num">算术均值财富</th>
-                    <th className="num">曾腰斩率 (≤0.5×)</th>
-                    <th className="num">濒临破产 (≤0.1×)</th>
-                    <th className="num">中位最大回撤</th>
+                    <th
+                      style={{
+                        position: 'sticky',
+                        left: 0,
+                        zIndex: 2,
+                        background: 'var(--bg-subtle)',
+                        borderRight: '1px solid var(--border-subtle)',
+                        padding: '0.52rem 0.72rem',
+                      }}
+                    >
+                      凯利倍数（单局仓位）
+                    </th>
+                    <th className="num" style={{ padding: '0.52rem 0.72rem' }}>中位终端财富</th>
+                    <th className="num" style={{ padding: '0.52rem 0.72rem' }}>算术均值财富</th>
+                    <th className="num" style={{ padding: '0.52rem 0.72rem' }}>曾腰斩率 (≤0.5×)</th>
+                    <th className="num" style={{ padding: '0.52rem 0.72rem' }}>濒临破产 (≤0.1×)</th>
+                    <th className="num" style={{ padding: '0.52rem 0.72rem' }}>中位最大回撤</th>
                   </tr>
                 </thead>
                 <tbody>
                   {kellySim.outcomes.map((o) => {
                     const isHalf = o.multiplier === 0.5;
                     const isDanger = o.multiplier >= 1.5;
+                    const rowTint = isHalf
+                      ? 'var(--accent-positive-soft)'
+                      : isDanger && o.medianFinalWealth < 1
+                        ? 'var(--accent-danger-soft)'
+                        : undefined;
                     return (
                       <tr
                         key={o.multiplier}
                         style={{
-                          background: isHalf
-                            ? 'var(--accent-positive-soft)'
-                            : isDanger && o.medianFinalWealth < 1
-                              ? 'var(--accent-danger-soft)'
-                              : undefined,
+                          background: rowTint,
                         }}
                       >
-                        <td style={{ fontWeight: isHalf ? 700 : 500 }}>
+                        <td
+                          style={{
+                            position: 'sticky',
+                            left: 0,
+                            zIndex: 1,
+                            backgroundColor: 'var(--bg-surface)',
+                            backgroundImage: rowTint ? `linear-gradient(${rowTint}, ${rowTint})` : undefined,
+                            borderRight: '1px solid var(--border-subtle)',
+                            padding: '0.52rem 0.72rem',
+                            whiteSpace: 'nowrap',
+                            fontWeight: isHalf ? 700 : 500,
+                          }}
+                        >
                           <span
                             style={{
                               display: 'inline-block',
                               width: 8,
                               height: 8,
                               borderRadius: '50%',
-                              background: KELLY_STYLES[o.multiplier]?.color ?? '#1d4ed8',
+                              background: KELLY_STYLES[o.multiplier]?.color ?? 'var(--accent-primary)',
                               marginRight: 7,
                             }}
                           />
@@ -379,10 +605,10 @@ export function Sim08KellyVolTarget() {
                             ({(o.betFraction * 100).toFixed(1)}%)
                           </span>
                         </td>
-                        <td className="num" style={{ fontWeight: 700 }}>
+                        <td className="num" style={{ fontWeight: 700, padding: '0.52rem 0.72rem', whiteSpace: 'nowrap' }}>
                           {formatWealth(o.medianFinalWealth)}
                         </td>
-                        <td className="num" style={{ color: 'var(--ink-secondary)' }}>
+                        <td className="num" style={{ color: 'var(--ink-secondary)', padding: '0.52rem 0.72rem', whiteSpace: 'nowrap' }}>
                           {formatWealth(o.meanFinalWealth)}
                         </td>
                         <td
@@ -390,6 +616,8 @@ export function Sim08KellyVolTarget() {
                           style={{
                             color: o.halvingRate >= 0.45 ? 'var(--accent-danger)' : 'var(--ink-primary)',
                             fontWeight: o.halvingRate >= 0.45 ? 600 : 400,
+                            padding: '0.52rem 0.72rem',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {(o.halvingRate * 100).toFixed(1)}%
@@ -398,11 +626,15 @@ export function Sim08KellyVolTarget() {
                           className="num"
                           style={{
                             color: o.ruinRate >= 0.2 ? 'var(--accent-danger)' : 'var(--ink-secondary)',
+                            padding: '0.52rem 0.72rem',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {(o.ruinRate * 100).toFixed(1)}%
                         </td>
-                        <td className="num">{(o.medianMaxDrawdown * 100).toFixed(1)}%</td>
+                        <td className="num" style={{ padding: '0.52rem 0.72rem', whiteSpace: 'nowrap' }}>
+                          {(o.medianMaxDrawdown * 100).toFixed(1)}%
+                        </td>
                       </tr>
                     );
                   })}
@@ -410,6 +642,26 @@ export function Sim08KellyVolTarget() {
               </table>
             </div>
           </div>
+
+          <ChallengeCard
+            courseSlug="quant-intuition"
+            lessonId={challenge.lessonId}
+            challengeId={challenge.challengeId}
+            title="闯关任务：从 2.0× 超配破产边缘，救回半凯利稳健复利"
+            goal="把「我的实盘仓位倍数 c」从 2.00× 破产边缘往左调回半凯利/保守区间（0.25× ~ 0.60×），达成 500 局中位终端财富 ≥ 2.50×、中位最大回撤 ≤ 58%、腰斩率 ≤ 15% 且濒临破产率 0%。"
+            isSolved={challenge.isSolved}
+            checklist={challenge.checklist}
+            progressLabel={challenge.progressLabel}
+            hint={
+              selectedKellyMult > 0.6
+                ? '当前仓位仍在超配或满凯利高压区（1.0× 满凯利 500 局腰斩率高达 40%、回撤超 80%）。试着把「我的实盘仓位倍数 c」往左调到 0.50× 半凯利！'
+                : alphaM < 0.85
+                  ? '在优势高估打折（α_m < 0.85）下 500 局累积财富偏低，可先切回 α_m = 1.00 完成基础复利目标，再对比 α_m = 0.50 时半凯利如何反超满凯利！'
+                  : '微调胜率或盈亏比确认正期望，保持 0.50× 半凯利即可达成稳健复利目标。'
+            }
+            insightSummary="恭喜通关！在 2.0× 超满凯利下，500 局中位财富缩水到 0.62×、腰斩率高达 87%、濒临破产率 58%；而调回 0.50× 半凯利后，500 局中位财富跃升至 5.91×，腰斩率骤降至 11%、破产率归零，且即便实盘优势被高估一倍（α_m = 0.5）依然稳居增长正坡！"
+            onResetChallenge={resetChallenge}
+          />
 
           <div className="sim-insight">
             {hasPositiveEdge ? (
@@ -586,11 +838,38 @@ export function Sim08KellyVolTarget() {
                 series={volEquitySeries}
                 width={740}
                 height={255}
+                yMin={volEqDomain.min}
+                yMax={volEqDomain.max}
                 yFormat={(v) => `${v.toFixed(2)}×`}
                 xLabels={(idx, total) => `第 ${((idx / Math.max(1, total - 1)) * 5).toFixed(1)} 年`}
-                horizontalGuides={[{ y: 1.0, label: '初始净值 1.00×', color: '#a8a29e', dashed: true }]}
+                horizontalGuides={[{ y: 1.0, label: '', color: 'var(--chart-label)', dashed: true }]}
                 ariaLabel="未缩放与波动率目标净值曲线对比图"
-              />
+              >
+                <g aria-hidden="true">
+                  <rect
+                    x={740 - 20 - 4 - 92}
+                    y={volEqOneY}
+                    width={92}
+                    height={18}
+                    rx={4}
+                    fill="var(--bg-surface)"
+                    fillOpacity={0.92}
+                    stroke="var(--border-subtle)"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={740 - 20 - 10}
+                    y={volEqOneY + 12.5}
+                    textAnchor="end"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="var(--chart-label)"
+                    fontFamily="var(--font-sans)"
+                  >
+                    初始净值 1.00×
+                  </text>
+                </g>
+              </LineChartSvg>
               <div className="chart-legend">
                 {volEquitySeries.map((s) => (
                   <span key={s.id} className="legend-item">
@@ -612,16 +891,63 @@ export function Sim08KellyVolTarget() {
                 series={volWeightSeries}
                 width={740}
                 height={145}
-                yMin={0}
-                yMax={Math.max(maxLeverage * 1.08, 1.2)}
+                yMin={volWtMin}
+                yMax={volWtMax}
                 yFormat={(v) => `${v.toFixed(1)}×`}
                 xLabels={(idx, total) => `第 ${((idx / Math.max(1, total - 1)) * 5).toFixed(1)} 年`}
                 horizontalGuides={[
-                  { y: 1.0, label: '1.0× 无杠杆基准', color: '#78716c', dashed: true },
-                  { y: maxLeverage, label: `上限 ${maxLeverage.toFixed(2)}×`, color: '#b45309', dashed: true },
+                  { y: 1.0, label: '', color: 'var(--chart-label)', dashed: true },
+                  { y: maxLeverage, label: '', color: 'var(--accent-warning)', dashed: true },
                 ]}
                 ariaLabel="波动率目标动态杠杆权重曲线图"
-              />
+              >
+                <g aria-hidden="true">
+                  <rect
+                    x={740 - 20 - 4 - 96}
+                    y={volWtOnePillY}
+                    width={96}
+                    height={18}
+                    rx={4}
+                    fill="var(--bg-surface)"
+                    fillOpacity={0.92}
+                    stroke="var(--border-subtle)"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={740 - 20 - 10}
+                    y={volWtOnePillY + 12.5}
+                    textAnchor="end"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="var(--chart-label)"
+                    fontFamily="var(--font-sans)"
+                  >
+                    1.0× 无杠杆基准
+                  </text>
+                  <rect
+                    x={740 - 20 - 4 - 76}
+                    y={volWtCapPillY}
+                    width={76}
+                    height={18}
+                    rx={4}
+                    fill="var(--bg-surface)"
+                    fillOpacity={0.92}
+                    stroke="var(--border-subtle)"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={740 - 20 - 10}
+                    y={volWtCapPillY + 12.5}
+                    textAnchor="end"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="var(--accent-warning)"
+                    fontFamily="var(--font-sans)"
+                  >
+                    {`上限 ${maxLeverage.toFixed(2)}×`}
+                  </text>
+                </g>
+              </LineChartSvg>
             </div>
           </div>
 

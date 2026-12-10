@@ -9,16 +9,19 @@ import {
   SVB_2022Q4_BASELINE,
   compareYieldShockApproximations,
   simulateSvbStressTest,
+  type SvbRescuePortfolioResult,
   type SvbStressTestResult,
   type YieldShockApproximationResult,
 } from '../math/bondDurationSvb';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL05Challenge } from '../math/challenges';
 
 type ActiveLab = 'bond' | 'svb';
 
 type BondPresetId = 'y2' | 'y10' | 'y30' | 'zero30' | 'custom';
-type SvbPresetId = 'illusion' | 'aociOnly' | 'tainted' | 'mar9Run' | 'mar10Collapse' | 'custom';
+type SvbPresetId = 'illusion' | 'aociOnly' | 'tainted' | 'mar9Run' | 'mar10Collapse' | 'rescueExam' | 'custom';
 
 interface BondPreset {
   id: Exclude<BondPresetId, 'custom'>;
@@ -73,6 +76,10 @@ interface SvbPreset {
   taintHtm: boolean;
 }
 
+const BASELINE_BUFFER_B = Number(
+  (SVB_2022Q4_BASELINE.cashAndEquivalentsB + SVB_2022Q4_BASELINE.afsFairValueB).toFixed(2),
+);
+
 const SVB_PRESETS: SvbPreset[] = [
   {
     id: 'illusion',
@@ -111,6 +118,14 @@ const SVB_PRESETS: SvbPreset[] = [
     label: '2023.03.10 48小时崩盘 ($140B)',
     rateShockBps: 300,
     outflowB: 140,
+    applyAociRemoval: true,
+    taintHtm: true,
+  },
+  {
+    id: 'rescueExam',
+    label: '闯关考题：+400bp 加息 + $50B 挤兑',
+    rateShockBps: 400,
+    outflowB: 50,
     applyAociRemoval: true,
     taintHtm: true,
   },
@@ -197,7 +212,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
               y1={y}
               x2={width - pad.right}
               y2={y}
-              stroke="#e7e2d8"
+              stroke="var(--chart-grid)"
               strokeWidth={1}
             />
             <text
@@ -205,7 +220,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
               y={y + 4}
               textAnchor="end"
               fontSize={10.2}
-              fill="#78716c"
+              fill="var(--chart-label)"
               fontFamily="var(--font-mono)"
             >
               ${val.toFixed(0)}
@@ -220,7 +235,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
         y1={mapY(1000)}
         x2={width - pad.right}
         y2={mapY(1000)}
-        stroke="#a8a29e"
+        stroke="var(--chart-axis)"
         strokeWidth={1.2}
         strokeDasharray="4 4"
       />
@@ -228,20 +243,20 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
         x={pad.left + 6}
         y={mapY(1000) - 5}
         fontSize={9.5}
-        fill="#78716c"
+        fill="var(--chart-label)"
         fontFamily="var(--font-sans)"
       >
         票面价值 $1,000
       </text>
 
       {/* Positive Convexity Shaded Area */}
-      <polygon points={areaPoints} fill="rgba(15, 118, 110, 0.10)" />
+      <polygon points={areaPoints} fill="var(--accent-positive-soft)" opacity={0.85} />
 
       {/* Linear Tangent Line */}
       <path
         d={tangentPath}
         fill="none"
-        stroke="#be123c"
+        stroke="var(--accent-danger)"
         strokeWidth={2}
         strokeDasharray="6 4"
       />
@@ -250,7 +265,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
       <path
         d={secondOrderPath}
         fill="none"
-        stroke="#b45309"
+        stroke="var(--accent-warning)"
         strokeWidth={1.7}
         strokeDasharray="2 3"
         opacity={0.9}
@@ -260,7 +275,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
       <path
         d={exactPath}
         fill="none"
-        stroke="#1d4ed8"
+        stroke="var(--accent-primary)"
         strokeWidth={3}
         strokeLinejoin="round"
         strokeLinecap="round"
@@ -272,18 +287,18 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
         y1={pad.top}
         x2={x0}
         y2={pad.top + plotH}
-        stroke="#a8a29e"
+        stroke="var(--chart-axis)"
         strokeWidth={1.1}
         strokeDasharray="3 3"
       />
-      <circle cx={x0} cy={y0Px} r={5.5} fill="#ffffff" stroke="#1c1917" strokeWidth={2.3} />
+      <circle cx={x0} cy={y0Px} r={5.5} fill="var(--chart-surface)" stroke="var(--chart-label-strong)" strokeWidth={2.3} />
       <text
         x={x0 > width - 130 ? x0 - 8 : x0 + 8}
         y={Math.max(pad.top + 13, y0Px - 9)}
         textAnchor={x0 > width - 130 ? 'end' : 'start'}
         fontSize={10}
         fontWeight={600}
-        fill="#1c1917"
+        fill="var(--chart-label-strong)"
         fontFamily="var(--font-mono)"
       >
         起点 {(result.ytm0 * 100).toFixed(1)}% · ${result.basePrice.toFixed(0)}
@@ -295,7 +310,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
         y1={pad.top}
         x2={x1}
         y2={pad.top + plotH}
-        stroke="#1d4ed8"
+        stroke="var(--accent-primary)"
         strokeWidth={1.3}
         strokeDasharray="4 3"
         opacity={0.75}
@@ -307,7 +322,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
             y1={y1ExactPx}
             x2={x1}
             y2={y1LinPx}
-            stroke="#0f766e"
+            stroke="var(--accent-positive)"
             strokeWidth={4.5}
             opacity={0.85}
           />
@@ -317,7 +332,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
             textAnchor={x1 > width - 175 ? 'end' : 'start'}
             fontSize={10.5}
             fontWeight={700}
-            fill="#0f766e"
+            fill="var(--accent-positive)"
             fontFamily="var(--font-sans)"
           >
             凸性保护垫 +{(result.convexityCushion * 100).toFixed(2)} 个百分点
@@ -326,15 +341,15 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
       )}
 
       {/* Dots at y1 */}
-      <circle cx={x1} cy={y1LinPx} r={4.8} fill="#be123c" stroke="#ffffff" strokeWidth={1.8} />
-      <circle cx={x1} cy={y1ExactPx} r={6} fill="#1d4ed8" stroke="#ffffff" strokeWidth={2.2} />
+      <circle cx={x1} cy={y1LinPx} r={4.8} fill="var(--accent-danger)" stroke="var(--chart-surface)" strokeWidth={1.8} />
+      <circle cx={x1} cy={y1ExactPx} r={6} fill="var(--accent-primary)" stroke="var(--chart-surface)" strokeWidth={2.2} />
       <text
         x={x1 > width - 165 ? x1 - 10 : x1 + 10}
         y={Math.max(pad.top + 14, y1ExactPx - 10)}
         textAnchor={x1 > width - 165 ? 'end' : 'start'}
         fontSize={10.5}
         fontWeight={700}
-        fill="#1d4ed8"
+        fill="var(--accent-primary)"
         fontFamily="var(--font-mono)"
       >
         精确 ${result.exactPrice.toFixed(0)} ({formatPctSigned(result.exactPctChange, 1)})
@@ -346,7 +361,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
         y1={pad.top + plotH}
         x2={width - pad.right}
         y2={pad.top + plotH}
-        stroke="#d6cfc2"
+        stroke="var(--chart-axis)"
         strokeWidth={1.2}
       />
       {xTicks.map((t, i) => (
@@ -356,7 +371,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
           y={height - 18}
           textAnchor="middle"
           fontSize={10.2}
-          fill="#78716c"
+          fill="var(--chart-label)"
           fontFamily="var(--font-mono)"
         >
           {(t * 100).toFixed(1)}%
@@ -367,7 +382,7 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
         y={height - 3}
         textAnchor="middle"
         fontSize={10}
-        fill="#78716c"
+        fill="var(--chart-label)"
         fontFamily="var(--font-sans)"
       >
         市场到期收益率 YTM（向右为加息，债券价格沿向上弯曲的弧线非线性下跌）
@@ -376,7 +391,15 @@ function BondConvexitySvg({ result }: { result: YieldShockApproximationResult })
   );
 }
 
-function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
+function SvbForensicSvg({
+  svb,
+  rescue,
+  isCustomPortfolio,
+}: {
+  svb: SvbStressTestResult;
+  rescue: SvbRescuePortfolioResult;
+  isCustomPortfolio: boolean;
+}) {
   const width = 720;
   const height = 310;
 
@@ -384,35 +407,56 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
   const left = { x: 54, w: 372, top: 34, bottom: 58 };
   const plotH = height - left.top - left.bottom;
 
+  const displayMtmEquity = isCustomPortfolio
+    ? rescue.postShockCet1Billions
+    : svb.economicMtmEquityBillions;
+  const displayMtmRatio = isCustomPortfolio
+    ? rescue.postShockCet1Ratio
+    : svb.economicMtmCet1Ratio;
+  const displayEffectiveCet1 = isCustomPortfolio
+    ? rescue.postShockCet1Billions
+    : svb.effectiveCet1Billions;
+  const displayEffectiveRatio = isCustomPortfolio
+    ? rescue.postShockCet1Ratio
+    : svb.effectiveCet1Ratio;
+  const displayBufferB = isCustomPortfolio
+    ? rescue.liquidBufferBillions
+    : svb.immediateLiquidBufferBillions;
+
   const capBars = [
     {
       label: '账面 CET1',
       sub: `${(svb.reportedCet1Ratio * 100).toFixed(1)}%`,
       value: svb.reportedCet1Billions,
-      color: '#0f766e',
+      color: 'var(--accent-positive)',
     },
     {
       label: '扣 AOCI 后',
       sub: `${(svb.aociAdjustedCet1Ratio * 100).toFixed(1)}%`,
       value: svb.aociAdjustedCet1Billions,
-      color: '#1d4ed8',
+      color: 'var(--accent-primary)',
     },
     {
-      label: '当前有效 CET1',
-      sub: `${(svb.effectiveCet1Ratio * 100).toFixed(1)}%`,
-      value: svb.effectiveCet1Billions,
+      label: isCustomPortfolio ? '调仓后 CET1' : '当前有效 CET1',
+      sub: `${(displayEffectiveRatio * 100).toFixed(1)}%`,
+      value: displayEffectiveCet1,
       color:
-        svb.effectiveCet1Billions <= 0
-          ? '#be123c'
-          : svb.effectiveCet1Ratio < SVB_2022Q4_BASELINE.cet1MinimumWithCcb
-            ? '#b45309'
-            : '#0f766e',
+        displayEffectiveCet1 <= 0
+          ? 'var(--accent-danger)'
+          : displayEffectiveRatio < SVB_2022Q4_BASELINE.cet1MinimumWithCcb
+            ? 'var(--accent-warning)'
+            : 'var(--accent-positive)',
     },
     {
-      label: '市价真实净值',
-      sub: `${(svb.economicMtmCet1Ratio * 100).toFixed(1)}%`,
-      value: svb.economicMtmEquityBillions,
-      color: svb.economicMtmEquityBillions <= 0 ? '#9f1239' : '#0f766e',
+      label: isCustomPortfolio ? '调仓经济净值' : '市价真实净值',
+      sub: `${(displayMtmRatio * 100).toFixed(1)}%`,
+      value: displayMtmEquity,
+      color:
+        displayMtmEquity <= 0
+          ? 'var(--accent-danger)'
+          : displayMtmRatio < SVB_2022Q4_BASELINE.cet1MinimumWithCcb
+            ? 'var(--accent-warning)'
+            : 'var(--accent-positive)',
     },
   ];
 
@@ -428,17 +472,21 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
 
   // Right panel: 48h Liquidity Buffer vs Deposit Run (x: 468..696)
   const right = { x: 468, w: 230, top: 34, bottom: 58 };
-  const maxLiq = Math.max(60, svb.depositOutflowBillions * 1.12, 48);
+  const maxLiq = Math.max(60, svb.depositOutflowBillions * 1.12, displayBufferB * 1.12, 48);
   const mapLiqY = (v: number) =>
     right.top + plotH * (1 - Math.min(maxLiq, Math.max(0, v)) / maxLiq);
 
-  const cashH = mapLiqY(0) - mapLiqY(SVB_2022Q4_BASELINE.cashAndEquivalentsB);
-  const afsH =
-    mapLiqY(SVB_2022Q4_BASELINE.cashAndEquivalentsB) -
-    mapLiqY(svb.immediateLiquidBufferBillions);
+  const cashPartB = isCustomPortfolio
+    ? Math.max(SVB_2022Q4_BASELINE.cashAndEquivalentsB, displayBufferB - SVB_2022Q4_BASELINE.afsFairValueB)
+    : SVB_2022Q4_BASELINE.cashAndEquivalentsB;
+  const clampedCashB = Math.min(displayBufferB, cashPartB);
+  const cashH = mapLiqY(0) - mapLiqY(clampedCashB);
+  const afsH = mapLiqY(clampedCashB) - mapLiqY(displayBufferB);
   const runTopY = mapLiqY(svb.depositOutflowBillions);
   const runBaseY = mapLiqY(0);
-  const bufferLineY = mapLiqY(svb.immediateLiquidBufferBillions);
+  const bufferLineY = mapLiqY(displayBufferB);
+  const runFailed = svb.depositOutflowBillions > displayBufferB;
+  const shortfallB = Math.max(0, svb.depositOutflowBillions - displayBufferB);
 
   return (
     <svg
@@ -454,7 +502,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         textAnchor="middle"
         fontSize={11.5}
         fontWeight={700}
-        fill="#1c1917"
+        fill="var(--chart-label-strong)"
         fontFamily="var(--font-sans)"
       >
         ① 偿付力真相：账面 CET1 幻觉 vs 真实经济净值 ($B)
@@ -465,7 +513,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         textAnchor="middle"
         fontSize={11.5}
         fontWeight={700}
-        fill="#1c1917"
+        fill="var(--chart-label-strong)"
         fontFamily="var(--font-sans)"
       >
         ② 48 小时流动性防线 ($B)
@@ -477,7 +525,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         y1={14}
         x2={444}
         y2={height - 14}
-        stroke="#e7e2d8"
+        stroke="var(--chart-grid)"
         strokeWidth={1.2}
         strokeDasharray="4 4"
       />
@@ -493,7 +541,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
               y1={y}
               x2={left.x + left.w}
               y2={y}
-              stroke={t === 0 ? '#be123c' : '#e7e2d8'}
+              stroke={t === 0 ? 'var(--accent-danger)' : 'var(--chart-grid)'}
               strokeWidth={t === 0 ? 1.8 : 1}
             />
             <text
@@ -501,7 +549,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
               y={y + 3.5}
               textAnchor="end"
               fontSize={9.5}
-              fill={t === 0 ? '#be123c' : '#78716c'}
+              fill={t === 0 ? 'var(--accent-danger)' : 'var(--chart-label)'}
               fontWeight={t === 0 ? 700 : 400}
               fontFamily="var(--font-mono)"
             >
@@ -517,7 +565,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         y1={ccbY}
         x2={left.x + left.w}
         y2={ccbY}
-        stroke="#b45309"
+        stroke="var(--accent-warning)"
         strokeWidth={1.3}
         strokeDasharray="5 3"
       />
@@ -527,7 +575,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         textAnchor="end"
         fontSize={9.2}
         fontWeight={600}
-        fill="#b45309"
+        fill="var(--accent-warning)"
         fontFamily="var(--font-sans)"
       >
         监管资本安全红线 7.0% ($7.9B)
@@ -539,7 +587,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         textAnchor="end"
         fontSize={9.2}
         fontWeight={700}
-        fill="#be123c"
+        fill="var(--accent-danger)"
         fontFamily="var(--font-sans)"
       >
         资不抵债红线 ($0B)
@@ -567,7 +615,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
               textAnchor="middle"
               fontSize={9.8}
               fontWeight={700}
-              fill={bar.value < 0 ? '#be123c' : '#1c1917'}
+              fill={bar.value < 0 ? 'var(--accent-danger)' : 'var(--chart-label-strong)'}
               fontFamily="var(--font-mono)"
             >
               {formatBillionsSigned(bar.value, 1)}
@@ -578,7 +626,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
               textAnchor="middle"
               fontSize={9.8}
               fontWeight={600}
-              fill="#44403c"
+              fill="var(--ink-secondary)"
               fontFamily="var(--font-sans)"
             >
               {bar.label}
@@ -588,7 +636,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
               y={height - 12}
               textAnchor="middle"
               fontSize={9.2}
-              fill="#78716c"
+              fill="var(--chart-label)"
               fontFamily="var(--font-mono)"
             >
               {bar.sub}
@@ -603,7 +651,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         y1={runBaseY}
         x2={right.x + right.w}
         y2={runBaseY}
-        stroke="#a8a29e"
+        stroke="var(--chart-axis)"
         strokeWidth={1.3}
       />
 
@@ -613,7 +661,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         y1={bufferLineY}
         x2={right.x + right.w}
         y2={bufferLineY}
-        stroke="#0f766e"
+        stroke="var(--accent-positive)"
         strokeWidth={1.4}
         strokeDasharray="5 3"
       />
@@ -623,29 +671,31 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         textAnchor="end"
         fontSize={9.2}
         fontWeight={700}
-        fill="#0f766e"
+        fill="var(--accent-positive)"
         fontFamily="var(--font-sans)"
       >
-        现金+AFS 防线 $39.87B
+        现金+短债防线 ${displayBufferB.toFixed(1)}B
       </text>
 
       {/* Stacked bar 1: Cash + AFS */}
       <rect
         x={right.x + 28}
-        y={mapLiqY(SVB_2022Q4_BASELINE.cashAndEquivalentsB)}
+        y={mapLiqY(clampedCashB)}
         width={58}
         height={Math.max(2, cashH)}
-        fill="#0f766e"
+        fill="var(--accent-positive)"
         rx={2}
       />
-      <rect
-        x={right.x + 28}
-        y={bufferLineY}
-        width={58}
-        height={Math.max(2, afsH)}
-        fill="#2563eb"
-        rx={2}
-      />
+      {afsH > 1 && (
+        <rect
+          x={right.x + 28}
+          y={bufferLineY}
+          width={58}
+          height={Math.max(2, afsH)}
+          fill="var(--accent-primary)"
+          rx={2}
+        />
+      )}
       {afsH > 18 && (
         <text
           x={right.x + 57}
@@ -653,23 +703,23 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
           textAnchor="middle"
           fontSize={9}
           fontWeight={600}
-          fill="#ffffff"
+          fill="var(--badge-solid-fg)"
           fontFamily="var(--font-sans)"
         >
-          AFS $26.1B
+          AFS ${(displayBufferB - clampedCashB).toFixed(1)}B
         </text>
       )}
       {cashH > 16 && (
         <text
           x={right.x + 57}
-          y={mapLiqY(SVB_2022Q4_BASELINE.cashAndEquivalentsB) + cashH / 2 + 3.5}
+          y={mapLiqY(clampedCashB) + cashH / 2 + 3.5}
           textAnchor="middle"
           fontSize={8.8}
           fontWeight={600}
-          fill="#ffffff"
+          fill="var(--badge-solid-fg)"
           fontFamily="var(--font-sans)"
         >
-          现金 $13.8B
+          现金/短债 ${clampedCashB.toFixed(1)}B
         </text>
       )}
       <text
@@ -678,7 +728,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         textAnchor="middle"
         fontSize={9.8}
         fontWeight={600}
-        fill="#44403c"
+        fill="var(--ink-secondary)"
         fontFamily="var(--font-sans)"
       >
         可变现缓冲
@@ -688,10 +738,10 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         y={height - 12}
         textAnchor="middle"
         fontSize={9.2}
-        fill="#0f766e"
+        fill="var(--accent-positive)"
         fontFamily="var(--font-mono)"
       >
-        $39.87B
+        ${displayBufferB.toFixed(2)}B
       </text>
 
       {/* Bar 2: Deposit Run Outflow */}
@@ -701,7 +751,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         width={58}
         height={Math.max(2, runBaseY - runTopY)}
         rx={4}
-        fill={svb.autoTaintedByRun ? '#be123c' : svb.liquidityStatus === 'strained' ? '#d97706' : '#78716c'}
+        fill={runFailed ? 'var(--accent-danger)' : svb.depositOutflowBillions > displayBufferB * 0.6 ? 'var(--accent-warning)' : 'var(--chart-label)'}
         opacity={0.92}
       />
       <text
@@ -710,7 +760,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         textAnchor="middle"
         fontSize={10}
         fontWeight={700}
-        fill={svb.autoTaintedByRun ? '#be123c' : '#1c1917'}
+        fill={runFailed ? 'var(--accent-danger)' : 'var(--chart-label-strong)'}
         fontFamily="var(--font-mono)"
       >
         ${svb.depositOutflowBillions.toFixed(0)}B
@@ -721,7 +771,7 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         textAnchor="middle"
         fontSize={9.8}
         fontWeight={600}
-        fill="#44403c"
+        fill="var(--ink-secondary)"
         fontFamily="var(--font-sans)"
       >
         48h 存款外流
@@ -731,10 +781,10 @@ function SvbForensicSvg({ svb }: { svb: SvbStressTestResult }) {
         y={height - 12}
         textAnchor="middle"
         fontSize={9.2}
-        fill={svb.autoTaintedByRun ? '#be123c' : '#78716c'}
+        fill={runFailed ? 'var(--accent-danger)' : 'var(--chart-label)'}
         fontFamily="var(--font-mono)"
       >
-        {svb.autoTaintedByRun ? `击穿 -$${svb.liquidityShortfallBillions.toFixed(1)}B` : '未穿防线'}
+        {runFailed ? `击穿 -$${shortfallB.toFixed(1)}B` : '未穿防线'}
       </text>
     </svg>
   );
@@ -799,6 +849,8 @@ export function Sim05BondDurationSvb() {
   const [depositOutflowB, setDepositOutflowB] = useState(0);
   const [applyAociRemoval, setApplyAociRemoval] = useState(false);
   const [taintHtm, setTaintHtm] = useState(false);
+  const [portfolioDuration, setPortfolioDuration] = useState<number>(SVB_2022Q4_BASELINE.htmDurationYears);
+  const [liquidBufferB, setLiquidBufferB] = useState<number>(BASELINE_BUFFER_B);
 
   const applyBondPreset = (p: BondPreset) => {
     setBondPreset(p.id);
@@ -814,6 +866,8 @@ export function Sim05BondDurationSvb() {
     setDepositOutflowB(p.outflowB);
     setApplyAociRemoval(p.applyAociRemoval);
     setTaintHtm(p.taintHtm);
+    setPortfolioDuration(SVB_2022Q4_BASELINE.htmDurationYears);
+    setLiquidBufferB(BASELINE_BUFFER_B);
   };
 
   // Clamp shocked yield softly at 0.10% floor so extreme negative shock from low initial YTM stays cleanly plottable
@@ -831,6 +885,26 @@ export function Sim05BondDurationSvb() {
     () => simulateSvbStressTest(svbRateShockBps, depositOutflowB, applyAociRemoval, taintHtm),
     [svbRateShockBps, depositOutflowB, applyAociRemoval, taintHtm],
   );
+
+  const l05Challenge = useMemo(
+    () =>
+      evaluateL05Challenge({
+        rateShockBps: svbRateShockBps,
+        depositOutflowBillions: depositOutflowB,
+        portfolioDurationYears: portfolioDuration,
+        liquidBufferBillions: liquidBufferB,
+      }),
+    [svbRateShockBps, depositOutflowB, portfolioDuration, liquidBufferB],
+  );
+
+  const isCustomPortfolio =
+    Math.abs(portfolioDuration - SVB_2022Q4_BASELINE.htmDurationYears) > 0.05 ||
+    Math.abs(liquidBufferB - BASELINE_BUFFER_B) > 0.1;
+
+  const handleResetChallenge = () => {
+    setActiveLab('svb');
+    applySvbPreset(SVB_PRESETS.find((p) => p.id === 'rescueExam') ?? SVB_PRESETS[0]);
+  };
 
   const solvencyInfo = solvencyBadge(svbResult.solvencyStatus);
 
@@ -971,19 +1045,19 @@ export function Sim05BondDurationSvb() {
               <BondConvexitySvg result={bondResult} />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   精确离散债价曲线（总在切线上方）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   一阶修正久期直线切线（−D_mod · Δy）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#b45309' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
                   二阶久期 + 凸性抛物线近似
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   正凸性保护垫（不含权国债专属红利）
                 </span>
               </div>
@@ -1120,6 +1194,34 @@ export function Sim05BondDurationSvb() {
                   setDepositOutflowB(v);
                 }}
               />
+              <SliderControl
+                id="sim05-svb-duration"
+                label="证券组合目标久期（救援调仓旋钮）"
+                value={portfolioDuration}
+                min={0.5}
+                max={6.5}
+                step={0.1}
+                formatValue={(v) => `${v.toFixed(1)} 年`}
+                helpText={`SVB 原配高达 6.2 年；压短久期可将 +400bp 盯市损失从 -$22.5B 显著压缩`}
+                onChange={(v) => {
+                  setSvbPreset('custom');
+                  setPortfolioDuration(v);
+                }}
+              />
+              <SliderControl
+                id="sim05-svb-buffer"
+                label="现金 + 超短债流动缓冲 ($B)"
+                value={liquidBufferB}
+                min={30}
+                max={100}
+                step={1}
+                formatValue={(v) => `$${v.toFixed(1)}B`}
+                helpText={`SVB 原缓冲仅 $39.87B；将长债调仓为现金/短债可同步缩小长债头寸并抬高抗挤兑防线`}
+                onChange={(v) => {
+                  setSvbPreset('custom');
+                  setLiquidBufferB(v);
+                }}
+              />
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
@@ -1165,18 +1267,22 @@ export function Sim05BondDurationSvb() {
 
             {/* Dual-Panel Forensic SVG */}
             <div className="chart-frame">
-              <SvbForensicSvg svb={svbResult} />
+              <SvbForensicSvg
+                svb={svbResult}
+                rescue={l05Challenge.rescue}
+                isCustomPortfolio={isCustomPortfolio}
+              />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   账面报告 CET1（12.1% 假安全）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   Table 15 扣 AOCI 后（10.4%，仍未碰 HTM）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#9f1239' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   按市价重估真实净值（含 AFS+HTM 全浮亏）
                 </span>
               </div>
@@ -1248,10 +1354,41 @@ export function Sim05BondDurationSvb() {
 
             <div className="sim-insight">
               <strong>尸检沙盒解读：</strong>
-              {buildSvbInsight(svbResult)}
+              {isCustomPortfolio
+                ? `【救援调仓模式】已将证券组合久期调整为 ${portfolioDuration.toFixed(1)} 年、现金/短债流动缓冲调至 $${liquidBufferB.toFixed(1)}B（剩余久期债券头寸 $${l05Challenge.rescue.bondBookBillions.toFixed(1)}B）。在 +${svbRateShockBps} bps 利率冲击下，真实经济 CET1 为 $${l05Challenge.rescue.postShockCet1Billions.toFixed(2)}B（${(l05Challenge.rescue.postShockCet1Ratio * 100).toFixed(1)}%），面对 $${depositOutflowB}B 挤兑${l05Challenge.rescue.liquiditySurvived ? `防线稳固（盈余 +$${l05Challenge.rescue.postRunLiquidSurplusBillions.toFixed(1)}B）` : `仍被击穿 -$${Math.abs(l05Challenge.rescue.postRunLiquidSurplusBillions).toFixed(1)}B`}！`
+                : buildSvbInsight(svbResult)}
             </div>
           </>
         )}
+
+        {activeLab === 'bond' && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-accent btn-sm"
+              onClick={() => {
+                setActiveLab('svb');
+                applySvbPreset(SVB_PRESETS.find((p) => p.id === 'rescueExam') ?? SVB_PRESETS[0]);
+              }}
+            >
+              前往「硅谷银行爆雷沙盒」执行 +400bp 救援闯关
+            </button>
+          </div>
+        )}
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-05-bond-duration-svb"
+          challengeId="ch-05-svb-rescue"
+          title="闯关任务：调低久期与增厚现金，帮硅谷银行躲过 +400bp 加息与挤兑"
+          goal="切换至「硅谷银行爆雷沙盒」，在利率冲击 ≥ +400 bps 且 48 小时存款外流 ≥ $42B 的双重风暴下，调低证券组合久期并提高现金/短债缓冲，使银行流动性存活（缓冲 ≥ 外流）且盯市重估后真实 CET1 ≥ 7.0%。"
+          isSolved={l05Challenge.isSolved}
+          hint="先点击「闯关考题：+400bp 加息 + $50B 挤兑」预设（或将加息拉到 +400bp、外流拉到 $42B+），然后把「证券组合目标久期」压低到 ~1.0–1.5 年，同时把「现金+超短债流动缓冲」拉升至 ≥ $55B 以上即可同时守住流动性与 7% 资本红线！"
+          insightSummary="硅谷银行绝非无解的宿命：6.2 年久期遇到 +400 bps 加息会造成超过 $22B 的真实经济亏损，一口气吃光全部 $13.7B 账面资本；但只要在加息前把部分长债替换为高流动性短债/现金（将组合久期压短至 1.2 年附近、将流动缓冲扩至 $60B），哪怕同时遭遇 +400 bps 加息与 $50B 数字挤兑，银行照样稳健存活！"
+          checklist={l05Challenge.checklist}
+          progressLabel={l05Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );

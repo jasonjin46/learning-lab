@@ -3,6 +3,8 @@ import { Activity, Layers, Lock, ShieldAlert, ShieldCheck, Zap } from 'lucide-re
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { LineChartSvg } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateLesson03Challenge } from '../math/challenges';
 import {
   buildMaintenanceTiers,
   computeBybitInverseLiqPrice,
@@ -276,6 +278,23 @@ export function Sim03PerpLeverageLiq() {
       : absCushionPct < 15
         ? 'warning'
         : 'positive';
+
+  const challenge = useMemo(
+    () =>
+      evaluateLesson03Challenge({
+        contractType,
+        marginMode,
+        side,
+        nominalLeverage,
+        walletBalance,
+        notionalUsd,
+        entryPrice,
+        tiers: EDU_RISK_TIERS,
+      }),
+    [contractType, marginMode, side, nominalLeverage, walletBalance, notionalUsd, entryPrice],
+  );
+
+  const resetChallenge = () => applyPreset('normal10x');
 
   return (
     <div className="sim-card" aria-label="永续合约杠杆、爆仓线与插针防卫模拟器">
@@ -614,7 +633,7 @@ export function Sim03PerpLeverageLiq() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
             gap: '0.85rem',
           }}
         >
@@ -714,7 +733,7 @@ export function Sim03PerpLeverageLiq() {
               <Layers size={14} color="var(--accent-primary)" />
               <span>阶梯维持保证金表（押金 = 仓位 × 维持率 − 速算扣除数 MD，类似个税累进）</span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.35rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 105px), 1fr))', gap: '0.35rem' }}>
               {EDU_RISK_TIERS.map((t) => {
                 const isActive = t.tierIndex === calc.tierInfo.tierIndex;
                 return (
@@ -885,7 +904,7 @@ export function Sim03PerpLeverageLiq() {
                 {
                   id: 'last',
                   label: '本所成交价 Last Price (LTP)',
-                  color: '#be123c',
+                  color: 'var(--accent-danger)',
                   values: wickResult.series.map((d) => d.lastPrice),
                   strokeWidth: 1.9,
                   dashed: true,
@@ -893,7 +912,7 @@ export function Sim03PerpLeverageLiq() {
                 {
                   id: 'spot',
                   label: '多所现货指数 Spot Index',
-                  color: '#0f766e',
+                  color: 'var(--accent-positive)',
                   values: wickResult.series.map((d) => d.spotIndex),
                   strokeWidth: 1.7,
                   opacity: 0.85,
@@ -902,7 +921,7 @@ export function Sim03PerpLeverageLiq() {
                 {
                   id: 'mark',
                   label: '标记价格 Mark Price',
-                  color: '#1d4ed8',
+                  color: 'var(--accent-primary)',
                   values: wickResult.series.map((d) => d.markPrice),
                   strokeWidth: 2.7,
                 },
@@ -911,20 +930,20 @@ export function Sim03PerpLeverageLiq() {
                 {
                   y: entryPrice,
                   label: `开仓价 ${fmtUsd(entryPrice, 0)}`,
-                  color: '#78716c',
+                  color: 'var(--chart-label)',
                   dashed: true,
                 },
                 {
                   y: wickResult.liqPrice,
                   label: `强平线 ${fmtUsd(wickResult.liqPrice, 0)}`,
-                  color: '#be123c',
+                  color: 'var(--accent-danger)',
                   dashed: true,
                 },
               ]}
               shadedRegion={{
                 startIndex: 18,
                 endIndex: 22,
-                color: 'rgba(190, 18, 60, 0.08)',
+                color: 'var(--accent-danger-soft)',
                 label: '瞬间插针 / 暴跌窗口',
               }}
               xLabels={(idx) => `${idx}m`}
@@ -932,15 +951,15 @@ export function Sim03PerpLeverageLiq() {
             />
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#1d4ed8', height: 4 }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-primary)', height: 4 }} />
                 标记价格 Mark Price（真实强平触发线）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#be123c' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                 本所最新成交价 LTP（K 线默认显示）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                 多所现货加权指数 Spot Index
               </span>
             </div>
@@ -987,6 +1006,24 @@ export function Sim03PerpLeverageLiq() {
             />
           </div>
         </div>
+
+        <ChallengeCard
+          courseSlug="quant-intuition"
+          lessonId={challenge.lessonId}
+          challengeId={challenge.challengeId}
+          title="闯关任务：在 -20% 暴跌插针前留出真实保命安全垫"
+          goal="把有效杠杆降至 ≤ 4.0x，使距强平安全垫 ≥ 22%（能扛住 -20% 暴跌插针）且不触犯当前档位风险限额。"
+          isSolved={challenge.isSolved}
+          checklist={challenge.checklist}
+          progressLabel={challenge.progressLabel}
+          hint={
+            marginMode === 'cross'
+              ? '注意你在「全仓 Cross」模式！全仓下只调“名义杠杆滑块”不会改变强平价——试着调小「开仓名义仓位」、增加「账户余额」，或切回逐仓再降杠杆到 4x 以下。'
+              : '默认 10x 逐仓的安全垫只有约 9.5%，连 -10% 插针都扛不住！试着把「名义杠杆倍数」降到 3x–4x（或者探索 1x 币本位做空）。'
+          }
+          insightSummary="恭喜通关！你彻底掌握了永续合约保命法则：10x 杠杆看似 10% 才爆，扣除维持保证金与平仓费后实际安全垫仅 ~9.5%；在逐仓下需将杠杆压到 ≤ 4x 才能抵御 -20% 闪崩，而在全仓模式下唯独减少名义仓位或追加真实余额才有效。"
+          onResetChallenge={resetChallenge}
+        />
       </div>
     </div>
   );

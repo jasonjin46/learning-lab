@@ -9,3 +9,4 @@ export * from './lgbRegularizationSandbox';
 export * from './timeSeriesCv';
 export * from './importanceShap';
 export * from './extrapolationCalibration';
+export * from './challenges';

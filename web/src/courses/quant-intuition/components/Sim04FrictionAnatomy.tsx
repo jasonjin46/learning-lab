@@ -3,6 +3,8 @@ import { Flame, Scale, ShieldAlert, TrendingDown } from 'lucide-react';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { BarChartSvg, LineChartSvg } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateLesson04Challenge } from '../math/challenges';
 import {
   computeClampedFundingRate,
   computeNoArbitrageCostBand,
@@ -133,31 +135,31 @@ export function Sim04FrictionAnatomy() {
   const activeSwitchCount =
     (enableFees ? 1 : 0) + (enableSlippage ? 1 : 0) + (enableFunding ? 1 : 0);
 
-  const netEquityColor = sim.netTotalReturn >= 0 ? '#1d4ed8' : '#be123c';
+  const netEquityColor = sim.netTotalReturn >= 0 ? 'var(--accent-primary)' : 'var(--accent-danger)';
 
   const waterfallItems = [
     {
       label: '回测毛利润',
       value: sim.grossTotalReturn * 100,
-      color: '#0f766e',
+      color: 'var(--accent-positive)',
       subLabel: `SR ${sim.grossSharpe.toFixed(2)}`,
     },
     {
       label: '手续费消耗',
       value: -sim.costs.feeDrag * 100,
-      color: '#b45309',
+      color: 'var(--accent-warning)',
       subLabel: enableFees ? `${feeRatePct.toFixed(3)}%/边` : '已关闭',
     },
     {
       label: '滑点+3x冲击',
       value: -sim.costs.slippageDrag * 100,
-      color: '#e11d48',
+      color: 'var(--accent-danger)',
       subLabel: enableSlippage ? `${sim.highVolDaysCount}天3x冲击` : '已关闭',
     },
     {
       label: '资金费净额',
       value: -sim.costs.fundingDrag * 100,
-      color: sim.costs.fundingDrag > 0 ? '#6d28d9' : '#0f766e',
+      color: sim.costs.fundingDrag > 0 ? 'var(--accent-purple)' : 'var(--accent-positive)',
       subLabel: enableFunding ? (fundingSide === 1 ? '做多支付' : '做空收取') : '已关闭',
     },
     {
@@ -174,6 +176,46 @@ export function Sim04FrictionAnatomy() {
   const breakevenExceeded =
     Number.isFinite(sim.breakevenRoundTripsPerDay) &&
     roundTripsPerDay > sim.breakevenRoundTripsPerDay;
+
+  const challenge = useMemo(
+    () =>
+      evaluateLesson04Challenge({
+        enableFees,
+        enableSlippage,
+        enableFunding,
+        roundTripsPerDay,
+        feeRatePct,
+        slippageBps,
+        premiumPct8h,
+        fundingSide,
+        isBnbZeroInterest,
+        sim,
+      }),
+    [
+      enableFees,
+      enableSlippage,
+      enableFunding,
+      roundTripsPerDay,
+      feeRatePct,
+      slippageBps,
+      premiumPct8h,
+      fundingSide,
+      isBnbZeroInterest,
+      sim,
+    ],
+  );
+
+  const resetChallenge = () => {
+    setEnableFees(true);
+    setEnableSlippage(true);
+    setEnableFunding(true);
+    setRoundTripsPerDay(2.0);
+    setFeeRatePct(0.045);
+    setSlippageBps(3.0);
+    setPremiumPct8h(0.02);
+    setFundingSide(1);
+    setIsBnbZeroInterest(false);
+  };
 
   return (
     <div className="sim-card" aria-label="策略成本解剖与资金费率 Clamp 模拟器">
@@ -474,7 +516,7 @@ export function Sim04FrictionAnatomy() {
               {
                 id: 'gross',
                 label: '零成本回测「圣杯曲线」',
-                color: '#0f766e',
+                color: 'var(--accent-positive)',
                 values: sim.grossEquity,
                 strokeWidth: 2.1,
                 dashed: true,
@@ -491,7 +533,7 @@ export function Sim04FrictionAnatomy() {
               {
                 y: 1,
                 label: '初始本金 1.00x',
-                color: '#a8a29e',
+                color: 'var(--chart-label)',
                 dashed: true,
               },
             ]}
@@ -500,7 +542,7 @@ export function Sim04FrictionAnatomy() {
           />
           <div className="chart-legend">
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#0f766e' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
               零成本回测曲线（毛夏普 {sim.grossSharpe.toFixed(2)}）
             </span>
             <span className="legend-item">
@@ -514,7 +556,7 @@ export function Sim04FrictionAnatomy() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
             gap: '0.9rem',
           }}
         >
@@ -576,7 +618,7 @@ export function Sim04FrictionAnatomy() {
                 {
                   id: 'linear',
                   label: '无 Clamp 纯线性 (F = P)',
-                  color: '#a8a29e',
+                  color: 'var(--chart-label)',
                   values: clampCurve.linearRatesPct,
                   strokeWidth: 1.6,
                   dashed: true,
@@ -584,7 +626,7 @@ export function Sim04FrictionAnatomy() {
                 {
                   id: 'clamped',
                   label: '实际 Clamp 费率',
-                  color: '#6d28d9',
+                  color: 'var(--accent-purple)',
                   values: clampCurve.clampedRatesPct,
                   strokeWidth: 2.6,
                 },
@@ -599,7 +641,7 @@ export function Sim04FrictionAnatomy() {
                 {
                   xIndex: clampCurve.currentIdx,
                   label: `当前 P=${premiumPct8h >= 0 ? '+' : ''}${premiumPct8h.toFixed(2)}%`,
-                  color: '#b45309',
+                  color: 'var(--accent-warning)',
                 },
               ]}
               xLabels={(idx) => `${(-0.1 + idx * 0.005).toFixed(2)}%`}
@@ -686,6 +728,24 @@ export function Sim04FrictionAnatomy() {
             )}
           </div>
         </div>
+
+        <ChallengeCard
+          courseSlug="quant-intuition"
+          lessonId={challenge.lessonId}
+          challengeId={challenge.challengeId}
+          title="闯关任务：带齐三层真实摩擦，救活“交易所捐款机”"
+          goal="保持「手续费 + 滑点 + 资金费率」三个开关全部开启（不准关灯作弊），通过降换手与改用低费 Maker 挂单，把实盘净夏普救回 ≥ 1.20 且年净收益 ≥ +20%。"
+          isSolved={challenge.isSolved}
+          checklist={challenge.checklist}
+          progressLabel={challenge.progressLabel}
+          hint={
+            activeSwitchCount < 3
+              ? '作弊提示：请重新点亮全部 3 个摩擦开关（真实实盘不能关掉手续费、滑点或资金费），然后靠降低换手率和切 Maker 费率救活策略！'
+              : '默认每天 2 次 Taker 换手被摩擦吃光了毛利！试着把「日均换手」降到 0.6 次/天以下，并点选 Maker 低费率（0.015%–0.02%）或直接点击右上角「低频 Maker 救活方案」对照原理。'
+          }
+          insightSummary="恭喜通关！高频 Taker 策略死因几乎都是“费用 × 换手率”叠加 3 倍危机冲击。把换手频率压到保本线以下、改用 Post-Only Maker 挂单享受 2.75 倍费率折扣，才是把回测圣杯搬进真实账本的唯一正道。"
+          onResetChallenge={resetChallenge}
+        />
       </div>
     </div>
   );

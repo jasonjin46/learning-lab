@@ -10,6 +10,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { LineChartSvg, type ChartSeries } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL08Challenge } from '../math/challenges';
 
 type ActiveLabTab = 'debt-dynamics' | 'multiplier-crowding';
 type DebtPresetId = 'postwar_dividend' | 'knife_edge' | 'zero_pb_snowball' | 'deficit_snowball' | 'custom';
@@ -179,17 +181,17 @@ export function Sim08FiscalDebt() {
         label: `当前政策路径 (pb = ${signedPp(primaryDeficit, 1)})`,
         color:
           debtSim.terminalDebtToGdp > d0 + 0.005
-            ? '#be123c'
+            ? 'var(--accent-danger)'
             : debtSim.terminalDebtToGdp < d0 - 0.005
-              ? '#0f766e'
-              : '#1d4ed8',
+              ? 'var(--accent-positive)'
+              : 'var(--accent-primary)',
         values: debtSim.trajectory.map((pt) => pt.debtToGdp * 100),
         strokeWidth: 3,
       },
       {
         id: 'zero-pb',
         label: '纯利息惯性线 (基本预算清零 pb = 0%)',
-        color: '#78716c',
+        color: 'var(--chart-label)',
         values: zeroPbBenchmark.trajectory.map((pt) => pt.debtToGdp * 100),
         strokeWidth: 2,
         dashed: true,
@@ -221,6 +223,22 @@ export function Sim08FiscalDebt() {
     () => estimateCrowdingOut(deficitDelta, regime, ricardianOffset),
     [deficitDelta, regime, ricardianOffset],
   );
+
+  const l08Challenge = useMemo(
+    () =>
+      evaluateL08Challenge({
+        d0,
+        realRate,
+        realGrowth,
+        primaryDeficit,
+      }),
+    [d0, realRate, realGrowth, primaryDeficit],
+  );
+
+  const handleResetChallenge = () => {
+    setActiveTab('debt-dynamics');
+    applyDebtPreset(DEBT_PRESETS[2]);
+  };
 
   // Custom SVG for cascading multiplier rounds (first 10 rounds)
   const visibleRounds = useMemo(() => multRes.roundByRoundSeries.slice(0, 10), [multRes]);
@@ -441,7 +459,7 @@ export function Sim08FiscalDebt() {
                   {
                     y: d0 * 100,
                     label: `初始债务率 ${(d0 * 100).toFixed(0)}%`,
-                    color: '#a8a29e',
+                    color: 'var(--chart-axis)',
                     dashed: true,
                   },
                 ]}
@@ -460,7 +478,7 @@ export function Sim08FiscalDebt() {
                     className="legend-swatch"
                     style={{
                       background: 'transparent',
-                      borderTop: '2px dashed #78716c',
+                      borderTop: '2px dashed var(--chart-label)',
                       height: 0,
                     }}
                   />
@@ -784,7 +802,7 @@ export function Sim08FiscalDebt() {
                         y1={y}
                         x2={barW - bPad.right}
                         y2={y}
-                        stroke="#e7e2d8"
+                        stroke="var(--chart-grid)"
                         strokeWidth={1}
                       />
                       <text
@@ -792,7 +810,7 @@ export function Sim08FiscalDebt() {
                         y={y + 3.5}
                         textAnchor="start"
                         fontSize={10}
-                        fill="#0f766e"
+                        fill="var(--accent-positive)"
                         fontFamily="var(--font-mono)"
                       >
                         {val.toFixed(1)}x
@@ -809,7 +827,7 @@ export function Sim08FiscalDebt() {
                     y={mapMargY(v) + 3.5}
                     textAnchor="end"
                     fontSize={10}
-                    fill="#1d4ed8"
+                    fill="var(--accent-primary)"
                     fontFamily="var(--font-mono)"
                   >
                     ${v.toFixed(1)}
@@ -822,7 +840,7 @@ export function Sim08FiscalDebt() {
                   y1={mapCumY(multRes.multiplier)}
                   x2={barW - bPad.right}
                   y2={mapCumY(multRes.multiplier)}
-                  stroke="#0f766e"
+                  stroke="var(--accent-positive)"
                   strokeWidth={1.3}
                   strokeDasharray="5 4"
                 />
@@ -832,7 +850,7 @@ export function Sim08FiscalDebt() {
                   textAnchor="end"
                   fontSize={10}
                   fontWeight={700}
-                  fill="#0f766e"
+                  fill="var(--accent-positive)"
                   fontFamily="var(--font-mono)"
                 >
                   解析收敛上限 k = {multRes.multiplier.toFixed(2)}x
@@ -853,7 +871,7 @@ export function Sim08FiscalDebt() {
                         width={w}
                         height={h}
                         rx={4}
-                        fill={pt.marginalSpending < 0 ? '#b45309' : '#1d4ed8'}
+                        fill={pt.marginalSpending < 0 ? 'var(--accent-warning)' : 'var(--accent-primary)'}
                         fillOpacity={pt.marginalSpending < 0 ? 0.55 : 0.78}
                       />
                       {idx < 6 && (
@@ -863,7 +881,7 @@ export function Sim08FiscalDebt() {
                           textAnchor="middle"
                           fontSize={9.2}
                           fontWeight={600}
-                          fill={pt.marginalSpending < 0 ? '#b45309' : '#1d4ed8'}
+                          fill={pt.marginalSpending < 0 ? 'var(--accent-warning)' : 'var(--accent-primary)'}
                           fontFamily="var(--font-mono)"
                         >
                           {pt.marginalSpending < 0
@@ -876,7 +894,7 @@ export function Sim08FiscalDebt() {
                         y={barH - 12}
                         textAnchor="middle"
                         fontSize={10}
-                        fill="#78716c"
+                        fill="var(--chart-label)"
                         fontFamily="var(--font-sans)"
                       >
                         第{pt.round}轮
@@ -888,7 +906,7 @@ export function Sim08FiscalDebt() {
                 {/* Cumulative multiplier polyline */}
                 <polyline
                   fill="none"
-                  stroke="#0f766e"
+                  stroke="var(--accent-positive)"
                   strokeWidth={2.6}
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -900,8 +918,8 @@ export function Sim08FiscalDebt() {
                     cx={mapBarX(idx)}
                     cy={mapCumY(pt.cumulativeMultiplier)}
                     r={3.5}
-                    fill="#ffffff"
-                    stroke="#0f766e"
+                    fill="var(--chart-surface)"
+                    stroke="var(--accent-positive)"
                     strokeWidth={2}
                   />
                 ))}
@@ -912,18 +930,18 @@ export function Sim08FiscalDebt() {
                   y1={bPad.top + bPlotH}
                   x2={barW - bPad.right}
                   y2={bPad.top + bPlotH}
-                  stroke="#d6cfc2"
+                  stroke="var(--chart-axis)"
                   strokeWidth={1}
                 />
               </svg>
 
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)', height: 8 }} />
                   左轴：当轮新增支出（每轮乘以国内再支出斜率 b = {multRes.spendingSlope.toFixed(3)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   右轴：累计乘数（25 轮级数和 {multRes.seriesSum.toFixed(2)}x → 精确解{' '}
                   {multRes.multiplier.toFixed(2)}x）
                 </span>
@@ -981,6 +999,32 @@ export function Sim08FiscalDebt() {
             </div>
           </>
         )}
+
+        {activeTab === 'multiplier-crowding' && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setActiveTab('debt-dynamics')}
+            >
+              切回「债务/GDP (r vs g)」调节闯关参数
+            </button>
+          </div>
+        )}
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-08-fiscal-debt"
+          challengeId="ch-08-fiscal-snowball-tame"
+          title="闯关任务：驯服国债滚雪球，在 r < g 下压降债务/GDP"
+          goal="在「债务/GDP (r vs g)」面板中保持初始债务率 d₀ ≥ 100%，通过调节实际利率 r、实际增速 g 与基本财政余额 pb，实现长期收敛区间（r < g）并使 10 年后债务/GDP 净下降 ≥ 10 个百分点。"
+          isSolved={l08Challenge.isSolved}
+          hint="默认剧本处于 r=5% > g=2% 发散滚雪球区，10 年后债务率飙至 133.6%。试着降低实际利率 r 或提高实际增速 g 使 r < g（或点击「战后红利 r < g (有赤字仍降债)」预设），并控制基本赤字低于稳债上限 pb*。"
+          insightSummary="二战后至 1980 年美国之所以能“连年有财政赤字却持续降低债务/GDP”，靠的不是年年紧缩零赤字，而是实际经济增速 g 跑赢实际利率 r（形成分母稀释红利）。一旦进入 r > g 高息逆风期，即便把基本赤字砍到 0%，存量债务的复利雪球也会自动滚大。"
+          checklist={l08Challenge.checklist}
+          progressLabel={l08Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );

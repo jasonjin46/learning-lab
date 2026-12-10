@@ -10,6 +10,8 @@ import {
 } from '../math/decisionTree2d';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL03CartChallenge } from '../math/challenges';
 
 interface DatasetOption {
   id: Dataset2DPreset;
@@ -74,8 +76,8 @@ function buildTreeInsight(
 export function Sim03DecisionTree2D() {
   const [preset, setPreset] = useState<Dataset2DPreset>('moons');
   const [criterion, setCriterion] = useState<ClassificationCriterion>('gini');
-  const [maxDepth, setMaxDepth] = useState(4);
-  const [minSamplesLeaf, setMinSamplesLeaf] = useState(3);
+  const [maxDepth, setMaxDepth] = useState(6);
+  const [minSamplesLeaf, setMinSamplesLeaf] = useState(1);
   const [ccpAlpha, setCcpAlpha] = useState(0);
   const [noiseStd, setNoiseStd] = useState(0.22);
   const [showTestPoints, setShowTestPoints] = useState(false);
@@ -377,7 +379,7 @@ export function Sim03DecisionTree2D() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(295px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 295px), 1fr))',
             gap: '0.9rem',
             alignItems: 'start',
           }}
@@ -428,7 +430,7 @@ export function Sim03DecisionTree2D() {
                   const p1 = leaf.classProbs?.[1] ?? (leaf.prediction === 1 ? 1 : 0);
                   const conf = Math.max(p0, p1);
                   const fillOpacity = 0.12 + (conf - 0.5) * 0.42;
-                  const fillColor = leaf.prediction === 0 ? '#2563eb' : '#e11d48';
+                  const fillColor = leaf.prediction === 0 ? 'var(--accent-primary)' : 'var(--accent-danger)';
                   return (
                     <rect
                       key={leaf.nodeId}
@@ -450,7 +452,7 @@ export function Sim03DecisionTree2D() {
                       y1={mapGeom.mapY(1.5)}
                       x2={mapGeom.mapX(1.5)}
                       y2={mapGeom.mapY(-1.5)}
-                      stroke="#0f766e"
+                      stroke="var(--accent-positive)"
                       strokeWidth={2}
                       strokeDasharray="6 4"
                     />
@@ -459,7 +461,7 @@ export function Sim03DecisionTree2D() {
                       y={mapGeom.mapY(1.36)}
                       fontSize={9.5}
                       fontWeight={700}
-                      fill="#0f766e"
+                      fill="var(--accent-positive)"
                       fontFamily="var(--font-sans)"
                     >
                       真实 45° 斜线边界
@@ -480,7 +482,7 @@ export function Sim03DecisionTree2D() {
                         y1={mapGeom.mapY(sp.bounds.x1Min)}
                         x2={x}
                         y2={mapGeom.mapY(sp.bounds.x1Max)}
-                        stroke="#1c1917"
+                        stroke="var(--ink-primary)"
                         strokeWidth={strokeW}
                         strokeOpacity={strokeOpacity}
                       />
@@ -494,7 +496,7 @@ export function Sim03DecisionTree2D() {
                       y1={y}
                       x2={mapGeom.mapX(sp.bounds.x0Max)}
                       y2={y}
-                      stroke="#1c1917"
+                      stroke="var(--ink-primary)"
                       strokeWidth={strokeW}
                       strokeOpacity={strokeOpacity}
                     />
@@ -510,7 +512,7 @@ export function Sim03DecisionTree2D() {
                       cy={mapGeom.mapY(pt.x1)}
                       r={2.8}
                       fill="none"
-                      stroke={pt.y === 0 ? '#1d4ed8' : '#be123c'}
+                      stroke={pt.y === 0 ? 'var(--accent-primary)' : 'var(--accent-danger)'}
                       strokeWidth={1.1}
                       strokeOpacity={0.5}
                     />
@@ -523,8 +525,8 @@ export function Sim03DecisionTree2D() {
                     cx={mapGeom.mapX(pt.x0)}
                     cy={mapGeom.mapY(pt.x1)}
                     r={3.4}
-                    fill={pt.y === 0 ? '#1d4ed8' : '#be123c'}
-                    stroke="#ffffff"
+                    fill={pt.y === 0 ? 'var(--accent-primary)' : 'var(--accent-danger)'}
+                    stroke="var(--chart-surface)"
                     strokeWidth={0.95}
                   />
                 ))}
@@ -537,7 +539,7 @@ export function Sim03DecisionTree2D() {
                 width={mapGeom.plotW}
                 height={mapGeom.plotH}
                 fill="none"
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
               {mapGeom.xTicks.map((v, i) => (
@@ -547,7 +549,7 @@ export function Sim03DecisionTree2D() {
                   y={mapGeom.H - 11}
                   textAnchor="middle"
                   fontSize={9.5}
-                  fill="#78716c"
+                  fill="var(--chart-label)"
                   fontFamily="var(--font-mono)"
                 >
                   {v.toFixed(1)}
@@ -560,7 +562,7 @@ export function Sim03DecisionTree2D() {
                   y={mapGeom.mapY(v) + 3.5}
                   textAnchor="end"
                   fontSize={9.5}
-                  fill="#78716c"
+                  fill="var(--chart-label)"
                   fontFamily="var(--font-mono)"
                 >
                   {v.toFixed(1)}
@@ -571,7 +573,7 @@ export function Sim03DecisionTree2D() {
                 y={mapGeom.H - 1}
                 textAnchor="middle"
                 fontSize={9.5}
-                fill="#57534e"
+                fill="var(--ink-secondary)"
                 fontFamily="var(--font-mono)"
               >
                 特征 x₁
@@ -579,16 +581,16 @@ export function Sim03DecisionTree2D() {
             </svg>
             <div className="chart-legend">
               <span className="legend-item">
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#1d4ed8', display: 'inline-block' }} />
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-primary)', display: 'inline-block' }} />
                 类别 0（蓝色底色越深 = 叶子越纯）
               </span>
               <span className="legend-item">
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#be123c', display: 'inline-block' }} />
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-danger)', display: 'inline-block' }} />
                 类别 1（红色底色越深 = 叶子越纯）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#1c1917' }} />
-                黑线 = 贪心切分刀口
+                <span className="legend-swatch" style={{ background: 'var(--ink-primary)' }} />
+                主轴线 = 贪心切分刀口
               </span>
             </div>
           </div>
@@ -628,7 +630,7 @@ export function Sim03DecisionTree2D() {
                         y1={y}
                         x2={pruneGeom.W - pruneGeom.pad.right}
                         y2={y}
-                        stroke="#e7e2d8"
+                        stroke="var(--chart-grid)"
                         strokeWidth={1}
                       />
                       <text
@@ -636,7 +638,7 @@ export function Sim03DecisionTree2D() {
                         y={y + 3.5}
                         textAnchor="end"
                         fontSize={9.5}
-                        fill="#78716c"
+                        fill="var(--chart-label)"
                         fontFamily="var(--font-mono)"
                       >
                         {val}叶
@@ -648,7 +650,7 @@ export function Sim03DecisionTree2D() {
                 {/* Step curve */}
                 <polyline
                   fill="none"
-                  stroke="#0f766e"
+                  stroke="var(--accent-positive)"
                   strokeWidth={2.3}
                   points={pruneGeom.stepPath}
                 />
@@ -659,7 +661,7 @@ export function Sim03DecisionTree2D() {
                   y1={pruneGeom.pad.top}
                   x2={pruneGeom.mapX(ccpAlpha)}
                   y2={pruneGeom.pad.top + pruneGeom.plotH}
-                  stroke="#b45309"
+                  stroke="var(--accent-warning)"
                   strokeWidth={1.7}
                   strokeDasharray="4 3"
                 />
@@ -667,8 +669,8 @@ export function Sim03DecisionTree2D() {
                   cx={pruneGeom.mapX(ccpAlpha)}
                   cy={pruneGeom.mapY(exp.tree.nLeaves)}
                   r={4.2}
-                  fill="#b45309"
-                  stroke="#ffffff"
+                  fill="var(--accent-warning)"
+                  stroke="var(--chart-surface)"
                   strokeWidth={1.4}
                 />
 
@@ -677,7 +679,7 @@ export function Sim03DecisionTree2D() {
                   y1={pruneGeom.pad.top + pruneGeom.plotH}
                   x2={pruneGeom.W - pruneGeom.pad.right}
                   y2={pruneGeom.pad.top + pruneGeom.plotH}
-                  stroke="#d6cfc2"
+                  stroke="var(--chart-axis)"
                   strokeWidth={1}
                 />
                 {[0, 0.5, 1].map((t) => {
@@ -689,7 +691,7 @@ export function Sim03DecisionTree2D() {
                       y={pruneGeom.H - 10}
                       textAnchor={t === 0 ? 'start' : t === 1 ? 'end' : 'middle'}
                       fontSize={9.5}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       α={aVal.toFixed(2)}
@@ -792,6 +794,37 @@ export function Sim03DecisionTree2D() {
           {buildTreeInsight(exp, preset, criterion, ccpAlpha)}
         </div>
 
+        {/* Guided Discovery Challenge */}
+        {(() => {
+          const challengeEval = evaluateL03CartChallenge({
+            experiment: exp,
+            criterion,
+          });
+          return (
+            <ChallengeCard
+              courseSlug="ml-tree-models"
+              lessonId="lesson-03-decision-tree-cart"
+              challengeId="ch-03-cart-pruning"
+              title="给满地碎片的深树做「最弱链接剪枝」，守住 ≥ 85% 测试准确率"
+              goal="当前未剪枝的 6 层深树（minSamplesLeaf=1）切出了十几个碎矩形死记训练噪声。请保持 Gini 或 Entropy 严格凹尺子，通过增大 ccpAlpha（或适度抬高叶样本下限）精简到 ≤ 10 片叶，同时让测试准确率 ≥ 85%。"
+              isSolved={challengeEval.isSolved}
+              checklist={challengeEval.checklist}
+              progressLabel={challengeEval.progressLabel}
+              hint="尝试把「成本复杂度剪枝惩罚 ccpAlpha」向右拖到 0.015~0.025（或把叶节点最少样本调到 4~6），注意不要切换到会「失明」的 0-1 错误率。"
+              insightSummary="剪枝不是偷懒，而是把那些只靠切出 1~2 个孤岛噪声点换来微弱收益的弱分支剪掉（Cost-Complexity Pruning）；同时必须依赖严格凹的 Gini/Entropy，才能在同类别纯化分裂时不迷失方向。"
+              onResetChallenge={() => {
+                setPreset('moons');
+                setCriterion('gini');
+                setMaxDepth(6);
+                setMinSamplesLeaf(1);
+                setCcpAlpha(0);
+                setNoiseStd(0.22);
+                setSeed(73);
+              }}
+            />
+          );
+        })()}
+
         {/* Dedicated Interactive Mini-Lab: Exact ISLP Heart RestECG Counterexample */}
         <div
           style={{
@@ -837,7 +870,7 @@ export function Sim03DecisionTree2D() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
               gap: '0.85rem',
               alignItems: 'center',
             }}
@@ -871,7 +904,7 @@ export function Sim03DecisionTree2D() {
                       <td><strong>0-1 错误率</strong></td>
                       <td className="num">{liveHeart.misclassification.parentImpurity.toFixed(4)}</td>
                       <td className="num">{liveHeart.misclassification.weightedChildImpurity.toFixed(4)}</td>
-                      <td className="num" style={{ color: '#be123c', fontWeight: 700 }}>
+                      <td className="num" style={{ color: 'var(--accent-danger)', fontWeight: 700 }}>
                         +{(Math.abs(liveHeart.misclassification.gain) < 1e-12 ? 0 : liveHeart.misclassification.gain).toFixed(4)}（失明！）
                       </td>
                     </tr>
@@ -879,7 +912,7 @@ export function Sim03DecisionTree2D() {
                       <td><strong>基尼 Gini</strong></td>
                       <td className="num">{liveHeart.gini.parentImpurity.toFixed(4)}</td>
                       <td className="num">{liveHeart.gini.weightedChildImpurity.toFixed(4)}</td>
-                      <td className="num" style={{ color: '#0f766e', fontWeight: 700 }}>
+                      <td className="num" style={{ color: 'var(--accent-positive)', fontWeight: 700 }}>
                         +{liveHeart.gini.gain.toFixed(4)}
                       </td>
                     </tr>
@@ -887,7 +920,7 @@ export function Sim03DecisionTree2D() {
                       <td><strong>交叉熵 Entropy</strong></td>
                       <td className="num">{liveHeart.entropy.parentImpurity.toFixed(4)}</td>
                       <td className="num">{liveHeart.entropy.weightedChildImpurity.toFixed(4)}</td>
-                      <td className="num" style={{ color: '#1d4ed8', fontWeight: 700 }}>
+                      <td className="num" style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>
                         +{liveHeart.entropy.gain.toFixed(4)}
                       </td>
                     </tr>
@@ -919,20 +952,20 @@ export function Sim03DecisionTree2D() {
                   y1={concavityGeom.pad.top + concavityGeom.plotH}
                   x2={concavityGeom.W - concavityGeom.pad.right}
                   y2={concavityGeom.pad.top + concavityGeom.plotH}
-                  stroke="#d6cfc2"
+                  stroke="var(--chart-axis)"
                 />
                 <line
                   x1={concavityGeom.mapX(0.5)}
                   y1={concavityGeom.pad.top}
                   x2={concavityGeom.mapX(0.5)}
                   y2={concavityGeom.pad.top + concavityGeom.plotH}
-                  stroke="#e7e2d8"
+                  stroke="var(--chart-grid)"
                   strokeDasharray="3 3"
                 />
 
-                <polyline fill="none" stroke="#1d4ed8" strokeWidth={2} points={concavityGeom.entLine} />
-                <polyline fill="none" stroke="#0f766e" strokeWidth={2} points={concavityGeom.giniLine} />
-                <polyline fill="none" stroke="#be123c" strokeWidth={2} strokeDasharray="4 3" points={concavityGeom.errLine} />
+                <polyline fill="none" stroke="var(--accent-primary)" strokeWidth={2} points={concavityGeom.entLine} />
+                <polyline fill="none" stroke="var(--accent-positive)" strokeWidth={2} points={concavityGeom.giniLine} />
+                <polyline fill="none" stroke="var(--accent-danger)" strokeWidth={2} strokeDasharray="4 3" points={concavityGeom.errLine} />
 
                 {/* Mark p_Left, p_Parent, p_Right along p >= 0.5 straight ramp of 0-1 Error */}
                 {[
@@ -947,8 +980,8 @@ export function Sim03DecisionTree2D() {
                         cx={concavityGeom.mapX(p)}
                         cy={concavityGeom.mapY(errY)}
                         r={3.5}
-                        fill="#be123c"
-                        stroke="#ffffff"
+                        fill="var(--accent-danger)"
+                        stroke="var(--chart-surface)"
                         strokeWidth={1}
                       />
                       <text
@@ -957,7 +990,7 @@ export function Sim03DecisionTree2D() {
                         textAnchor="middle"
                         fontSize={8.5}
                         fontWeight={700}
-                        fill="#be123c"
+                        fill="var(--accent-danger)"
                         fontFamily="var(--font-mono)"
                       >
                         {label}
@@ -973,16 +1006,16 @@ export function Sim03DecisionTree2D() {
                     y={concavityGeom.H - 6}
                     textAnchor={p === 0 ? 'start' : p === 1 ? 'end' : 'middle'}
                     fontSize={9}
-                    fill="#78716c"
+                    fill="var(--chart-label)"
                     fontFamily="var(--font-mono)"
                   >
                     p={p}
                   </text>
                 ))}
-                <text x={concavityGeom.pad.left - 5} y={concavityGeom.pad.top + 8} textAnchor="end" fontSize={8.5} fill="#78716c" fontFamily="var(--font-mono)">
+                <text x={concavityGeom.pad.left - 5} y={concavityGeom.pad.top + 8} textAnchor="end" fontSize={8.5} fill="var(--chart-label)" fontFamily="var(--font-mono)">
                   0.75
                 </text>
-                <text x={concavityGeom.pad.left - 5} y={concavityGeom.pad.top + concavityGeom.plotH} textAnchor="end" fontSize={8.5} fill="#78716c" fontFamily="var(--font-mono)">
+                <text x={concavityGeom.pad.left - 5} y={concavityGeom.pad.top + concavityGeom.plotH} textAnchor="end" fontSize={8.5} fill="var(--chart-label)" fontFamily="var(--font-mono)">
                   0
                 </text>
               </svg>

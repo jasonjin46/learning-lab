@@ -135,7 +135,7 @@ export function LineChartSvg({
               y1={y}
               x2={width - pad.right}
               y2={y}
-              stroke="#e7e2d8"
+              stroke="var(--chart-grid)"
               strokeWidth={1}
             />
             <text
@@ -143,7 +143,7 @@ export function LineChartSvg({
               y={y + 4}
               textAnchor="end"
               fontSize={10.5}
-              fill="#78716c"
+              fill="var(--chart-label)"
             >
               {yFormat(val)}
             </text>
@@ -167,7 +167,7 @@ export function LineChartSvg({
               y={pad.top + plotH - 7}
               fontSize={9.5}
               fontWeight={600}
-              fill="#57534e"
+              fill="var(--ink-secondary)"
               fontFamily="var(--font-sans)"
             >
               {shadedRegion.label}
@@ -186,7 +186,7 @@ export function LineChartSvg({
               y1={y}
               x2={width - pad.right}
               y2={y}
-              stroke={g.color ?? '#a8a29e'}
+              stroke={g.color ?? 'var(--chart-axis)'}
               strokeWidth={1.3}
               strokeDasharray={g.dashed === false ? undefined : '5 4'}
             />
@@ -196,7 +196,7 @@ export function LineChartSvg({
               textAnchor="end"
               fontSize={10}
               fontWeight={600}
-              fill={g.color ?? '#78716c'}
+              fill={g.color ?? 'var(--chart-label)'}
               fontFamily="var(--font-sans)"
             >
               {g.label}
@@ -216,7 +216,7 @@ export function LineChartSvg({
               y1={pad.top}
               x2={x}
               y2={pad.top + plotH}
-              stroke={g.color ?? '#b45309'}
+              stroke={g.color ?? 'var(--accent-warning)'}
               strokeWidth={1.4}
               strokeDasharray="4 3"
             />
@@ -226,7 +226,7 @@ export function LineChartSvg({
               textAnchor={nearRight ? 'end' : 'start'}
               fontSize={10}
               fontWeight={600}
-              fill={g.color ?? '#b45309'}
+              fill={g.color ?? 'var(--accent-warning)'}
               fontFamily="var(--font-sans)"
             >
               {g.label}
@@ -262,7 +262,7 @@ export function LineChartSvg({
         y1={pad.top + plotH}
         x2={width - pad.right}
         y2={pad.top + plotH}
-        stroke="#d6cfc2"
+        stroke="var(--chart-axis)"
         strokeWidth={1}
       />
       {xTickIndices.map((idx, k) => {
@@ -275,7 +275,7 @@ export function LineChartSvg({
             y={height - 10}
             textAnchor={k === 0 ? 'start' : k === xTickIndices.length - 1 ? 'end' : 'middle'}
             fontSize={10.5}
-            fill="#78716c"
+            fill="var(--chart-label)"
           >
             {text}
           </text>
@@ -335,7 +335,7 @@ export function BarChartSvg({
         y1={zeroY}
         x2={width - pad.right}
         y2={zeroY}
-        stroke="#a8a29e"
+        stroke="var(--chart-axis)"
         strokeWidth={1.2}
       />
       {[minVal, (minVal + maxVal) / 2, maxVal].map((t, idx) => (
@@ -345,7 +345,7 @@ export function BarChartSvg({
             y1={mapY(t)}
             x2={width - pad.right}
             y2={mapY(t)}
-            stroke="#e7e2d8"
+            stroke="var(--chart-grid)"
             strokeWidth={1}
           />
           <text
@@ -353,7 +353,7 @@ export function BarChartSvg({
             y={mapY(t) + 4}
             textAnchor="end"
             fontSize={10.5}
-            fill="#78716c"
+            fill="var(--chart-label)"
             fontFamily="var(--font-mono)"
           >
             {yFormat(t)}
@@ -385,7 +385,7 @@ export function BarChartSvg({
               textAnchor="middle"
               fontSize={10.5}
               fontWeight={600}
-              fill="#1c1917"
+              fill="var(--chart-label-strong)"
               fontFamily="var(--font-mono)"
             >
               {yFormat(item.value)}
@@ -395,7 +395,7 @@ export function BarChartSvg({
               y={height - 20}
               textAnchor="middle"
               fontSize={10.5}
-              fill="#44403c"
+              fill="var(--ink-secondary)"
               fontFamily="var(--font-sans)"
             >
               {item.label}
@@ -406,7 +406,7 @@ export function BarChartSvg({
                 y={height - 6}
                 textAnchor="middle"
                 fontSize={9.5}
-                fill="#78716c"
+                fill="var(--chart-label)"
                 fontFamily="var(--font-mono)"
               >
                 {item.subLabel}

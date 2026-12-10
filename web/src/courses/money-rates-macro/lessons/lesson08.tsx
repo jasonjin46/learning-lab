@@ -40,9 +40,12 @@ export const lesson08: LessonDefinition = {
             <strong>10%</strong> 的初始产出冲击。
           </li>
           <li>
-            <strong>相机抉择财政政策（政府看情况临时立法的新减税或基建刺激）= “大棒而非手术刀”：</strong>
-            要搞大规模额外减税或基建刺激，会撞上<strong>认识、立法、执行三重时滞</strong>（动辄超过 1 年）、临时刺激效力打折、繁荣期政客不愿增税减支的<strong>政治不对称</strong>，以及联邦制下{' '}
-            <strong>49 个州必须平衡预算的逆向拆台</strong>（例如 2009 年联邦砸出 <strong>$8,300 亿</strong>刺激，却被各州被迫砍支出部分抵消）。因此 1990 年代中期起学界达成共识：相机财政只宜用于极深/极长的衰退，不适合用来日常微调经济。
+            <strong>相机抉择财政政策（政府临时立法的新减税或基建）= “大棒而非手术刀”：</strong>
+            会撞上<strong>认识、立法、执行三重时滞</strong>（动辄超 1 年）、临时刺激效力打折与繁荣期不愿增税的<strong>政治不对称</strong>。
+          </li>
+          <li>
+            <strong>联邦制逆向拆台与学界共识：</strong>美国 <strong>49 个州必须平衡预算</strong>（如 2009 年联邦砸出{' '}
+            <strong>$8,300 亿</strong>刺激却被各州砍支出部分抵消），故 1990 年代中期起学界达成共识：相机财政只宜用于极深/极长衰退，不宜日常微调。
           </li>
         </ul>
       </section>
@@ -93,7 +96,9 @@ export const lesson08: LessonDefinition = {
             <strong>实验 A（债务/GDP (r vs g)）：</strong>一键对比「战后红利 r &lt; g (有赤字仍降债)」与「零基本赤字滚雪球 r &gt; g (pb=0)」，亲眼观察稳债临界线 <code>pb*</code> 如何随着 <code>r − g</code> 翻转正负号。
           </li>
           <li>
-            <strong>实验 B（财政乘数与挤出效应）：</strong>切到右侧页签，亲眼看政府花出 $1 怎么通过一轮轮再消费放大成 <code>k = 1 / (1 − b)</code>；再一键切换「充分就业附近（强挤出）」与「深度衰退 / 零利率下限（挤出暂停）」（或点「2009–14 零利率挤出暂停」），观察长端利率挤出压力和李嘉图储蓄抵消（老百姓担心未来加税而提前存钱，实证约抵消 <code>~30%</code>）的真实变化！
+            <strong>实验 B（财政乘数与挤出效应）：</strong>切到右侧页签，亲眼看政府花出 $1 如何通过再消费放大成{' '}
+            <code>k = 1 / (1 − b)</code>；切换「充分就业附近（强挤出）」与「2009–14 零利率挤出暂停」，观察利率挤出与李嘉图储蓄抵消（约抵消{' '}
+            <code>~30%</code>）的变化！
           </li>
         </ul>
 
@@ -103,8 +108,12 @@ export const lesson08: LessonDefinition = {
       <section className="lesson-section">
         <h2>4. 财政乘数、挤出效应与货币—财政协同的四大真相</h2>
         <p>
-          政府每多花 1 块钱去修路发补贴，最终能拉动多少 GDP？凯恩斯开放经济乘数告诉我们：关键在于每一轮新收入里，扣除<strong>税收、储蓄和购买进口货</strong>（总漏出率 <code>F = 1 − b</code>）后，还有多少比例 <code>b</code> 留在国内继续消费。只要记住正确公式是{' '}
-          <code>k = 1 / F = 1 / (1 − b)</code>（OpenStax 附录 B 区分了“按税前收入算进口”的 Table B6 <code>k = 2.13</code> 与“按税后收入算进口”的习题 B3 精确值 <code>16/7 ≈ 2.29</code>，同时避开了原书一处 <code>1/(1−F)</code> 排印笔误）。
+          政府每多花 1 块钱去修路发补贴，最终能拉动多少 GDP？凯恩斯开放经济乘数告诉我们：关键在于每一轮新收入扣除<strong>税收、储蓄和进口漏出</strong>（总漏出率{' '}
+          <code>F = 1 − b</code>）后，还有多少比例 <code>b</code> 留在国内继续消费。
+        </p>
+        <p>
+          只要记住正确公式是 <code>k = 1 / F = 1 / (1 − b)</code>（OpenStax 附录 B 区分了“按税前算进口”的 Table B6{' '}
+          <code>k = 2.13</code> 与“按税后算进口”的习题 B3 精确值 <code>16/7 ≈ 2.29</code>，同时避开了原书一处 <code>1/(1−F)</code> 排印笔误）。
         </p>
         <p>
           但千万别拿着理论乘数去盲目吹捧任何财政花钱项目——OpenStax 原文亲手给出了三个极其清醒的现实校准：
@@ -113,7 +122,12 @@ export const lesson08: LessonDefinition = {
         <CalloutBox kind="pitfall" title="真实踩坑案例：高乘数双刃剑 & 用公款补贴职业体育场馆为何反而拖垮地方经济？">
           <p>
             <strong>坑一：不是所有减税和补贴的乘数都大于 1。</strong>
-            教材明确指出，面向富裕群体的减税因<strong>边际消费倾向（MPC，每多赚 1 块钱拿去花掉的比例）</strong>偏低、大部分流入储蓄，其实证乘数<strong>小于 1</strong>。更震撼的是经济学家 Siegfried &amp; Zimbalist（2000）对美国城市砸公款建职业体育场馆的经典研究：高薪球员与球队老板边际税率高达 <strong>40%</strong>、储蓄 <strong>1/3</strong>、外地消费占 <strong>50%</strong>，结果每花 $1 在职业体育上只有 <strong>$0.20</strong> 回流本地，远低于普通本地娱乐消费的 <strong>$0.338</strong>！在市民总娱乐预算有限的情况下，补贴把钱从高乘数部门吸向低乘数部门，反而<strong>令地方经济净萎缩</strong>！
+            教材明确指出，面向富裕群体的减税因<strong>边际消费倾向（MPC，每多赚 1 元拿去花掉的比例）</strong>偏低、大部分流入储蓄，实证乘数<strong>小于 1</strong>。
+          </p>
+          <p>
+            Siegfried &amp; Zimbalist（2000）对美国公款建职业体育场馆的研究更震撼：高薪球员与老板边际税率达{' '}
+            <strong>40%</strong>、储蓄 <strong>1/3</strong>、外地消费 <strong>50%</strong>，每花 $1 只有 <strong>$0.20</strong>{' '}
+            回流本地，远低于普通本地娱乐消费的 <strong>$0.338</strong>！在总娱乐预算有限下，补贴反而<strong>令地方经济净萎缩</strong>！
           </p>
           <p>
             <strong>坑二：高乘数绝不是免费好事。</strong>
@@ -158,7 +172,7 @@ export const lesson08: LessonDefinition = {
           <ul>
             <li>
               <strong>底线一：人口老龄化是悬在发达国家头上的硬算术。</strong>
-              美国 65 岁以上人口占比从 1946 年的 <strong>1/13</strong> 升至 2000 年的 <strong>1/8</strong>，预计 2030 年将达 <strong>1/5</strong>；美国国会预算办公室（CBO）预测仅社保与老年医保（Medicare）两项支出就将从 <strong>8.7% GDP</strong> 攀升至 <strong>10.8% GDP</strong>（欧洲与日本更严峻）。这迫使社会终究要在增税、削减福利、延迟退休或承担更高赤字之间做硬选择。
+              美国 65 岁以上人口占比从 1946 年 <strong>1/13</strong> 升至 2000 年 <strong>1/8</strong>，预计 2030 年达 <strong>1/5</strong>；CBO 预测仅社保与 Medicare 支出就将从 <strong>8.7% GDP</strong> 升至 <strong>10.8% GDP</strong>（欧日更严峻），终究要在增税、降福利、延退或更高赤字间硬选。
             </li>
             <li>
               <strong>底线二：布鲁金斯学会总结的慢性大赤字三重风险。</strong>

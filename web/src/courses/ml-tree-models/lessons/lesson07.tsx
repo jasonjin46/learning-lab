@@ -23,11 +23,10 @@ export const lesson07: LessonDefinition = {
         </p>
         <ul>
           <li>
-            <strong>低信噪比 + 干扰特征（ISLP Fig. 6.24 铁律）：</strong>当真实信号方差远小于随机噪声方差（比如信噪比 <code>SNR = Var(f) / Var(ε) = 0.3</code>，意思是有用信号的能量还不到杂音的三分之一！），且表里混着 8–20 列纯噪声干扰因子时，哪怕是彻底随机的垃圾列，在只有两三百行的训练集里也能凭巧合切出好看的局部残差下降；
+            <strong>低信噪比 + 干扰特征（ISLP Fig. 6.24）：</strong>当信号远弱于噪声（<code>SNR = Var(f)/Var(ε) = 0.3</code>）且混有 8–20 列噪声列时，垃圾列在两三百行小样本里也能凭巧合切出残差下降。
           </li>
           <li>
-            <strong>LightGBM 四个“极度激进”的默认值叠加引爆：</strong>
-            默认 <code>num_leaves = 31</code>、<strong><code>max_depth = -1</code>（深度完全不设上限！）</strong>、<strong><code>lambda_l2 = 0.0</code>（不像 XGBoost 默认 1.0，LightGBM 默认彻底关闭 L2 正则！）</strong>、<code>min_gain_to_split = 0.0</code>。在 Leaf-wise 贪心驱动下，树会追着噪声最大的孤立样本长出 8–12 层针刺深枝，把训练集里的随机误差 <code>ε</code> 背得一字不差！
+            <strong>LightGBM 四个激进默认值叠加引爆：</strong>默认 <code>num_leaves=31</code>、<code>max_depth=-1</code>（不限深）、<code>lambda_l2=0.0</code>、<code>min_gain_to_split=0.0</code>。Leaf-wise 追着孤立噪声长出 8–12 层针刺深枝，把误差 <code>ε</code> 背得一字不差！
           </li>
         </ul>
 
@@ -46,7 +45,13 @@ export const lesson07: LessonDefinition = {
 
         <h3>防线一：容量双锁——<code>num_leaves &lt; 2^max_depth</code>（且限深不等于变 Level-wise！）</h3>
         <p>
-          从 XGBoost 迁移到 LightGBM 时，最常见也最致命的错误就是按“深度换算公式”把 <code>num_leaves</code> 设成 <code>2^max_depth</code>。官方文档（<code>Parameters-Tuning.rst L25–32</code>）专门举过反例：如果一棵 Level-wise 树在 <code>max_depth = 7</code> 表现不错（满二叉树有 <strong><code>2^7 = 128</code></strong> 片叶——注：官方文档此处手误印成 <code>127</code>，127 其实是内部节点数），你在 LightGBM 里绝不能直接设 <code>num_leaves = 128</code>，否则会<strong>严重过拟合</strong>！官方建议调低到 <strong><code>70–80</code></strong>（小样本低 SNR 场景甚至应大胆压到 <strong><code>num_leaves = 7–15</code> 配 <code>max_depth = 3–4</code></strong>）。
+          从 XGBoost 迁移到 LightGBM 时，最致命的错误就是按“深度换算公式”把 <code>num_leaves</code> 设成 <code>2^max_depth</code>。官方文档（<code>Parameters-Tuning.rst L25–32</code>）专门举过反例：
+        </p>
+        <p>
+          若 Level-wise 树在 <code>max_depth = 7</code> 表现不错（满二叉树 <strong><code>2^7 = 128</code></strong> 叶；注：官方文档此处手误印成 127），LightGBM 绝不能直接设 <code>num_leaves = 128</code>，否则必<strong>严重过拟合</strong>！
+        </p>
+        <p>
+          官方建议调低到 <strong><code>70–80</code></strong>（小样本低 SNR 甚至大胆压到 <strong><code>num_leaves = 7–15</code> 配 <code>max_depth = 3–4</code></strong>）。
         </p>
         <p>
           顺带澄清一个高频误解：<strong>把 <code>max_depth</code> 设为正整数（如 3 或 5），并不会把 LightGBM 切换成 Level-wise！</strong>树依然按 Leaf-wise 挑全局最大增益叶子，只是深度触达 <code>max_depth</code> 的叶子被硬性禁止继续分裂。
@@ -55,10 +60,10 @@ export const lesson07: LessonDefinition = {
         <h3>防线二：叶底板双锁——<code>min_data_in_leaf</code>（附 Hessian 近似冷知识）与 <code>min_sum_hessian_in_leaf</code></h3>
         <ul>
           <li>
-            <strong><code>min_data_in_leaf</code>（默认 20，别名 <code>min_child_samples</code>）：</strong>每片叶子至少要装下这么多条样本，直接兜住单叶估计的方差底线（大数据集设几百到数千，小样本低 SNR 常调至 <code>20–50</code>）。但很少有人读到官方文档 L361 的小字注脚：<strong>LightGBM 底层对 <code>min_data_in_leaf</code> 采用的是基于 Hessian 的近似检查，因此在偶发情况下，你仍可能观察到某片叶子的实际样本数略少于设定值！</strong>
+            <strong><code>min_data_in_leaf</code>（默认 20，别名 <code>min_child_samples</code>）：</strong>限定单叶最少样本数（小样本低 SNR 常调至 <code>20–50</code>）。注（文档 L361）：<strong>底层采用基于 Hessian 的近似检查，偶发实际叶样本会略少于设定值。</strong>
           </li>
           <li>
-            <strong><code>min_sum_hessian_in_leaf</code>（默认 <code>1e-3</code>，别名 <code>min_child_weight</code>）：</strong>直接卡住叶内二阶导之和 <code>H_j = Σh_i</code>。在回归 MSE 下 <code>h_i ≡ 1</code>，它等价于叶样本数；但在<strong>二分类 Log-Loss 下 <code>h_i = p_i(1−p_i)</code></strong>——一旦某片叶子里的样本预测概率逼近 <code>0.01</code> 或 <code>0.99</code>，每个样本贡献的 Hessian 只有 <code>~0.01</code>！调高 <code>min_sum_hessian_in_leaf</code>（如 <code>1.0–10.0</code>）能极其精准地拦住“饱和极端概率叶”继续细分引发的对数几率爆炸！
+            <strong><code>min_sum_hessian_in_leaf</code>（默认 <code>1e-3</code>，别名 <code>min_child_weight</code>）：</strong>卡住叶内二阶导之和 <code>H_j = Σh_i</code>。二分类下 <code>h_i = p_i(1−p_i)</code>，概率逼近 <code>0.01/0.99</code> 时 <code>h_i≈0.01</code>——调高至 <code>1.0–10.0</code> 可精准拦住极端概率叶的对数几率爆炸！
           </li>
         </ul>
 
@@ -73,18 +78,26 @@ export const lesson07: LessonDefinition = {
           w_smooth = (n · w_leaf + s · w_parent) / (n + s)
         </p>
         <p>
-          感受一下它的优雅程度（假设 <code>w_leaf = 10, w_parent = 0, s = 10</code>）：样本极少的高危孤立叶（<code>n = 2</code>）被狠狠压到 <strong><code>1.67</code></strong>；中等叶（<code>n = 20</code>）温和收至 <strong><code>6.67</code></strong>；大样本稳健叶（<code>n = 100</code>）几乎原封不动保留 <strong><code>9.09</code></strong>！但务必牢记官方硬门槛：<strong>启用 <code>path_smooth &gt; 0</code> 必须保证 <code>min_data_in_leaf ≥ 2</code></strong>（否则不会生效）。
+          感受一下它的优雅程度（假设 <code>w_leaf = 10, w_parent = 0, s = 10</code>）：
+        </p>
+        <ul>
+          <li>样本极少的高危孤立叶（<code>n = 2</code>）被狠狠压到 <strong><code>1.67</code></strong>；</li>
+          <li>中等叶（<code>n = 20</code>）温和收至 <strong><code>6.67</code></strong>；</li>
+          <li>大样本稳健叶（<code>n = 100</code>）几乎原封不动保留 <strong><code>9.09</code></strong>！</li>
+        </ul>
+        <p>
+          但务必牢记官方硬门槛：<strong>启用 <code>path_smooth &gt; 0</code> 必须保证 <code>min_data_in_leaf ≥ 2</code></strong>（否则不会生效）。
         </p>
 
         <CalloutBox kind="pitfall" title="必避的 5 个 LightGBM 官方静默暗坑（不看源码文档几乎人人中招！）">
           <ol>
             <li>
-              <strong>暗坑 1 · <code>bagging_freq = 0</code> 让 <code>bagging_fraction</code> 彻底空转（Doc07 L198）：</strong>
-              很多人照搬 XGBoost 习惯，只写 <code>bagging_fraction = 0.7</code> 却忘了改 <code>bagging_freq</code>（默认 <strong><code>0</code></strong>）。结果 LightGBM <strong>完全不报错、也完全不执行任何行采样</strong>！必须同时设 <code>bagging_freq ≥ 1</code> 且 <code>bagging_fraction &lt; 1.0</code> 才生效；并且记住 LightGBM 的 bagging 是<strong>无放回随机子采样</strong>，并非有放回 Bootstrap！
+              <strong>暗坑 1 · <code>bagging_freq = 0</code> 让 <code>bagging_fraction</code> 空转（Doc07 L198）：</strong>
+              只写 <code>bagging_fraction = 0.7</code> 而忘了改默认 <code>bagging_freq = 0</code>，LightGBM <strong>不报错也不采样</strong>！必须设 <code>bagging_freq ≥ 1</code> 且注意它是<strong>无放回随机子采样</strong>（非 Bootstrap）。
             </li>
             <li>
-              <strong>暗坑 2 · <code>feature_pre_filter = true</code> 复用数据容器悄悄丢特征（Doc07 L867–873）：</strong>
-              默认 <code>feature_pre_filter=true</code> 会在训练前把数据打包成 LightGBM 专用容器（<code>Dataset</code> 对象）时，按当时的 <code>min_data_in_leaf</code> 把“当时切不开”的特征永久剔除。如果你在调参循环里复用同一个 <code>Dataset</code> 对象并把 <code>min_data_in_leaf</code> 调小，那些特征<strong>已经永久失踪且全程静默无报错</strong>！调参复用 Dataset 务必设 <code>feature_pre_filter = false</code>。
+              <strong>暗坑 2 · <code>feature_pre_filter = true</code> 复用容器悄悄丢特征（Doc07 L867–873）：</strong>
+              构造 <code>Dataset</code> 时会按当时 <code>min_data_in_leaf</code> 永久剔除切不开的特征；调参复用同一 Dataset 且调小下限前，务必设 <code>feature_pre_filter = false</code>。
             </li>
             <li>
               <strong>暗坑 3 · <code>feature_fraction</code> vs <code>feature_fraction_bynode</code>：</strong>
@@ -92,7 +105,7 @@ export const lesson07: LessonDefinition = {
             </li>
             <li>
               <strong>暗坑 4 · 分位数回归 <code>alpha</code> 默认值陷阱（Doc07 L1170）：</strong>
-              Huber 与用来预测“第 50% 中位数或第 90% 高位线”的分位数回归（<code>Quantile</code>）共用参数 <code>alpha</code>，默认值是 <strong><code>0.9</code></strong>！想用 <code>objective=quantile</code> 做中位数回归却忘了手动设 <code>alpha=0.5</code>，模型会悄悄给你拟合<strong>第 90 百分位数</strong>！
+              Huber 与分位数回归（<code>Quantile</code>）共用 <code>alpha</code>，默认值是 <strong><code>0.9</code></strong>！做中位数回归却忘设 <code>alpha=0.5</code>，会悄悄拟合<strong>第 90 百分位数</strong>。
             </li>
             <li>
               <strong>暗坑 5 · 随机化与粗分桶组合技：</strong>
@@ -172,12 +185,15 @@ export const lesson07: LessonDefinition = {
 
         <CalloutBox kind="boundary" title="防洗脑红线：调参救不了真线性小样本，更别迷信“双下降自动变好”！">
           <p>
-            <strong>红线一：别以为调好 LightGBM 就能在任何表格上碾压线性模型。</strong>
-            ISLP 第 10 章经典的 <strong><code>Hitters</code> 小样本基准（<code>n = 263, p = 19</code>）</strong> 给了一记响亮耳光：仅保留 4 个核心变量的极简精简线性模型（<strong>Relaxed Lasso</strong>）拿到测试集 <strong><code>MAE = 224.8</code></strong>，同时击败普通线性回归 OLS（254.7）与拥有 1,345 个参数的神经网络（257.4）。如果数据本身量小且接近线性，强行上复杂非线性树模型往往事倍功半，永远先用岭回归 / Lasso 跑一个极简基线！
+            <strong>红线一：调好 LightGBM 也未必能碾压极简线性模型。</strong>
+            ISLP 第 10 章 <strong><code>Hitters</code>（<code>n = 263, p = 19</code>）</strong> 中，仅含 4 个变量的 <strong>Relaxed Lasso</strong> 拿到测试 <strong><code>MAE = 224.8</code></strong>，击败 OLS（254.7）与 1,345 参数的神经网络（257.4）。
           </p>
           <p>
-            <strong>红线二：别拿深度学习里的“双下降（Double Descent）”当放纵过拟合的借口。</strong>
-            ISLP §10.8 明确澄清：双下降仅在无正则、高信噪比（如 <code>SNR = 5.9</code>）并寻找最小 L2 范数插值解的特定设置下出现；在带噪声的常规表格数据里，<strong>恰当正则化的非插值模型几乎总是严格击败零训练误差的过度拟合模型</strong>。偏差-方差权衡在树模型中永远是不可违背的铁律！
+            数据量小且偏线性时，强上复杂树模型往往事倍功半，务必先用岭回归 / Lasso 跑一个极简基线！
+          </p>
+          <p>
+            <strong>红线二：别拿“双下降”当放纵过拟合的借口。</strong>
+            ISLP §10.8 澄清：双下降仅在无正则、高信噪比（<code>SNR = 5.9</code>）的特定插值解下出现；常规带噪表格上，<strong>正则化模型几乎总是严格击败零训练误差的过拟合模型</strong>。
           </p>
         </CalloutBox>
       </section>

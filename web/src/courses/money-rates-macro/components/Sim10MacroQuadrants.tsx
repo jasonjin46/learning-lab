@@ -22,6 +22,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { BarChartSvg } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL10Challenge } from '../math/challenges';
 
 type Sim10Tab = 'quadrants' | 'personal-audit';
 type PortfolioPresetId = '60-40' | 'defensive' | 'cash-only' | 'growth-heavy' | 'custom';
@@ -131,9 +133,9 @@ function fmtCurrency(v: number): string {
 }
 
 function severityColor(sev: 'low' | 'moderate' | 'high'): string {
-  if (sev === 'high') return '#be123c';
-  if (sev === 'moderate') return '#b45309';
-  return '#0f766e';
+  if (sev === 'high') return 'var(--accent-danger)';
+  if (sev === 'moderate') return 'var(--accent-warning)';
+  return 'var(--accent-positive)';
 }
 
 /**
@@ -166,7 +168,7 @@ function AuditDimensionsSvg({ dimensions }: { dimensions: AuditDimensionResult[]
               y={y + 13}
               fontSize={11.5}
               fontWeight={700}
-              fill="#1c1917"
+              fill="var(--chart-label-strong)"
               fontFamily="var(--font-sans)"
             >
               {dim.label}
@@ -175,7 +177,7 @@ function AuditDimensionsSvg({ dimensions }: { dimensions: AuditDimensionResult[]
               x={12}
               y={y + 28}
               fontSize={9.5}
-              fill="#78716c"
+              fill="var(--chart-label)"
               fontFamily="var(--font-sans)"
             >
               {dim.citation}
@@ -188,7 +190,7 @@ function AuditDimensionsSvg({ dimensions }: { dimensions: AuditDimensionResult[]
               width={barMaxW}
               height={18}
               rx={9}
-              fill="#ebe5d9"
+              fill="var(--bg-muted)"
             />
             {/* Score Bar */}
             <rect
@@ -242,24 +244,24 @@ function DsrStressLadderSvg({
     {
       label: '1. 当前基准偿债率',
       value: currentDsr,
-      color: currentDsr > 0.4 ? '#be123c' : currentDsr > 0.3 ? '#b45309' : '#0f766e',
+      color: currentDsr > 0.4 ? 'var(--accent-danger)' : currentDsr > 0.3 ? 'var(--accent-warning)' : 'var(--accent-positive)',
     },
     {
       label: '2. 仅加息 +300 bps',
       value: rateStressedDsr,
-      color: rateStressedDsr > 0.4 ? '#be123c' : rateStressedDsr > 0.3 ? '#b45309' : '#1d4ed8',
+      color: rateStressedDsr > 0.4 ? 'var(--accent-danger)' : rateStressedDsr > 0.3 ? 'var(--accent-warning)' : 'var(--accent-primary)',
     },
     {
       label: '3. 加息 + 减薪 -20%',
       value: combinedStressedDsr,
-      color: combinedStressedDsr > 0.5 ? '#be123c' : combinedStressedDsr > 0.38 ? '#b45309' : '#0f766e',
+      color: combinedStressedDsr > 0.5 ? 'var(--accent-danger)' : combinedStressedDsr > 0.38 ? 'var(--accent-warning)' : 'var(--accent-positive)',
     },
   ];
 
   const thresholds = [
-    { v: 0.3, label: '30% 警戒', color: '#b45309' },
-    { v: 0.4, label: '40% 高危红线', color: '#be123c' },
-    { v: 0.5, label: '50% 窒息线', color: '#881337' },
+    { v: 0.3, label: '30% 警戒', color: 'var(--accent-warning)' },
+    { v: 0.4, label: '40% 高危红线', color: 'var(--accent-danger)' },
+    { v: 0.5, label: '50% 窒息线', color: 'var(--accent-danger)' },
   ];
 
   const rowH = 42;
@@ -313,7 +315,7 @@ function DsrStressLadderSvg({
               textAnchor="end"
               fontSize={11}
               fontWeight={600}
-              fill="#44403c"
+              fill="var(--ink-secondary)"
               fontFamily="var(--font-sans)"
             >
               {st.label}
@@ -324,7 +326,7 @@ function DsrStressLadderSvg({
               width={plotW}
               height={24}
               rx={6}
-              fill="#f4f0e8"
+              fill="var(--bg-subtle)"
             />
             <rect
               x={pad.left}
@@ -355,7 +357,7 @@ function DsrStressLadderSvg({
         y1={plotBottom}
         x2={width - pad.right}
         y2={plotBottom}
-        stroke="#d6cfc2"
+        stroke="var(--chart-axis)"
         strokeWidth={1}
       />
       {[0, maxAxis * 0.25, maxAxis * 0.5, maxAxis * 0.75, maxAxis].map((tick, idx) => {
@@ -367,7 +369,7 @@ function DsrStressLadderSvg({
             y={height - 10}
             textAnchor="middle"
             fontSize={10}
-            fill="#78716c"
+            fill="var(--chart-label)"
             fontFamily="var(--font-mono)"
           >
             {fmtPct(tick, 0)}
@@ -470,6 +472,22 @@ export function Sim10MacroQuadrants() {
     [sim, effectiveWeights],
   );
 
+  const l10Challenge = useMemo(
+    () =>
+      evaluateL10Challenge({
+        shock: selectedQuadrant !== 'CUSTOM' ? selectedQuadrant : { dg, dpi, dr, derp },
+        weights: effectiveWeights,
+      }),
+    [selectedQuadrant, dg, dpi, dr, derp, effectiveWeights],
+  );
+
+  const handleResetChallenge = () => {
+    setActiveTab('quadrants');
+    applyQuadrant('Q1');
+    applyPortfolioPreset(PORTFOLIO_PRESETS[0]);
+    setShowCrypto(false);
+  };
+
   // Build BarChartSvg items for Tab 1
   const barItems = useMemo(() => {
     const nw = portfolio.normalizedWeights;
@@ -478,31 +496,31 @@ export function Sim10MacroQuadrants() {
         label: '零息现金',
         subLabel: `权 ${(nw.cash * 100).toFixed(0)}%`,
         value: sim.returns.cash * 100,
-        color: sim.returns.cash >= 0 ? '#0f766e' : '#78716c',
+        color: sim.returns.cash >= 0 ? 'var(--accent-positive)' : 'var(--ink-muted)',
       },
       {
         label: '短期国库券',
         subLabel: `权 ${(nw.tbill * 100).toFixed(0)}%`,
         value: sim.returns.tbill * 100,
-        color: sim.returns.tbill >= 0 ? '#0d9488' : '#b45309',
+        color: sim.returns.tbill >= 0 ? 'var(--accent-positive)' : 'var(--accent-warning)',
       },
       {
         label: '10Y主权债',
         subLabel: `权 ${(nw.bond10y * 100).toFixed(0)}%`,
         value: sim.returns.bond10y * 100,
-        color: sim.returns.bond10y >= 0 ? '#1d4ed8' : '#be123c',
+        color: sim.returns.bond10y >= 0 ? 'var(--accent-primary)' : 'var(--accent-danger)',
       },
       {
         label: '宽基股票',
         subLabel: `权 ${(nw.equity * 100).toFixed(0)}%`,
         value: sim.returns.equity * 100,
-        color: sim.returns.equity >= 0 ? '#0f766e' : '#be123c',
+        color: sim.returns.equity >= 0 ? 'var(--accent-positive)' : 'var(--accent-danger)',
       },
       {
         label: '大宗商品*',
         subLabel: `权 ${(nw.commodities * 100).toFixed(0)}%`,
         value: sim.returns.commodities * 100,
-        color: sim.returns.commodities >= 0 ? '#b45309' : '#9f1239',
+        color: sim.returns.commodities >= 0 ? 'var(--accent-warning)' : 'var(--accent-danger)',
       },
     ];
     if (showCrypto) {
@@ -510,7 +528,7 @@ export function Sim10MacroQuadrants() {
         label: '加密示意*',
         subLabel: `权 ${(nw.cryptoIllustrative * 100).toFixed(0)}%`,
         value: sim.returns.cryptoIllustrative * 100,
-        color: sim.returns.cryptoIllustrative >= 0 ? '#6d28d9' : '#be123c',
+        color: sim.returns.cryptoIllustrative >= 0 ? 'var(--accent-purple)' : 'var(--accent-danger)',
       });
     }
     base.push({
@@ -519,10 +537,10 @@ export function Sim10MacroQuadrants() {
       value: portfolio.weightedRealReturn * 100,
       color:
         portfolio.weightedRealReturn >= 0.02
-          ? '#0f766e'
+          ? 'var(--accent-positive)'
           : portfolio.weightedRealReturn <= -0.05
-            ? '#be123c'
-            : '#b45309',
+            ? 'var(--accent-danger)'
+            : 'var(--accent-warning)',
     });
     return base;
   }, [sim, portfolio, showCrypto]);
@@ -646,7 +664,7 @@ export function Sim10MacroQuadrants() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 175px), 1fr))',
                 gap: '0.65rem',
               }}
               role="group"
@@ -1330,19 +1348,33 @@ export function Sim10MacroQuadrants() {
                   overflow: 'hidden',
                   fontSize: '0.74rem',
                   fontWeight: 700,
-                  color: '#ffffff',
+                  color: 'var(--badge-solid-fg)',
                 }}
                 aria-label="美联储 2019 SHED 调研：63% 付现、25% 借债或变卖、12% 无力支付"
               >
-                <div style={{ width: '63%', background: '#0f766e', display: 'grid', placeItems: 'center' }}>
+                <div style={{ width: '63%', background: 'var(--accent-positive)', display: 'grid', placeItems: 'center' }}>
+                  63%
+                </div>
+                <div style={{ width: '25%', background: 'var(--accent-warning)', display: 'grid', placeItems: 'center' }}>
+                  25%
+                </div>
+                <div style={{ width: '12%', background: 'var(--accent-danger)', display: 'grid', placeItems: 'center' }}>
+                  12%
+                </div>
+              </div>
+              <div className="chart-legend" style={{ marginTop: '0.45rem' }}>
+                <span className="legend-item">
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)', height: 8 }} />
                   63% 现金/等价物直接支付
-                </div>
-                <div style={{ width: '25%', background: '#b45309', display: 'grid', placeItems: 'center' }}>
-                  25% 借债/卖资产
-                </div>
-                <div style={{ width: '12%', background: '#be123c', display: 'grid', placeItems: 'center' }}>
-                  12% 无力支付
-                </div>
+                </span>
+                <span className="legend-item">
+                  <span className="legend-swatch" style={{ background: 'var(--accent-warning)', height: 8 }} />
+                  25% 借债或变卖资产
+                </span>
+                <span className="legend-item">
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)', height: 8 }} />
+                  12% 完全无力支付
+                </span>
               </div>
             </div>
 
@@ -1410,6 +1442,32 @@ export function Sim10MacroQuadrants() {
             </div>
           </>
         )}
+
+        {activeTab === 'personal-audit' && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setActiveTab('quadrants')}
+            >
+              切回「面板 A：宏观四象限压测」完成闯关
+            </button>
+          </div>
+        )}
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-10-macro-quadrants-playbook"
+          challengeId="ch-10-all-weather-stagflation-defense"
+          title="闯关任务：在 Q3 滞胀“股债双杀”风暴中守住正实际回报"
+          goal="在「面板 A：宏观四象限压测」中切入「Q3 滞胀冲击」（增长↓·通胀↑），通过调整资产权重配置 ≥ 40% 短期国库券流动性底仓、保持分散克制（商品 ≤ 40%、加密 ≤ 10%），在滞胀下实现 ≥ +1.0% 真实正回报。"
+          isSolved={l10Challenge.isSolved}
+          hint="在 Q3 滞胀冲击下，传统 60/40 股债组合会暴跌 -28.7%。先点击「Q3 滞胀冲击」按钮，然后把长久期国债和股票权重清零或大幅压低，将「短期国库券 / 货基」权重拉至 60%–65%、搭配 30%–35%「大宗商品 / 抗通胀」即可抗住双杀！"
+          insightSummary="当通胀飙升迫使央行加息时，长久期国债与高估值股票会同时被折现率砸跌，传统 60/40 股债对冲彻底失灵；唯有大幅缩短久期（用高频重定价的短期国库券守住流动性）并搭配适度实物通胀对冲，才能在不赌方向的前提下把组合从 -28.7% 的深坑拉回正回报区间。"
+          checklist={l10Challenge.checklist}
+          progressLabel={l10Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );

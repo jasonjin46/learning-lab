@@ -56,10 +56,23 @@ export const lesson01: LessonDefinition = {
 
         <p>
           理解了这道硬地板，你就瞬间看穿了<strong>“训练误差”与“测试误差”</strong>的本质区别：
-          <strong>训练误差</strong>好比你把去年一套模拟卷刷了十遍、连错别字都背下来考出的分数；
-          <strong>测试误差</strong>才是走出考场、面对一套从未见过的真题考出的真实水平。
-          如果一个模型在训练集上误差小到几乎为 0（甚至远低于噪声底线 <code>σ²</code>），它不是成了天才，而是正在疯狂
-          <strong>过拟合（Overfitting）</strong>——把每道题里的偶然噪声当成黄金定律死记硬背下来了！
+        </p>
+        <div className="compare-grid" style={{ margin: '0.5rem 0 0.9rem' }}>
+          <div className="compare-card">
+            <h4 style={{ margin: '0 0 0.3rem', fontSize: '0.92rem' }}>训练误差（旧试卷）</h4>
+            <p style={{ margin: 0, fontSize: '0.88rem' }}>
+              好比把去年一套模拟卷刷了十遍、连错别字都背下来考出的分数。
+            </p>
+          </div>
+          <div className="compare-card">
+            <h4 style={{ margin: '0 0 0.3rem', fontSize: '0.92rem' }}>测试误差（真考场）</h4>
+            <p style={{ margin: 0, fontSize: '0.88rem' }}>
+              才是走出考场、面对从未见过的真题考出的真实泛化水平。
+            </p>
+          </div>
+        </div>
+        <p>
+          如果模型在训练集上误差逼近 0（甚至远低于噪声底线 <code>σ²</code>），它不是天才，而是正疯狂<strong>过拟合（Overfitting）</strong>——把每道题里的偶然噪声当成定律死记硬背！
         </p>
 
         <div className="data-table-wrap">
@@ -111,9 +124,9 @@ export const lesson01: LessonDefinition = {
         </p>
         <ol>
           <li>
-            <strong>观察经典 U 型曲线：</strong>保持默认预设「平滑非线性 · 黄金平衡」，把「多项式次数 d（模型灵活度）」滑块先拉回{' '}
-            <code>1</code>，再一路拖到 <code>14</code>。注意看右图：绿线（训练 MSE）像滑梯一样越掉越低、甚至钻进灰色阴影地板{' '}
-            <code>σ²</code> 下面，但红线（测试 MSE）在跨过最佳点 <code>d*</code> 之后立刻掉头飙升！
+            <strong>观察经典 U 型曲线：</strong>实验室默认处于「13 次多项式 · 死记硬背」（<code>d = 13</code> 正严重过拟合）。先把「多项式次数 d」滑块拉回{' '}
+            <code>1</code> 看欠拟合，再停在最佳谷底 <code>d*</code> 对比绿线（训练 MSE）如何钻进阴影地板{' '}
+            <code>σ²</code>、红线（测试 MSE）又如何画出先降后爆的 U 型！
           </li>
           <li>
             <strong>体验“没有免费午餐”：</strong>把「真实规律 f(x)」切换成「纯线性规律」。你会发现从{' '}
@@ -207,10 +220,9 @@ export const lesson01: LessonDefinition = {
               <code>L1 (LAD 绝对值)</code> 略慢一拍（差 <strong>+7.4%</strong>）。
             </li>
             <li>
-              <strong>换成极端重尾 Slash 噪声（一种脾气极坏、动不动冒出十倍百倍超级离群点的分布）</strong>：形势瞬间大逆转——默认{' '}
-              <code>LS_TreeBoost (L2)</code> <strong>彻底崩溃，误差暴涨 +364.6%</strong>（仅解释 5% 的目标方差，其余几乎全毁，100 局全败）；而{' '}
-              <code>Huber</code> 竟以 <strong>68/100 夺冠（仅差 +1.0%）</strong>，<code>L1</code> 以 32/100 紧随其后（差{' '}
-              <strong>+4.1%</strong>）！
+              <strong>换成极端重尾 Slash 噪声（极易冒出十倍百倍超级离群点）</strong>：形势大逆转——<code>LS_TreeBoost (L2)</code>{' '}
+              <strong>误差暴涨 +364.6%</strong>（仅解释 5% 目标方差，100 局全败）；而{' '}
+              <code>Huber</code> <strong>68/100 夺冠（+1.0%）</strong>，<code>L1</code> 紧随（+4.1%，32/100）！
             </li>
           </ul>
           <p>
@@ -228,9 +240,7 @@ export const lesson01: LessonDefinition = {
               <strong>输入特征 X 里的异常值</strong>（比如某人年龄被误录成 999 岁）：树模型确实几乎<strong>免疫</strong>！因为决策树切分只看特征的排序大小（如「年龄 &gt; 60」），999 岁和 80 岁会被分进同一边，不会像线性回归那样把系数乘爆。
             </li>
             <li>
-              <strong>输出标签 Y 里的异常值</strong>（比如一笔正常 100 元订单被错录成 100 万元）：只要你用的是默认的{' '}
-              <code>L2 (regression)</code> 平方损失，这一个脏标签就会制造出天文数字般的<strong>残差</strong>（真实值减去预测值的差距）与纠偏拉扯力（梯度），<strong>把整棵树的分裂和叶节点预测直接拽崩</strong>！此时必须果断清洗脏标签，或切换到 LightGBM 的{' '}
-              <code>huber</code> / <code>regression_l1</code> 抗噪目标函数。
+              <strong>输出标签 Y 的异常值</strong>（正常 100 元误录成 100 万元）：若用默认 <code>L2 (regression)</code> 平方损失，一个脏点就会制造天价残差与梯度，<strong>直接拽崩整棵树</strong>！此时必须清洗脏标签或切换 <code>huber</code> / <code>regression_l1</code>。
             </li>
           </ul>
         </CalloutBox>
@@ -240,15 +250,15 @@ export const lesson01: LessonDefinition = {
         <h2>4. 防洗脑边界：不可约误差不是“宿命”，高灵活度也绝非万能</h2>
         <CalloutBox kind="boundary" title="两条底线认知：什么时候“不可约”可以变“可约”？">
           <p>
-            <strong>边界一：不可约误差 σ² 里往往藏着你还没采集到的关键特征。</strong>
-            ISLP 特别提醒：随机项 <code>ε</code> 里除了老天爷纯粹的掷骰子，还塞着一大堆<strong>当前数据表里缺失的重要变量</strong>。
-            比如只看“房屋面积”预测房价，不可约误差会非常大；一旦你把“所属学区”和“地铁距离”这两列特征补进数据表，原本看似无法预测的噪声就会立刻转化成可以被模型学到的规律，整条{' '}
-            <code>σ²</code> 地板都会往下沉！这就是为什么实际工作里<strong>“找一个好特征”往往比“死磕 100 组调参”提分猛得多</strong>。
+            <strong>边界一：不可约误差 σ² 里往往藏着还没采集到的关键特征。</strong>
+            ISLP 提醒：随机项 <code>ε</code> 里除了纯随机骰子，还塞着许多当前缺失的重要变量。
           </p>
           <p>
-            <strong>边界二：分类任务也有自己的硬地板——贝叶斯错误率（Bayes Error Rate）。</strong>
-            在预测“明天涨还是跌”“客户违约还是履约”这类分类问题中，哪怕上帝知道每个特征下精确的真实概率，把所有样本都分给概率更大的那一类，依然存在一个无法消除的最低错分率——这正是分类世界里与{' '}
-            <code>Var(ε)</code> 完全等价的硬天花板。如果某个股票预测模型告诉你“训练集准确率 99.8%”，不用怀疑，它不是在预测未来，而是在背诵历史噪声。
+            例如只看面积猜房价时 <code>σ²</code> 很大；补进“学区”和“地铁距离”后，原本看似随机的杂音立刻变成可学规律——实际工作里<strong>“找好特征”往往比“死磕 100 组调参”提分猛得多</strong>。
+          </p>
+          <p>
+            <strong>边界二：分类任务也有硬地板——贝叶斯错误率（Bayes Error Rate）。</strong>
+            哪怕上帝知道真实概率并选概率最大那一类，依然存在无法消除的最低错分率。若某股票模型自称“训练集准确率 99.8%”，它一定是在死背历史噪声。
           </p>
         </CalloutBox>
       </section>

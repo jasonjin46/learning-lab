@@ -12,6 +12,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { LineChartSvg, type ChartSeries, type HorizontalGuide } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL04ForestChallenge } from '../math/challenges';
 
 interface DatasetPresetMeta {
   id: ForestDatasetPreset;
@@ -116,8 +118,8 @@ function buildForestInsight(
 export function Sim04BaggingForest() {
   const [preset, setPreset] = useState<ForestDatasetPreset>('high_dim_correlated');
   const [task, setTask] = useState<ForestTask>('regression');
-  const [nTrees, setNTrees] = useState(50);
-  const [rfMaxFeatures, setRfMaxFeatures] = useState(4);
+  const [nTrees, setNTrees] = useState(15);
+  const [rfMaxFeatures, setRfMaxFeatures] = useState(16);
   const [maxDepth, setMaxDepth] = useState(10);
   const [showOob, setShowOob] = useState(true);
   const [seed, setSeed] = useState(2025);
@@ -179,14 +181,14 @@ export function Sim04BaggingForest() {
       {
         id: 'bag-test',
         label: 'Bagging 测试误差',
-        color: '#b45309',
+        color: 'var(--accent-warning)',
         values: bagging.testErrorCurve,
         strokeWidth: 2.3,
       },
       {
         id: 'rf-test',
         label: '随机森林 测试误差',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: randomForest.testErrorCurve,
         strokeWidth: 2.8,
       },
@@ -197,16 +199,16 @@ export function Sim04BaggingForest() {
         {
           id: 'bag-oob',
           label: 'Bagging OOB 误差',
-          color: '#d97706',
+          color: 'var(--accent-warning)',
           values: bagging.oobErrorCurve,
           strokeWidth: 1.7,
-          opacity: 0.72,
+          opacity: 0.65,
           dashed: true,
         },
         {
           id: 'rf-oob',
           label: '随机森林 OOB 误差',
-          color: '#0f766e',
+          color: 'var(--accent-positive)',
           values: randomForest.oobErrorCurve,
           strokeWidth: 1.9,
           opacity: 0.85,
@@ -219,7 +221,7 @@ export function Sim04BaggingForest() {
       {
         y: bagging.singleTreeAvgTestError,
         label: `单棵树平均测试误差 (${formatError(bagging.singleTreeAvgTestError, task)})`,
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         dashed: true,
       },
     ];
@@ -467,11 +469,11 @@ export function Sim04BaggingForest() {
           />
           <div className="chart-legend">
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
               随机森林 测试误差 (m={clampedRfM}：{formatError(randomForest.finalTestError, task)})
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#b45309' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
               Bagging 测试误差 (m={dataset.nFeatures}：{formatError(bagging.finalTestError, task)})
             </span>
             {showOob && (
@@ -479,21 +481,21 @@ export function Sim04BaggingForest() {
                 <span className="legend-item">
                   <span
                     className="legend-swatch"
-                    style={{ background: '#0f766e', opacity: 0.85 }}
+                    style={{ background: 'var(--accent-positive)', opacity: 0.85 }}
                   />
                   随机森林 OOB 误差 ({formatError(randomForest.finalOobError, task)})
                 </span>
                 <span className="legend-item">
                   <span
                     className="legend-swatch"
-                    style={{ background: '#d97706', opacity: 0.75 }}
+                    style={{ background: 'var(--accent-warning)', opacity: 0.65 }}
                   />
                   Bagging OOB 误差 ({formatError(bagging.finalOobError, task)})
                 </span>
               </>
             )}
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#be123c' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
               单棵树平均测试误差 ({formatError(bagging.singleTreeAvgTestError, task)})
             </span>
           </div>
@@ -550,6 +552,37 @@ export function Sim04BaggingForest() {
           <strong>实时直觉解读：</strong>
           {buildForestInsight(comparison, preset, maxDepth)}
         </div>
+
+        {/* Guided Discovery Challenge */}
+        {(() => {
+          const challengeEval = evaluateL04ForestChallenge({
+            comparison,
+            nTrees,
+            maxDepth,
+          });
+          return (
+            <ChallengeCard
+              courseSlug="ml-tree-models"
+              lessonId="lesson-04-bagging-random-forest"
+              challengeId="ch-04-bagging-rf"
+              title="打破 Bagging 复读机地板：用特征随机去相关把测试误差再压低 ≥ 10%"
+              goal="当前初始设置为 m = p = 16 且只有 15 棵树，所有树长得太像（退化成了纯 Bagging）。请保持深树低偏差基础，调大树数量并缩小每节点候选特征数 m，让随机森林把树间相关性 ρ̂ 降下来并在测试集大幅甩开 Bagging。"
+              isSolved={challengeEval.isSolved}
+              checklist={challengeEval.checklist}
+              progressLabel={challengeEval.progressLabel}
+              hint="先把「树的数量 B」拉到 40~60，再把「每节点候选特征数 m」从 16 往左拉到 4~6（约 p/3），注意保留单棵树 maxDepth ≥ 7。"
+              insightSummary="Bagging 只能靠自助重采样降一部分方差，碰到强主特征时每棵树依然像复读机一样在顶层抢同一个特征；随机森林通过每节点只抽 m < p 个特征强行“遮眼”，打破树间相关性 ρ，击穿 ρ·σ² 方差天花板。"
+              onResetChallenge={() => {
+                setPreset('high_dim_correlated');
+                setTask('regression');
+                setNTrees(15);
+                setRfMaxFeatures(16);
+                setMaxDepth(10);
+                setSeed(2025);
+              }}
+            />
+          );
+        })()}
 
         {/* Sub-Lab A: Analytical Variance-Floor Explorer */}
         <div
@@ -656,7 +689,7 @@ export function Sim04BaggingForest() {
                       y1={y}
                       x2={variancePlot.width - variancePlot.pad.right}
                       y2={y}
-                      stroke="#e7e2d8"
+                      stroke="var(--chart-grid)"
                       strokeWidth={1}
                     />
                     <text
@@ -664,7 +697,7 @@ export function Sim04BaggingForest() {
                       y={y + 4}
                       textAnchor="end"
                       fontSize={10}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       {val.toFixed(2)}
@@ -682,16 +715,17 @@ export function Sim04BaggingForest() {
                   0,
                   variancePlot.pad.top + variancePlot.plotH - variancePlot.floorY,
                 )}
-                fill="rgba(190, 18, 60, 0.08)"
+                fill="var(--accent-danger)"
+                fillOpacity={0.09}
               />
 
               {/* Collapsible ((1-rho)/B)*sigma2 wedge */}
-              <polygon points={variancePlot.wedgePoints} fill="rgba(29, 78, 216, 0.11)" />
+              <polygon points={variancePlot.wedgePoints} fill="var(--accent-primary)" fillOpacity={0.11} />
 
               {/* Independent trees ideal curve (rho = 0) */}
               <polyline
                 fill="none"
-                stroke="#0f766e"
+                stroke="var(--accent-positive)"
                 strokeWidth={1.7}
                 strokeDasharray="5 4"
                 opacity={0.75}
@@ -704,7 +738,7 @@ export function Sim04BaggingForest() {
                 y1={variancePlot.floorY}
                 x2={variancePlot.width - variancePlot.pad.right}
                 y2={variancePlot.floorY}
-                stroke="#be123c"
+                stroke="var(--accent-danger)"
                 strokeWidth={1.6}
                 strokeDasharray="6 4"
               />
@@ -714,7 +748,7 @@ export function Sim04BaggingForest() {
                 textAnchor="end"
                 fontSize={10.5}
                 fontWeight={600}
-                fill="#be123c"
+                fill="var(--accent-danger)"
                 fontFamily="var(--font-sans)"
               >
                 相关性硬地板 ρ·σ² = {variancePlot.floor.toFixed(2)}（堆再多树也击不穿！）
@@ -723,7 +757,7 @@ export function Sim04BaggingForest() {
               {/* Actual correlated ensemble variance curve */}
               <polyline
                 fill="none"
-                stroke="#1d4ed8"
+                stroke="var(--accent-primary)"
                 strokeWidth={2.7}
                 strokeLinejoin="round"
                 points={variancePlot.totalPts}
@@ -735,7 +769,7 @@ export function Sim04BaggingForest() {
                 y1={variancePlot.pad.top + variancePlot.plotH}
                 x2={variancePlot.width - variancePlot.pad.right}
                 y2={variancePlot.pad.top + variancePlot.plotH}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
               {[1, 10, 20, 30, 45, 60].map((b) => (
@@ -745,7 +779,7 @@ export function Sim04BaggingForest() {
                   y={variancePlot.height - 9}
                   textAnchor={b === 1 ? 'start' : b === 60 ? 'end' : 'middle'}
                   fontSize={10}
-                  fill="#78716c"
+                  fill="var(--chart-label)"
                   fontFamily="var(--font-mono)"
                 >
                   B={b}
@@ -755,15 +789,15 @@ export function Sim04BaggingForest() {
             <div className="chart-legend" style={{ justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   实际集成方差 ρ·σ² + ((1−ρ)/B)·σ²
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   无法随 B 消除的相关性地板 ρ·σ²
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   理想完全独立树极限 σ²/B (ρ=0)
                 </span>
               </div>
@@ -833,7 +867,7 @@ export function Sim04BaggingForest() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
               gap: '0.9rem',
               alignItems: 'center',
             }}
@@ -865,7 +899,7 @@ export function Sim04BaggingForest() {
                             y1={mapY(t)}
                             x2={420 - pad.right}
                             y2={mapY(t)}
-                            stroke="#e7e2d8"
+                            stroke="var(--chart-grid)"
                             strokeWidth={1}
                           />
                           <text
@@ -873,7 +907,7 @@ export function Sim04BaggingForest() {
                             y={mapY(t) + 3.5}
                             textAnchor="end"
                             fontSize={9.5}
-                            fill="#78716c"
+                            fill="var(--chart-label)"
                             fontFamily="var(--font-mono)"
                           >
                             {t.toFixed(1)}
@@ -892,7 +926,7 @@ export function Sim04BaggingForest() {
                               width={barW}
                               height={Math.max(2, pad.top + plotH - yTop)}
                               rx={3}
-                              fill={isPos ? '#1d4ed8' : '#b45309'}
+                              fill={isPos ? 'var(--accent-primary)' : 'var(--accent-warning)'}
                               opacity={0.85}
                             />
                             <text
@@ -901,7 +935,7 @@ export function Sim04BaggingForest() {
                               textAnchor="middle"
                               fontSize={8.5}
                               fontWeight={600}
-                              fill="#1c1917"
+                              fill="var(--chart-label-strong)"
                               fontFamily="var(--font-mono)"
                             >
                               {p.toFixed(2)}
@@ -911,7 +945,7 @@ export function Sim04BaggingForest() {
                               y={155 - 8}
                               textAnchor="middle"
                               fontSize={8.5}
-                              fill="#78716c"
+                              fill="var(--chart-label)"
                               fontFamily="var(--font-mono)"
                             >
                               T{i + 1}
@@ -925,7 +959,7 @@ export function Sim04BaggingForest() {
                         y1={thY}
                         x2={420 - pad.right}
                         y2={thY}
-                        stroke="#be123c"
+                        stroke="var(--accent-danger)"
                         strokeWidth={1.5}
                         strokeDasharray="4 3"
                       />
@@ -936,8 +970,8 @@ export function Sim04BaggingForest() {
                           width={74}
                           height={13}
                           rx={3}
-                          fill="rgba(255, 241, 242, 0.92)"
-                          stroke="#fecdd3"
+                          fill="var(--accent-danger-soft)"
+                          stroke="var(--accent-danger-border)"
                           strokeWidth={0.7}
                         />
                         <text
@@ -946,7 +980,7 @@ export function Sim04BaggingForest() {
                           textAnchor="start"
                           fontSize={8.8}
                           fontWeight={600}
-                          fill="#be123c"
+                          fill="var(--accent-danger)"
                           fontFamily="var(--font-sans)"
                         >
                           阈值 τ={voteThreshold.toFixed(2)}
@@ -958,7 +992,7 @@ export function Sim04BaggingForest() {
                         y1={avgY}
                         x2={420 - pad.right}
                         y2={avgY}
-                        stroke="#0f766e"
+                        stroke="var(--accent-positive)"
                         strokeWidth={1.6}
                       />
                       <text
@@ -967,7 +1001,7 @@ export function Sim04BaggingForest() {
                         textAnchor="start"
                         fontSize={9}
                         fontWeight={600}
-                        fill="#0f766e"
+                        fill="var(--accent-positive)"
                         fontFamily="var(--font-sans)"
                       >
                         平均概率 = {voteResult.averageProb.toFixed(2)}

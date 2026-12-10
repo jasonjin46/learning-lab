@@ -8,6 +8,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { LineChartSvg, type ChartSeries } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL07Challenge } from '../math/challenges';
 
 type CreditPresetId = 'debt_deflation_trap' | 'severe_spiral' | 'moderate_cycle' | 'rate_spike' | 'custom';
 
@@ -124,8 +126,8 @@ export function Sim07CreditCycle() {
     setSoftIncomeGrowth(p.params.softIncomeGrowth);
   };
 
-  const sim = useMemo(() => {
-    const params: CreditCycleParams = {
+  const simParams: CreditCycleParams = useMemo(
+    () => ({
       initialDebt: 80,
       initialIncome: 100,
       boomYears: 5,
@@ -141,30 +143,38 @@ export function Sim07CreditCycle() {
       softDebtGrowth: 0.01,
       softIncomeGrowth,
       softRate: 0.04,
-    };
-    return simulateCreditCyclePath(params);
-  }, [
-    boomDebtGrowth,
-    boomIncomeGrowth,
-    shockedRate,
-    hardDebtGrowth,
-    hardIncomeGrowth,
-    softIncomeGrowth,
-  ]);
+    }),
+    [
+      boomDebtGrowth,
+      boomIncomeGrowth,
+      shockedRate,
+      hardDebtGrowth,
+      hardIncomeGrowth,
+      softIncomeGrowth,
+    ],
+  );
+
+  const sim = useMemo(() => simulateCreditCyclePath(simParams), [simParams]);
+
+  const l07Challenge = useMemo(() => evaluateL07Challenge(simParams), [simParams]);
+
+  const handleResetChallenge = () => {
+    applyPreset(CREDIT_PRESETS[0]);
+  };
 
   const dtiSeries: ChartSeries[] = useMemo(
     () => [
       {
         id: 'hard-dti',
         label: '通缩硬去杠杆',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: sim.hardDeleveragingPath.map((pt) => pt.debtToIncome * 100),
         strokeWidth: 2.8,
       },
       {
         id: 'soft-dti',
         label: '名义增长软着陆',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: sim.softDeleveragingPath.map((pt) => pt.debtToIncome * 100),
         strokeWidth: 2.8,
       },
@@ -179,14 +189,14 @@ export function Sim07CreditCycle() {
       {
         id: 'hard-dsr',
         label: '硬去杠杆 DSR（高息挤压）',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: sim.hardDeleveragingPath.map((pt) => pt.dsr * 100),
         strokeWidth: 2.8,
       },
       {
         id: 'soft-dsr',
         label: '软着陆 DSR（利率回落至 4%）',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: sim.softDeleveragingPath.map((pt) => pt.dsr * 100),
         strokeWidth: 2.8,
       },
@@ -360,7 +370,7 @@ export function Sim07CreditCycle() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
             gap: '0.85rem',
           }}
         >
@@ -392,11 +402,11 @@ export function Sim07CreditCycle() {
                 {
                   y: sim.summary.peakDti * 100,
                   label: `第5年峰值 ${(sim.summary.peakDti * 100).toFixed(1)}%`,
-                  color: '#b45309',
+                  color: 'var(--accent-warning)',
                   dashed: true,
                 },
               ]}
-              verticalGuides={[{ xIndex: 5, label: '加息拐点', color: '#b45309' }]}
+              verticalGuides={[{ xIndex: 5, label: '加息拐点', color: 'var(--accent-warning)' }]}
               shadedRegion={{
                 startIndex: 5,
                 endIndex: 10,
@@ -407,11 +417,11 @@ export function Sim07CreditCycle() {
             />
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#be123c' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                 通缩硬去杠杆（终点 {(sim.summary.hardTerminalDti * 100).toFixed(1)}%）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                 名义增长软着陆（终点 {(sim.summary.softTerminalDti * 100).toFixed(1)}%）
               </span>
             </div>
@@ -445,11 +455,11 @@ export function Sim07CreditCycle() {
                 {
                   y: sim.peakRateShock.afterRateHike.dsr * 100,
                   label: `加息瞬时 DSR ${(sim.peakRateShock.afterRateHike.dsr * 100).toFixed(1)}%`,
-                  color: '#be123c',
+                  color: 'var(--accent-danger)',
                   dashed: true,
                 },
               ]}
-              verticalGuides={[{ xIndex: 5, label: '加息引爆', color: '#b45309' }]}
+              verticalGuides={[{ xIndex: 5, label: '加息引爆', color: 'var(--accent-warning)' }]}
               shadedRegion={{
                 startIndex: 5,
                 endIndex: 10,
@@ -460,11 +470,11 @@ export function Sim07CreditCycle() {
             />
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#be123c' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                 硬去杠杆 DSR（终点 {pct(sim.summary.hardTerminalDsr)}）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                 软着陆 DSR（终点 {pct(sim.summary.softTerminalDsr)}）
               </span>
             </div>
@@ -475,7 +485,7 @@ export function Sim07CreditCycle() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
             gap: '0.65rem',
             padding: '0.75rem 0.95rem',
             borderRadius: 'var(--radius-md)',
@@ -546,6 +556,20 @@ export function Sim07CreditCycle() {
           </strong>{' '}
           {buildCreditInsight(sim)}
         </div>
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-07-credit-cycle"
+          challengeId="ch-07-beautiful-deleveraging"
+          title="闯关任务：在信贷过热后走出“漂亮去杠杆”，逃离通缩死锁"
+          goal="在保持繁荣期高杠杆基线（峰值 D/Y ≥ 115%）的前提下，调节加息利率与红线去杠杆参数，避免陷入通缩死锁（名义收入增速 ≥ +1%），使第 10 年红线 D/Y 较峰值下降 ≥ 20 个百分点且终点 DSR ≤ 14.0%。"
+          isSolved={l07Challenge.isSolved}
+          hint="默认剧本中红线每年硬压 -5% 债务却令收入同跌 -5%，D/Y 死锁在 132.3%。试着将「红线硬去杠杆：名义收入年变化」拉高到 +3% 以上（配合温和压降债务 -3% 与缓和利率至 5%），让“温和还债 + 增长稀释”合力降杠杆！"
+          insightSummary="“漂亮去杠杆”的数学本质，是让名义收入增速稳健保持在债务增速之上、同时避免利率过度挤压 DSR：这样既不用全社会同步猛砍支出销毁广义货币、引发通缩踩踏，又能让债务/收入比平稳下降超过 20 个百分点，把偿债压力压回安全区间。"
+          checklist={l07Challenge.checklist}
+          progressLabel={l07Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );

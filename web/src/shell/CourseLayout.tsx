@@ -6,12 +6,17 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  ExternalLink,
   Home,
   Menu,
+  Moon,
   NotebookPen,
+  Search,
+  Sun,
+  Trophy,
   X,
 } from 'lucide-react';
-import type { CourseDefinition, CourseProgress, QuizQuestion } from './types';
+import type { CourseDefinition, CourseProgress, QuizQuestion, ThemeMode } from './types';
 import { RigorousBasisPanel } from './RigorousBasisPanel';
 import { QuizSection } from './QuizSection';
 
@@ -19,6 +24,10 @@ interface CourseLayoutProps {
   course: CourseDefinition;
   lessonId: string;
   progress: CourseProgress;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+  onOpenSearch: () => void;
+  onOpenMistakesRoom: (courseSlug: string) => void;
   onBackHome: () => void;
   onSelectLesson: (lessonId: string) => void;
   onToggleComplete: (lessonId: string) => void;
@@ -30,6 +39,10 @@ export function CourseLayout({
   course,
   lessonId,
   progress,
+  theme,
+  onToggleTheme,
+  onOpenSearch,
+  onOpenMistakesRoom,
   onBackHome,
   onSelectLesson,
   onToggleComplete,
@@ -49,8 +62,11 @@ export function CourseLayout({
 
   const isCompleted = progress.completedLessons.includes(lesson.id);
   const completedCount = progress.completedLessons.length;
+  const challengeCount = Object.keys(progress.completedChallenges ?? {}).length;
   const pct = Math.round((completedCount / course.lessons.length) * 100);
-  const mistakeEntries = Object.entries(progress.mistakes).sort((a, b) => b[1].timestamp - a[1].timestamp);
+  const mistakeEntries = Object.entries(progress.mistakes).sort(
+    (a, b) => b[1].timestamp - a[1].timestamp
+  );
 
   useEffect(() => {
     const resetScroll = () => {
@@ -79,29 +95,62 @@ export function CourseLayout({
       {/* Sidebar */}
       <aside className={`course-sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="课程目录">
         <div className="sidebar-header">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem' }}>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onBackHome}>
               <Home size={15} />
               <span>返回书架</span>
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              style={{ display: sidebarOpen ? 'inline-flex' : 'none' }}
-              onClick={() => setSidebarOpen(false)}
-              aria-label="关闭目录"
-            >
-              <X size={16} />
-            </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setSidebarOpen(false);
+                  onOpenSearch();
+                }}
+                aria-label="全局搜索 (Cmd+K)"
+                title="搜索概念与课时 (⌘K)"
+              >
+                <Search size={15} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={onToggleTheme}
+                aria-label={theme === 'dark' ? '切换浅色主题' : '切换暗色主题'}
+                title={theme === 'dark' ? '切换浅色主题' : '切换暗色主题'}
+              >
+                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ display: sidebarOpen ? 'inline-flex' : 'none' }}
+                onClick={() => setSidebarOpen(false)}
+                aria-label="关闭目录"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
           <div className="sidebar-course-title">{course.title}</div>
           <div className="progress-block">
             <div className="progress-label-row">
-              <span>已完成 {completedCount}/{course.lessons.length} 课</span>
+              <span>
+                已完成 {completedCount}/{course.lessons.length} 课
+              </span>
               <span className="mono">{pct}%</span>
             </div>
             <div className="progress-track">
               <div className="progress-fill" style={{ width: `${pct}%` }} />
+            </div>
+            <div className="sidebar-challenge-row">
+              <span className="badge badge-verified" style={{ fontSize: '0.72rem' }}>
+                <Trophy size={12} />
+                <span>
+                  已通关挑战 {challengeCount}/{course.lessons.length}
+                </span>
+              </span>
             </div>
           </div>
         </div>
@@ -144,6 +193,18 @@ export function CourseLayout({
             </span>
             <span className="badge badge-warn mono">{mistakeEntries.length}</span>
           </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ width: '100%', justifyContent: 'center' }}
+            onClick={() => {
+              setSidebarOpen(false);
+              onOpenMistakesRoom(course.slug);
+            }}
+          >
+            <ExternalLink size={13} />
+            <span>进入错题重刷室</span>
+          </button>
           <div style={{ fontSize: '0.73rem', color: 'var(--ink-muted)', textAlign: 'center' }}>
             底稿校验：{course.sourceInfo.totalChunks}/{course.sourceInfo.totalChunks} 块 100% 通读
           </div>
@@ -161,29 +222,40 @@ export function CourseLayout({
             aria-label="打开课程目录"
           >
             <Menu size={16} />
-            <span>目录 ({lesson.number}/{course.lessons.length})</span>
+            <span>
+              目录 ({lesson.number}/{course.lessons.length})
+            </span>
           </button>
-          <span
-            style={{
-              fontSize: '0.86rem',
-              fontWeight: 600,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              flex: 1,
-              textAlign: 'center',
-            }}
-          >
-            {lesson.shortTitle}
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => setMistakesOpen(true)}
-          >
-            <NotebookPen size={15} />
-            <span className="mono">{mistakeEntries.length}</span>
-          </button>
+          <span className="mobile-topbar-title">{lesson.shortTitle}</span>
+          <div className="mobile-topbar-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm topbar-icon-btn"
+              onClick={onOpenSearch}
+              aria-label="搜索课程与概念"
+              title="搜索 (⌘K)"
+            >
+              <Search size={15} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm topbar-icon-btn"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? '切换浅色主题' : '切换暗色主题'}
+              title={theme === 'dark' ? '切换浅色主题' : '切换暗色主题'}
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setMistakesOpen(true)}
+              aria-label={`打开错题复盘本（${mistakeEntries.length}题）`}
+            >
+              <NotebookPen size={15} />
+              <span className="mono">{mistakeEntries.length}</span>
+            </button>
+          </div>
         </div>
 
         <article className="lesson-article">
@@ -215,7 +287,11 @@ export function CourseLayout({
           <div>{lesson.renderBody()}</div>
 
           {/* Collapsible Rigorous Basis & Primary Citations */}
-          <RigorousBasisPanel key={lesson.id} items={lesson.rigorousBasis} lessonTitle={lesson.shortTitle} />
+          <RigorousBasisPanel
+            key={lesson.id}
+            items={lesson.rigorousBasis}
+            lessonTitle={lesson.shortTitle}
+          />
 
           {/* Scenario-judgment Quiz */}
           <QuizSection
@@ -251,7 +327,11 @@ export function CourseLayout({
                 className={isCompleted ? 'btn btn-secondary' : 'btn btn-accent'}
                 onClick={() => onToggleComplete(lesson.id)}
               >
-                {isCompleted ? <CheckCircle2 size={16} color="var(--accent-positive)" /> : <Circle size={16} />}
+                {isCompleted ? (
+                  <CheckCircle2 size={16} color="var(--accent-positive)" />
+                ) : (
+                  <Circle size={16} />
+                )}
                 <span>{isCompleted ? '已标记学完' : '标记本课已学完'}</span>
               </button>
 
@@ -276,30 +356,55 @@ export function CourseLayout({
       {/* Mistake Notebook Drawer */}
       {mistakesOpen && (
         <div className="modal-backdrop" onClick={() => setMistakesOpen(false)}>
-          <div className="drawer-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="错题复盘本">
+          <div
+            className="drawer-panel"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label="错题复盘本"
+          >
             <div className="drawer-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700 }}>
                 <BookOpenCheck size={18} color="var(--accent-primary)" />
                 <span>错题复盘本（{mistakeEntries.length}）</span>
               </div>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setMistakesOpen(false)}
-                aria-label="关闭错题本"
-              >
-                <X size={17} />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setMistakesOpen(false);
+                    onOpenMistakesRoom(course.slug);
+                  }}
+                >
+                  <ExternalLink size={13} />
+                  <span>进入错题重刷室</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setMistakesOpen(false)}
+                  aria-label="关闭错题本"
+                >
+                  <X size={17} />
+                </button>
+              </div>
             </div>
             <div className="drawer-body">
               {mistakeEntries.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--ink-muted)' }}>
-                  目前错题本为空！每课底部的情景测验若答错，会自动收录到这里方便考前/实战前复盘。
+                  目前本课错题本为空！每课底部的情景测验若答错，会自动收录到这里方便考前/实战前复盘。
                 </div>
               ) : (
                 mistakeEntries.map(([key, item]) => (
                   <div key={key} className="mistake-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                      }}
+                    >
                       <span className="badge badge-neutral">
                         第 {item.lessonNumber} 课 · {item.lessonTitle}
                       </span>

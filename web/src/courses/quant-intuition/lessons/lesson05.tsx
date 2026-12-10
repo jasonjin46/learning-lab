@@ -45,7 +45,9 @@ export const lesson05: LessonDefinition = {
           </p>
           <p>
             其中有一对经典的“双胞胎反例”：一个是两个山峰都在赚钱区间的温和分布；另一个却暗藏{' '}
-            <strong>1.5% 的概率瞬间跌入均值 -5、标准差 5 的黑天鹅深渊</strong>（类似卖保险收小保费、遇巨灾赔惨的卖虚值期权或高杠杆吃息策略）。
+            <strong>1.5% 概率跌入均值 -5、标准差 5 的黑天鹅深渊</strong>（如卖虚值期权或高杠杆吃息）。
+          </p>
+          <p>
             单看海报上那个 <code>SR = 1.0</code>，你根本分不清手里拿的是印钞机还是定时炸弹（[Doc05-PSR, p.6, 29-31]）。
           </p>
         </CalloutBox>
@@ -113,7 +115,9 @@ export const lesson05: LessonDefinition = {
 
         <p>
           另外还有一个不能单看夏普的理由：<strong>夏普比率对杠杆和波动率“无感”</strong>。
-          一个年化收益 15%、波动 10% 的策略，和一个年化收益 45%、波动 30% 的策略，夏普同为 1.50——
+          年化收益 15%/波动 10%，与年化收益 45%/波动 30% 的策略，夏普同为 1.50——
+        </p>
+        <p>
           但后者在真实持有过程中会让你经历深得多的<strong>最大回撤（Max Drawdown）</strong>煎熬，大多数人在回撤谷底就心态崩溃割肉离场了。
         </p>
       </section>
@@ -130,16 +134,21 @@ export const lesson05: LessonDefinition = {
         <ul>
           <li>
             <strong>概率夏普比率（PSR, Probabilistic Sharpe Ratio）：</strong>
-            不再只报一个孤零零的数字，而是直接回答：
-            <em>“扣掉样本短小、负偏和肥尾带来的估计误差后，这个策略的真实夏普真的大于门槛 SR* 的把握有多大？”</em>
-            行业通常要求 <strong>PSR ≥ 95%</strong> 才算过关。奇妙的是，负偏（γ₃ &lt; 0）与高峰度（γ₄ &gt; 3）会急剧拉宽误差棒、把 PSR 往下砸；
-            而<strong>正偏策略（γ₃ &gt; 0）反而会缩小误差棒，让真实 PSR 反超正态估计</strong>！
+            不再只报孤零零的一个数，而是回答：<em>“扣掉样本短小、负偏和肥尾误差后，真实夏普超越门槛 SR* 的把握有多大？”</em>（通常需 <strong>PSR ≥ 95%</strong>）。
+            <ul>
+              <li>
+                负偏（γ₃ &lt; 0）与高峰度（γ₄ &gt; 3）会拉宽误差棒、把 PSR 往下砸；而<strong>正偏策略（γ₃ &gt; 0）反而缩小误差棒，让真实 PSR 反超正态估计</strong>！
+              </li>
+            </ul>
           </li>
           <li>
-            <strong>最短业绩记录长度（MinTRL, Minimum Track Record Length）：</strong>
-            换个更扎心的角度问：
-            <em>“按你目前这副偏度和峰度，要以 95% 的把握证明自己真有本事，最少还要在市场里硬熬多少年？”</em>
-            你会立刻发现，靠卖波动率刷出的“高夏普”，往往需要比正偏策略多熬一倍甚至几倍的年头才能验明正身。
+            <strong>最短业绩记录长度（MinTRL）：</strong>
+            回答更扎心的问题：<em>“按当前偏度和峰度，以 95% 把握证明真有本事，最少还要在市场里熬多少年？”</em>
+            <ul>
+              <li>
+                靠卖波动率刷出的“高夏普”，往往需要比正偏策略多熬一倍甚至几倍的年头才能验明正身。
+              </li>
+            </ul>
           </li>
         </ul>
 
@@ -157,10 +166,10 @@ export const lesson05: LessonDefinition = {
           </p>
           <p>
             可是一照 X 光：它的月度收益偏度深达 <strong>-2.45</strong>（<code>-2.448</code>），原始峰度高达{' '}
-            <strong>10.16</strong>（<code>10.164</code>）！把这两个非正态数字代入 PSR 公式后，真实置信度瞬间从{' '}
-            <code>98.2%</code> 暴跌至 <strong>91.3%（不合格，淘汰！）</strong>。
-            这只基金必须维持同样耀眼的表现硬扛满 <strong>3 年（36 个月）</strong>，真实 PSR 才会勉强爬回{' '}
-            <code>95.3%</code>。（你可以在上方模拟器 Panel B 一键点击按钮复现这一经典数字！）
+            <strong>10.16</strong>（<code>10.164</code>）！代入 PSR 公式后，真实置信度瞬间从 <code>98.2%</code> 暴跌至 <strong>91.3%（淘汰！）</strong>。
+          </p>
+          <p>
+            这只基金必须维持同样表现硬扛满 <strong>3 年（36 个月）</strong>，真实 PSR 才会勉强爬回 <code>95.3%</code>。（可在上方 Panel B 一键复现！）
           </p>
         </CalloutBox>
 
@@ -181,7 +190,9 @@ export const lesson05: LessonDefinition = {
           </ul>
           <p>
             同样，在 43,758 个组合里死磕“最大夏普（Max SR）”的优化器，会自动把 <strong>50% 仓位重压在单一负偏风格</strong>上，
-            酿成 <code>-1.45</code> 负偏、<code>7.05</code> 峰度与 <strong>17.4% 概率落入崩盘状态</strong>的隐患；
+            酿成 <code>-1.45</code> 负偏、<code>7.05</code> 峰度与 <strong>17.4% 概率落入崩盘状态</strong>的隐患。
+          </p>
+          <p>
             而改用“最大 PSR（Max PSR）”优化，哪怕<strong>不设任何人为单品种上限</strong>，都会自动分散到 5 个风格（最大 30%），收益瞬间变得接近完美正态（偏度 <code>-0.23</code>、峰度 <code>2.96</code>）！
           </p>
         </CalloutBox>
@@ -198,20 +209,30 @@ export const lesson05: LessonDefinition = {
           <ol>
             <li>
               <strong>零技能下的“频率不变性铁律”（[Doc03-Pseudo, p.7-9]）：</strong>
-              在策略其实没本事（真实夏普 <code>SR = 0</code>）的零技能假设下，年化夏普估计值的误差方差精确等于{' '}
-              <code>1 / y</code>——公式里<strong>根本没有采样频率 q 的影子</strong>！
-              把一年 12 个月切成一年 105,120 根 5 分钟 K 线，对压低“零技能误判噪声”的作用严格等于零。能降低年化夏普不确定性的核心永远是<strong>拉长日历年数 y</strong>。
+              在真实夏普 <code>SR = 0</code> 假设下，年化夏普方差精确等于 <code>1 / y</code>——公式里<strong>根本没有采样频率 q</strong>！
+              <ul>
+                <li>
+                  把 1 年切碎成 105,120 根 5 分钟 K 线，对压低“零技能误判噪声”作用严格等于零，核心永远是<strong>拉长日历年数 y</strong>。
+                </li>
+              </ul>
             </li>
             <li>
               <strong>加密市场高频峰度爆炸（[Doc09-BTCLiq, p.18 Table 1]）：</strong>
-              在真实比特币期货市场，把数据从日频（1d）加密到 5 分钟（5min）后，收益分布并没有变乖：
-              标准期货峰度从 <code>14.10</code> <strong>飙升 30 倍至 434.28</strong>，反向永续峰度从 <code>65.36</code> 飙升至{' '}
-              <strong>358.63</strong>！超高频率不仅破坏“每期收益彼此独立”的前提（反而引入买卖盘口来回跳动的短线相关性），还会把分母里的峰度惩罚项彻底引爆。
+              比特币期货从日频加密到 5 分钟后，标准期货峰度从 <code>14.10</code> <strong>飙升 30 倍至 434.28</strong>，反向永续从 <code>65.36</code> 飙至 <strong>358.63</strong>！
+              <ul>
+                <li>
+                  超高频不仅破坏收益独立性假设（引入盘口跳动相关），还会直接引爆分母里的峰度惩罚项。
+                </li>
+              </ul>
             </li>
             <li>
               <strong>“火鸡问题”与工程代码雷区（[Doc05-PSR, p.7, 11, 20, 35]）：</strong>
-              就像感恩节前天天吃饱喝足的火鸡，如果一个卖波动率策略在短样本里恰好还没撞上黑天鹅，样本偏度和峰度自己都会被严重低估（大量计算机随机模拟证实真实极端峰度会被系统性低估），PSR 同样看不见尚未发生的灾难！
-              此外，PSR 大样本近似要求样本数 <code>n &gt; 30</code>，且代码实现必须死守<strong>原始峰度（正态 = 3）</strong>与<strong>未做年化放大的单期夏普</strong>——连原论文附录 A.3 的官方 Python 代码都曾把正态峰度错补成 <code>0</code> 酿成 Bug！
+              若卖波动率策略在短样本里还没撞上黑天鹅，样本偏度和峰度自己会被严重低估，PSR 一样看不见未发生的灾难！
+              <ul>
+                <li>
+                  此外，大样本近似要求 <code>n &gt; 30</code>，且代码必须死守<strong>原始峰度（正态 = 3）</strong>与<strong>单期非年化夏普</strong>（原论文附录 A.3 官方 Python 代码曾错补成 <code>0</code> 酿成 Bug！）。
+                </li>
+              </ul>
             </li>
           </ol>
         </CalloutBox>

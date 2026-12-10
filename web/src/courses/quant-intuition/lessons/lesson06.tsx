@@ -24,17 +24,22 @@ export const lesson06: LessonDefinition = {
           激动地把积蓄全转给了“股神”——却浑然不知自己背后躺着 <strong>1,023 份被悄悄删掉的失败邮件</strong>（[Doc03-Pseudo, §7, p.23]）。
         </p>
         <p>
-          听起来很荒唐？可真相令人脊背发凉：<strong>绝大多数在朋友圈里闪闪发光的量化回测，本质上就是研究员对自己发动的 2ⁿ 邮件骗局！</strong>
-          你坐在电脑前，先试了均线 5/20 亏钱、删掉；换 8/34 还是亏、删掉；加上相对强弱指标（RSI）过滤、换个止损百分比、再挑挑交易时段……
-          一口气调了 100 遍，终于蹦出一条年化夏普 2.5 的神级曲线，然后只把第 100 次结果截了图发出来。
+          听起来很荒唐？可真相令人脊背发凉：<strong>绝大多数朋友圈里闪闪发光的量化回测，本质上就是研究员对自己发动的 2ⁿ 邮件骗局！</strong>
+        </p>
+        <p>
+          你先试均线 5/20 亏钱、删掉；换 8/34 还是亏、删掉；加上 RSI 过滤、换止损再挑时段……一口气调了 100 遍，终于蹦出一条年化夏普 2.5 的神级曲线，然后只把第 100 次结果截了图发出来。
         </p>
 
         <CalloutBox kind="intuition" title="选择偏差 = 多重检验 + 部分报告（连死鲑鱼都能测出“大脑活跃”）">
           <p>
             Bailey 与 López de Prado 直言：“<strong>在不披露尝试过的试验总数 N 的前提下，回测无论表面绩效多耀眼，本质上都毫无价值。</strong>”
-            医药界曾因为药企只公布有效病例、雪藏无效试验而爆发要求公开所有试验的 AllTrials 运动；神经科学界甚至做过一个著名的讽刺实验（Bennett et al. 2010）：
-            把一条<strong>早已死去的大西洋鲑鱼</strong>放进核磁共振仪，给它看人类情绪照片，只要不做多重检验校正、在成千上万个脑部扫描像素点（体素）里挑最显著的，
-            居然都能在 95% 置信度下测出死鱼大脑有“显著神经活动”（[Doc01-DSR, p.3-4]）！
+            医药界曾因为药企只公布有效病例、雪藏无效试验而爆发要求公开所有试验的 AllTrials 运动。
+          </p>
+          <p>
+            神经科学界甚至做过一个讽刺实验（Bennett et al. 2010）：把一条<strong>早已死去的大西洋鲑鱼</strong>放进核磁共振仪看人类情绪照片。
+          </p>
+          <p>
+            只要不做多重检验校正、在成千上万个脑部体素里挑最显著的，居然都能在 95% 置信度下测出死鱼大脑有“显著神经活动”（[Doc01-DSR, p.3-4]）！
           </p>
         </CalloutBox>
       </section>
@@ -47,9 +52,12 @@ export const lesson06: LessonDefinition = {
         </p>
         <ul>
           <li>
-            在 <strong>1 年</strong>纯噪声数据里，只试 <strong>10 次</strong>独立配置，期望冠军夏普就已经飙到 <strong>1.57</strong>；
-            只要你在策略里装上 <strong>7 个二元开关</strong>（比如“开不开均线过滤”“开不开成交量放大”，共 <code>2⁷ = 128</code> 种组合），
-            1 年纯噪声上就能轻松刷出期望年化夏普 <strong>&gt; 2.6</strong>（[Doc03-Pseudo, p.13]）！
+            在 <strong>1 年</strong>纯噪声数据里，只试 <strong>10 次</strong>独立配置，期望冠军夏普就飙到 <strong>1.57</strong>；
+            <ul>
+              <li>
+                若装上 <strong>7 个二元开关</strong>（比如过滤开关、成交量开关，共 <code>2⁷ = 128</code> 种组合），1 年纯噪声也能轻松刷出期望夏普 <strong>&gt; 2.6</strong>（[Doc03-Pseudo, p.13]）！
+              </li>
+            </ul>
           </li>
           <li>
             哪怕你单独留了一块“样本外考试卷”（Holdout），或者用信息准则（AIC）给复杂模型打折，在 95% 置信度（5% 假阳性率）下，
@@ -58,9 +66,10 @@ export const lesson06: LessonDefinition = {
         </ul>
 
         <p>
-          由此诞生了量化研究的第一道硬红线——<strong>最短回测年限定理（MinBTL, Minimum Backtest Length）</strong>
-          （[Doc03-Pseudo, Theorem 3.1, p.11-12]）：为了防止零技能策略族靠运气把最高预期夏普刷到 <code>1.0</code> 以上，
-          你的回测历史跨度（按<strong>日历年</strong>计，不是按分钟 K 线根数计！）至少要守住下表底线：
+          由此诞生了量化第一道硬红线——<strong>最短回测年限定理（MinBTL）</strong>（[Doc03-Pseudo, Theorem 3.1]）：
+        </p>
+        <p>
+          为了防止零技能策略靠运气把最高预期夏普刷到 <code>1.0</code> 以上，回测历史跨度（按<strong>日历年</strong>而非分钟 K 线数计）至少要守住下表底线：
         </p>
 
         <div className="data-table-wrap">
@@ -132,9 +141,12 @@ export const lesson06: LessonDefinition = {
           </li>
           <li>
             <strong>拿全段历史一起算平均/波动率（全样本标准化）：</strong>
-            先用整段 5 年数据算出全局平均波动率、全局均值或最高最低价，再拿去做每天的仓位或信号归一化——等于把 2024 年的暴跌提前写进了 2021 年的交易指令里。
-            正因如此，严谨的学术实证（如 [Doc06-VolTarget, p.4-5]）在计算当日仓位时强制使用<strong>提前两天（t-2）的滞后波动率</strong>，
-            趋势模型（[Doc08-Trend200, p.3]）严格执行<strong>用昨天决定今天的 1 期滞后</strong>，绝不沾染当期信息。
+            先用整段 5 年数据算出全局波动率、均值或极值，再去做每天的信号归一化——等于把 2024 年的暴跌提前写进了 2021 年的交易指令。
+            <ul>
+              <li>
+                严谨学术实证计算当日仓位时强制用<strong>提前两天（t-2）滞后波动率</strong>（[Doc06-VolTarget]），趋势模型严守 <strong>1 期滞后</strong>（[Doc08-Trend200]）。
+              </li>
+            </ul>
           </li>
           <li>
             <strong>幸存者偏差：</strong>
@@ -162,10 +174,13 @@ export const lesson06: LessonDefinition = {
             如果底层噪声毫无记忆，历史回测（行话叫<strong>样本内 IS</strong>）挑中夏普最高的冠军，进入未来实盘（<strong>样本外 OOS</strong>）后运气耗尽，收益均值确实会<strong>退化回 0</strong>（IS 与 OOS 回归斜率约为 <code>0.0</code>）。
           </li>
           <li>
-            <strong>有记忆世界（真实市场普遍存在的涨多回落、拥挤与周期补偿）：样本外直接变负！</strong>
-            哪怕过程只带有一丁点极其微弱的“橡皮筋拉回均值”的力道——例如偏离后要整整 <strong>138.3 步</strong>才弹回一半（半衰期 138.3 步、肉眼几乎分不清与随机游走区别的一阶自回归模型 <code>AR(1)</code>，<code>φ = 0.995</code>）——
-            你在样本内挑中表现最亮眼的冠军，恰恰是站在均值上方最高悬崖处的冤大头！一旦跨过切分点进入样本外，它向均值回撤的势能最大，
-            <strong>条件期望样本外夏普直接系统性转负</strong>（论文蒙特卡洛回归斜率深达 <strong>-0.85</strong>；若存在单条全局均值约束，更是 <strong>100% 实盘为负</strong>、斜率高达 <strong>-0.97</strong>）！
+            <strong>有记忆世界（涨多回落、拥挤与周期补偿）：样本外直接变负！</strong>
+            哪怕过程只带有一丁点极微弱的“橡皮筋拉回均值”力道（如半衰期 <strong>138.3 步</strong>、肉眼分不清与随机游走区别的 <code>AR(1)</code> 模型 <code>φ = 0.995</code>）：
+            <ul>
+              <li>
+                样本内最亮眼的冠军，恰恰是站在均值上方最高悬崖处的冤大头——进入样本外后<strong>条件期望夏普系统性转负</strong>（回归斜率深达 <strong>-0.85</strong>；若有全局均值约束更是 <strong>100% 实盘为负</strong>、斜率 <strong>-0.97</strong>）！
+              </li>
+            </ul>
           </li>
         </ul>
         <p>
@@ -184,10 +199,11 @@ export const lesson06: LessonDefinition = {
           现在，<strong>去通胀夏普比率（DSR, Deflated Sharpe Ratio）</strong>只做了一个天才升级：
         </p>
         <p>
-          不再拿固定门槛去比，而是先根据你后台试过的独立次数 <strong>N</strong> 以及所有试错夏普分散得有多开（方差 <strong>V[SR_n]</strong>），
-          用极值理论算出一个动态门槛 <strong>SR₀</strong>——它代表<strong>“一群毫无真本事的猴子连试 N 次，单靠运气就能刷出来的预期最高夏普”</strong>。
-          然后再把策略的偏度和原始峰度一起算进去，问一句：
-          <em>“你的策略，以 95% 的把握真正超越这群瞎蒙猴子的门槛 SR₀ 了吗？”</em>（即 <code>DSR = PSR(SR₀)</code>）。
+          不再拿固定门槛去比，而是先根据后台试过的独立次数 <strong>N</strong> 与夏普分散方差 <strong>V[SR_n]</strong>，
+          用极值理论算出动态门槛 <strong>SR₀</strong>——代表<strong>“毫无真本事的猴子连试 N 次，单靠运气就能刷出的预期最高夏普”</strong>。
+        </p>
+        <p>
+          然后再把策略的偏度和原始峰度一起算进去，问一句：<em>“你的策略，以 95% 的把握真正超越这群瞎蒙猴子的门槛 SR₀ 了吗？”</em>（即 <code>DSR = PSR(SR₀)</code>）。
         </p>
 
         <CalloutBox kind="case" title="原论文真实踩坑案例：年化夏普 2.5 的美债拍卖策略为何惨遭否决？（[Doc01-DSR, p.9-10, 17]）">
@@ -218,7 +234,9 @@ export const lesson06: LessonDefinition = {
 
         <p>
           顺带一条很实用的研发纪律——<strong>最优停止的“37% 秘书法则”（Bruss 1984，[Doc01-DSR, p.10-11]）</strong>：
-          既然每次试错都会永久推高你的计数器 <code>N</code>（计数器只能加、不能倒转），面对一批提前按金融逻辑想好的候选方案，
+          既然每次试错都会永久推高计数器 <code>N</code>（只能加不能倒转），面对一批提前想好的候选方案：
+        </p>
+        <p>
           可以先随机测试前 <strong>1/e ≈ 37%</strong> 摸清基线，之后逐个测试剩余方案，<strong>一旦遇到第一个打破前 37% 最佳纪录者就立刻停手</strong>，避免无止境刷参数毁掉统计显著性。
         </p>
       </section>
@@ -234,10 +252,12 @@ export const lesson06: LessonDefinition = {
             </li>
             <li>
               <strong>高相关性打折有限，且高维估计本身会过拟合（[Doc01-DSR, p.14-15]）：</strong>
-              很多人自我安慰“我试的 100 个参数都很相似，算不了 100 次”。可按有效独立试验公式{' '}
-              <code>N_eff = ρ + (1 - ρ)·M</code>，哪怕平均相关性高达 <code>ρ = 0.50</code>，
-              100 次试错依然剩下 <strong>50.5 次独立试验</strong>（缩水远没有直觉想得那么大）！
-              更棘手的是，只要观测长度 <code>T &lt; M(M-1)/2</code>，样本量远少于两两配对数，算出来的相关矩阵根本站不住脚（数学上叫奇异病态），靠它估 <code>ρ</code> 本身就会过拟合。
+              按有效独立试验公式 <code>N_eff = ρ + (1 - ρ)·M</code>，哪怕平均相关性高达 <code>ρ = 0.50</code>，100 次试错依然剩下 <strong>50.5 次独立试验</strong>（缩水远没有直觉想得大）！
+              <ul>
+                <li>
+                  更棘手的是，只要观测长度 <code>T &lt; M(M-1)/2</code>，样本相关矩阵会奇异病态，靠它估 <code>ρ</code> 本身就会严重过拟合。
+                </li>
+              </ul>
             </li>
             <li>
               <strong>MinBTL 仅是“必要非充分”底线（[Doc03-Pseudo, p.12]）：</strong>
@@ -246,7 +266,11 @@ export const lesson06: LessonDefinition = {
             <li>
               <strong>斯特拉森定律（Strathern&apos;s Law）铁律（[Doc02-PBO, p.24-25]）：</strong>
               <em>“当一个衡量指标变成优化目标，它就不再是一个好指标。”</em>
-              <strong>绝对禁止写个自动搜索循环去“最大化 DSR”或“最小化 PBO”</strong>——把审计用的尺子当成寻参目标函数，只会把过拟合推向更隐蔽的“元过拟合”深渊！
+              <ul>
+                <li>
+                  <strong>严禁写自动搜索去“最大化 DSR”或“最小化 PBO”</strong>——把审计尺子当成寻参目标函数，只会把过拟合推向更隐蔽的“元过拟合”深渊！
+                </li>
+              </ul>
             </li>
           </ol>
         </CalloutBox>

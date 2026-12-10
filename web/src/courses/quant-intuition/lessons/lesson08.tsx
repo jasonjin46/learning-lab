@@ -54,11 +54,17 @@ export const lesson08: LessonDefinition = {
               <strong>账户曾经腰斩的概率断崖下跌：</strong>在无风险利率为 0 的连续扩散基准下，<strong>满凯利有高达 50% 的概率在未来某个时刻经历净值腰斩（跌破初始本金一半）</strong>，而<strong>半凯利把这一概率直砍四倍至 12.5%（1/8）</strong>！「翻倍先于腰斩」的胜算也从 <strong>66.7%（2/3）</strong> 跃升至 <strong>88.9%（8/9）</strong>；
             </li>
             <li>
-              <strong>熬出头的等待时间大幅缩短：</strong>想达到 2σ（约 98%）置信度确保不亏本，满凯利在 10% 年增长率下要苦等整整 <strong>80 年</strong>（中位数财富要滚到 2,981 倍）；同一底层资产改用半凯利，等待时间骤缩至 <strong>35.56 年</strong>（按半凯利自身维持 10% 增长率换算则仅 26.7 年，<code>[Doc04-Kelly, Ex. 7.1]</code>）。
+              <strong>熬出头的等待时间大幅缩短：</strong>在 10% 年增长率下，想达到 2σ（约 98%）置信度确保不亏本，满凯利要苦等整整 <strong>80 年</strong>（中位数财富要滚到 2,981 倍）。
+              <ul>
+                <li>同一底层资产改用半凯利，等待时间骤缩至 <strong>35.56 年</strong>（按半凯利自身维持 10% 增长率换算仅 26.7 年，<code>[Doc04-Kelly, Ex. 7.1]</code>）。</li>
+              </ul>
             </li>
           </ul>
           <p>
-            反过来看右侧的 <strong>1.5× 凯利</strong>：它和半凯利拿到的理论复利增速一模一样（都是峰值的 75%），却要白白承受 <strong>3 倍波动率（9 倍方差）</strong> 和 <strong>4.6 倍的期末亏损概率</strong>（30.9% vs 6.7%，<code>[Doc04-Kelly, Ex. 3.4]</code>）。<strong>任何超过满凯利的仓位，在数学上都是纯粹花钱买罪受的严格劣势解。</strong>
+            反过来看右侧的 <strong>1.5× 凯利</strong>：它与半凯利拿到的理论复利增速一模一样（都是峰值的 75%），却要白白承受 <strong>3 倍波动率（9 倍方差）</strong>。
+          </p>
+          <p>
+            不仅如此，它的期末亏损概率还高达半凯利的 <strong>4.6 倍</strong>（30.9% vs 6.7%，<code>[Doc04-Kelly, Ex. 3.4]</code>）。<strong>任何超过满凯利的仓位，都是纯粹花钱买罪受的严格劣势解。</strong>
           </p>
         </CalloutBox>
       </section>
@@ -69,7 +75,7 @@ export const lesson08: LessonDefinition = {
           赌场 21 点里，一副牌有几张 A、几张 10 可以用算术精确数清；但真实金融市场里，<strong>你永远不可能精确知道策略的真实预期收益 <code>μ_t</code></strong>。
         </p>
         <p>
-          更糟糕的是，因为均值回归、市场规律随年代变化（非平稳）、基本面剧变、<strong>回测数据挖掘假阳性</strong>、交易所规则变动，以及<strong>太多人用同一套策略把利润抢光（策略拥挤导致的 Alpha 衰减）</strong>这六大原因（<code>[Doc04-Kelly, p.27]</code>），你从历史回测算出的估计收益 <code>μ_e</code> 几乎系统性地高于未来真实收益 <code>μ_t</code>。
+          更糟糕的是，因为均值回归、市场规律非平稳、基本面剧变、<strong>回测数据挖掘假阳性</strong>、交易所规则变动，以及<strong>策略拥挤导致的 Alpha 衰减</strong>这六大原因（<code>[Doc04-Kelly, p.27]</code>），你从历史回测算出的估计收益 <code>μ_e</code> 几乎系统性地高于未来真实收益 <code>μ_t</code>。
         </p>
         <p>
           Thorp 在 <code>[Doc04-Kelly, §7.3 Fig. 5]</code> 给出了一组足以刻在每位交易员屏幕上的冷酷数字——<strong>假设你的真实优势只有回测估计值的一半（高估一倍，<code>α_m = 0.5</code>）</strong>：
@@ -92,11 +98,26 @@ export const lesson08: LessonDefinition = {
         <CalloutBox kind="case" title="真实踩坑案例：伯克希尔 6.22× 理论凯利撞上 1987 股灾 & 标普借贷利差拐点 [Doc04-Kelly]">
           <p>
             <strong>案例 1 · 1987 年 10 月单日 −23% 跳空（[Doc04-Kelly, Ex. 7.3, p.29]）：</strong>
-            即便给巴菲特的伯克希尔·哈撒韦套上相当保守的连续参数（预期年化 <code>m = 20%</code>、波动 <code>s = 15%</code>、无风险利率 <code>r = 6%</code>），连续凯利公式照样会吐出一个吓人的数字：<code>f* = 6.22×</code> 杠杆！为什么绝不能信？因为公式隐含了「价格连续不跳空、每毫秒无摩擦调仓」的幻想。1987 年 10 月黑色星期一单日暴跌 <strong>−23%</strong>，市场根本不给调仓机会——就连当时合规的 <strong>2.0×</strong> 杠杆账户（本金 50、借 50 买 100 股票，暴跌后股票剩 77、还欠 50 债、本金仅剩 27）都在一瞬间被动跳升到 <code>77 / 27 = 2.85×</code> 杠杆，而敢按 6.22× 满凯利开仓的人当场穿仓归零！
+            即便给巴菲特的伯克希尔套上保守的连续参数（预期年化 <code>m = 20%</code>、波动 <code>s = 15%</code>、无风险利率 <code>r = 6%</code>），
+          </p>
+          <p>
+            连续凯利公式照样会吐出一个吓人的数字：<code>f* = 6.22×</code> 杠杆！
+          </p>
+          <p>
+            为什么绝不能信？因为公式隐含了「价格连续不跳空、每毫秒无摩擦调仓」的幻想。1987 年黑色星期一单日暴跌 <strong>−23%</strong>，市场根本不给调仓机会。
+          </p>
+          <p>
+            就连当时合规的 <strong>2.0×</strong> 杠杆账户也在瞬间被动跳升到 <code>77 / 27 = 2.85×</code> 杠杆，而敢按 6.22× 满凯利开仓的人当场穿仓归零！
           </p>
           <p>
             <strong>案例 2 · 借钱利息立刻把杠杆腰斩（[Doc04-Kelly, Ex. 7.2, p.26]）：</strong>
-            标普 500（<code>m = 11%, s = 15%, r = 6%</code>）在理想无利差下算出满凯利杠杆 <strong>2.22×</strong>；但现实中借钱加杠杆的融资利率高于存款利率——仅仅加上 <strong>+2%</strong> 借贷利差（<code>r_b = 8%</code>），理论满凯利杠杆立刻腰斩至 <strong>1.33×</strong>（若利差再宽一点，最优杠杆直接被「拐点」钉死在无杠杆 <strong>1.00×</strong>）。此外，在多资产凯利矩阵 <code>F* = C⁻¹(M − R)</code> 中，一旦同时塞进几乎同步涨跌的“双胞胎资产”（如 30:1 联动的 BRK.A 与 BRK.B），协方差矩阵求逆会因为分母归零而立刻奇异崩溃（<code>[Doc04-Kelly, §8, p.34–35]</code>）。
+            标普 500（<code>m = 11%, s = 15%, r = 6%</code>）无利差时满凯利杠杆为 <strong>2.22×</strong>。
+          </p>
+          <p>
+            但仅仅加上 <strong>+2%</strong> 借贷利差（<code>r_b = 8%</code>），理论满凯利杠杆立刻腰斩至 <strong>1.33×</strong>；利差再宽则被钉死在无杠杆 <strong>1.00×</strong>。
+          </p>
+          <p>
+            此外，在多资产凯利矩阵 <code>F* = C⁻¹(M − R)</code> 中，一旦同时塞进几乎同步涨跌的“双胞胎资产”（如 30:1 联动的 BRK.A 与 BRK.B），协方差矩阵求逆会因为分母归零而立刻奇异崩溃（<code>[Doc04-Kelly, §8, p.34–35]</code>）。
           </p>
         </CalloutBox>
       </section>
@@ -107,14 +128,23 @@ export const lesson08: LessonDefinition = {
           凯利公式还有一个现实软肋：它假设市场的波动率 <code>σ</code> 是一个不变的常数。可真实市场（尤其是股市和加密货币）平时风平浪静，风暴一来波动率能在几天内暴涨 3 到 5 倍——昨晚还「温和」的仓位，今早突然变成了致命重仓。
         </p>
         <p>
-          现代机构与顶级趋势基金（CTA）最常用的动态护盾叫做<strong>波动率目标化（Volatility Targeting，<code>[Doc06-VolTarget]</code>）</strong>。它的直觉像汽车巡航控速：<strong>路面平稳就按正常仓位开，一旦路面积水颠簸（波动率飙升），立刻自动缩减仓位，让组合每天承担的真实风险始终盯紧一个固定的年化目标（如 10%）</strong>：
+          现代机构与趋势基金（CTA）最常用的动态护盾叫做<strong>波动率目标化（Volatility Targeting，<code>[Doc06-VolTarget]</code>）</strong>。
+        </p>
+        <p>
+          它的直觉像汽车巡航控速：<strong>路面平稳按正常仓位开，一旦颠簸（波动率飙升）立刻缩仓，让组合每日承担的风险盯紧固定年化目标（如 10%）</strong>：
         </p>
         <pre className="basis-formula">w_t = min( σ_target / σ_{'{t−2}'},  w_max )</pre>
         <p>
-          注意公式下标里那个极其讲究的 <strong><code>t − 2</code></strong>（而不是 <code>t</code> 或 <code>t − 1</code>）：为了杜绝任何偷看未来、留足整整 24 小时真实下单调仓时间，今天 <code>t</code> 的仓位权重只能用<strong>前天收盘（<code>t − 2</code>）之前</strong>算出的波动率 <code>σ_{'{t−2}'}</code>——具体采用“越近的行情越看重、越远的行情权重指数衰减”的<strong>指数加权移动平均（EWMA，默认每往前 20 个交易日权重减半，外加 270 天预热期）</strong>。
+          注意公式下标里极其讲究的 <strong><code>t − 2</code></strong>（而不是 <code>t</code> 或 <code>t − 1</code>）：今天 <code>t</code> 的仓位权重只能用<strong>前天收盘（<code>t − 2</code>）之前</strong>算出的波动率 <code>σ_{'{t−2}'}</code>。
         </p>
         <p>
-          在 1927–2017 年长达 90 年的美股实证中，这套极其简单的规则交出了惊艳答卷：同等 10% 真实波动率下，年化夏普从 <strong>0.40 提升至 0.48–0.51</strong>（日度超额收益 Alpha <code>+0.64 bp</code>，即万分之 0.64，Newey–West 稳健统计显著性 <code>t = 3.05</code>），衡量“风险本身忽大忽小有多剧烈”的<strong>波动率的波动（Vol of Vol）</strong>从 <strong>4.6% 骤降至 1.8%</strong>，最大回撤与 1%/5% 极端左尾全面收窄。
+          这组参数采用 20 日半衰期 EWMA 与 270 天预热期，既杜绝偷看未来，也为真实下单调仓留足整整 24 小时执行窗口。
+        </p>
+        <p>
+          在 1927–2017 年长达 90 年的美股实证中，同等 10% 真实波动率下，年化夏普从 <strong>0.40 提升至 0.48–0.51</strong>（日度 Alpha <code>+0.64 bp</code>，<code>t = 3.05</code>）。
+        </p>
+        <p>
+          同时，<strong>波动率的波动（Vol of Vol）</strong>从 <strong>4.6% 骤降至 1.8%</strong>，最大回撤与 1%/5% 极端左尾也全面收窄。
         </p>
         <p>
           它凭什么在股市上「免费提夏普」？背后藏着一条清晰的三步因果链（<code>[Doc06-VolTarget, p.17–19]</code>）：
@@ -139,10 +169,16 @@ export const lesson08: LessonDefinition = {
         </p>
         <ul>
           <li>
-            <strong>Lab 8A 动手任务：</strong>先观察精确估计（<code>α_m = 1.0</code>）下 5 条对数曲线和下方数据表（特别注意对比 2.2× 过配的「算术均值」与「中位数」有多悬殊！）；然后点击右上角<strong>「高估一倍 α=0.5」</strong>（或拖动 <code>α_m</code> 滑块到 0.50），亲眼见证满凯利跌入零增长震荡、1.5× 凯利暴毙，而 <strong>0.5× 半凯利依然稳稳领跑</strong>！
+            <strong>Lab 8A 动手任务：</strong>先观察默认「2.00× 超满凯利破产边缘」下 5 条对数曲线的惨烈对比（留意 2.2× 的算术均值与中位数有多悬殊）。
+            <ul>
+              <li>将「实盘仓位倍数 c」往左拉回 <strong>0.50× 半凯利</strong>完成闯关，再点右上角<strong>「高估一倍 α=0.5」</strong>见证半凯利稳稳反超满凯利！</li>
+            </ul>
           </li>
           <li>
-            <strong>Lab 8B 动手任务：</strong>先看「风险资产（美股/加密）」下动态权重 <code>w_t</code> 如何在暴跌期迅速缩仓、把夏普与回撤双双改善；再点击切换到<strong>「非风险资产（1964–1980 债券低波慢熊反例）」</strong>——盯紧第二张仓位图，看看算法如何在低波阴跌期把杠杆拉满反而拖累了夏普！
+            <strong>Lab 8B 动手任务：</strong>先看「风险资产（美股/加密）」下动态权重 <code>w_t</code> 如何在暴跌期迅速缩仓、双双改善夏普与回撤。
+            <ul>
+              <li>再切换到<strong>「非风险资产（1964–1980 债券低波慢熊反例）」</strong>，盯紧第二张仓位图，看看算法如何在低波阴跌期拉满杠杆反拖累夏普！</li>
+            </ul>
           </li>
         </ul>
 
@@ -158,7 +194,10 @@ export const lesson08: LessonDefinition = {
           </p>
           <ul>
             <li>
-              <strong>非风险资产（国债、外汇、大宗商品）没有杠杆效应：</strong>当原油或黄金放量暴涨带动波动率上升时，<code>1/σ</code> 算法反而会被迫<strong>逆势砍仓</strong>——在 <code>[Doc06-VolTarget, Exhibit 19]</code> 中，非风险资产的 <code>1/σ</code> 仓位与过去 1–12 个月收益的相关系数<strong>普遍为负</strong>，本质上偷偷下了一个<strong>逆动量 / 均值回归赌注</strong>！
+              <strong>非风险资产（国债、外汇、大宗商品）没有杠杆效应：</strong>原油或黄金放量暴涨带动波动率上升时，<code>1/σ</code> 算法反而会被迫<strong>逆势砍仓</strong>。
+              <ul>
+                <li>在 <code>[Doc06-VolTarget, Exhibit 19]</code> 中，非风险资产的 <code>1/σ</code> 仓位与过去 1–12 个月收益的相关系数<strong>普遍为负</strong>，本质上偷偷下了<strong>逆动量赌注</strong>！</li>
+              </ul>
             </li>
             <li>
               <strong>1964–1980 美国国债「低波动慢熊反噬」：</strong>在那十余年通胀抬升周期里，美债呈现出「持续负超额收益 + 极低波动率」的致命组合。波动率目标算法只盯着低波动率，机械地把名义杠杆加到极高，成倍放大了慢熊亏损，导致 1963–2017 全样本美债缩放后夏普<strong>不升反降</strong>。
@@ -167,7 +206,10 @@ export const lesson08: LessonDefinition = {
               <strong>就连美股也有 30 年例外：</strong>在 <strong>1957–1987</strong> 长达三十年的美股子区间里，波动率目标并未跑赢未缩放基准的夏普比率！
             </li>
             <li>
-              <strong>它真正跨资产 100% 稳健的礼物是什么？</strong>是把<strong>波动率的波动（Vol of Vol）普遍砍半以上</strong>（美股 <code>4.6% → 1.8%</code>、10 年美债期货 <code>2.5% → 1.2%</code>）并削薄极端肥尾——注意它<strong>同时砍掉了左尾暴跌与右尾彩票暴涨</strong>，所以最受厌恶暴跌的稳健型投资者欢迎。若在经典的「60% 股 + 40% 债」或「各资产平摊风险（风险平价）」组合上再叠一层「组合级二次波动率缩放」，还能动态对冲股债突然同步暴跌的联动风险，做到<strong>左尾保护幅度大于右尾缩减幅度</strong>。
+              <strong>它真正跨资产 100% 稳健的礼物是什么？</strong>是把<strong>波动率的波动（Vol of Vol）普遍砍半以上</strong>（美股 <code>4.6% → 1.8%</code>、10 年美债期货 <code>2.5% → 1.2%</code>）并削薄肥尾。
+              <ul>
+                <li>注意它<strong>同时砍掉了左尾暴跌与右尾暴涨</strong>；若在 60/40 或风险平价上叠加「组合级二次波动率缩放」，就能动态对冲股债同步暴跌，做到<strong>左尾保护大于右尾缩减</strong>。</li>
+              </ul>
             </li>
           </ul>
         </CalloutBox>
@@ -178,7 +220,10 @@ export const lesson08: LessonDefinition = {
               <strong>硬性截止期限目标（Browne 1996）：</strong>如果你必须在 <code>n = 10</code> 局内把 1 元变成 1,024 元，只有每局孤注一掷全押 <code>f = 1</code> 才有非零胜算（<code>p¹⁰</code>），满凯利在内的一切 <code>f &lt; 1</code> 成功率严格为 <strong>0%</strong>（<code>[Doc04-Kelly, p.11–12]</code>）。
             </li>
             <li>
-              <strong>极短样本下并不占优：</strong>在 <code>n = 1</code> 或 <code>n = 2</code> 步短局里，除了极个别特殊点外，总存在比凯利更大或更小的仓位在超过一半的时间里跑赢满凯利（<code>[Doc04-Kelly, p.14]</code>）；即便在 <code>n = 10,000</code> 步里，若目标改为「恰好在第 10,000 步期末翻倍」，0.585× 低配凯利（79.47%）也打败了满凯利（74.33%，<code>[Doc04-Kelly, p.10–11]</code>）。
+              <strong>极短样本下并不占优：</strong>在 <code>n = 1</code> 或 <code>n = 2</code> 步短局里，总存在其他仓位在超过一半时间里跑赢满凯利（<code>[Doc04-Kelly, p.14]</code>）。
+              <ul>
+                <li>即便在 <code>n = 10,000</code> 步里，若目标改为「恰好在第 10,000 步期末翻倍」，0.585× 低配凯利（79.47%）也打败了满凯利（74.33%，<code>[Doc04-Kelly, p.10–11]</code>）。</li>
+              </ul>
             </li>
             <li>
               <strong>跳空、离散强平与单笔超额亏损：</strong>只要标的可能隔夜跳空或加密插针（且高杠杆下亏损可吞光保证金触发交易所强平），连续无跳空凯利给出的极高倍数就是毒药，必须叠加硬杠杆上限与极端尾部保证金约束（我们将在第 10 课用极值理论 GEV 给它装上最终安全阀）。

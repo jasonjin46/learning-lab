@@ -20,6 +20,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { BarChartSvg, LineChartSvg, type ChartSeries } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateLesson05Challenge } from '../math/challenges';
 
 type ActivePanel = 'blind' | 'sensitivity';
 type StrategyId = 'A' | 'B' | 'C';
@@ -31,9 +33,9 @@ const BLIND_NAMES: Record<StrategyId, string> = {
 };
 
 const STRATEGY_COLORS: Record<StrategyId, string> = {
-  A: '#2563eb',
-  B: '#0f766e',
-  C: '#7c3aed',
+  A: 'var(--accent-primary)',
+  B: 'var(--accent-positive)',
+  C: 'var(--accent-purple)',
 };
 
 function fmtPct(v: number, digits = 1): string {
@@ -80,7 +82,7 @@ export function Sim05StrategyDiagnostics() {
       strategies.map((s) => ({
         id: s.id,
         label: revealed ? `${BLIND_NAMES[s.id]}（${s.revealedArchetype.split('（')[0]}）` : BLIND_NAMES[s.id],
-        color: revealed && s.id === 'A' ? '#be123c' : STRATEGY_COLORS[s.id],
+        color: revealed && s.id === 'A' ? 'var(--accent-danger)' : STRATEGY_COLORS[s.id],
         values: s.equityCurve,
         strokeWidth: selectedId === s.id ? 2.8 : 1.9,
         opacity: selectedId && selectedId !== s.id ? 0.55 : 0.95,
@@ -98,12 +100,12 @@ export function Sim05StrategyDiagnostics() {
           label: `${(bin.binMid * 100).toFixed(0)}%`,
           value: bin.count,
           color: isDeepLeftTail
-            ? '#be123c'
+            ? 'var(--accent-danger)'
             : isRightTail
-              ? '#0f766e'
+              ? 'var(--accent-positive)'
               : bin.binMid < 0
-                ? '#d97706'
-                : '#2563eb',
+                ? 'var(--accent-warning)'
+                : 'var(--accent-primary)',
         };
       }),
     [activeHistStrategy],
@@ -249,6 +251,16 @@ export function Sim05StrategyDiagnostics() {
       ? minTrlRes.years / minTrlRes.normalYears
       : 1;
 
+  const challenge = useMemo(
+    () => evaluateLesson05Challenge({ selectedId, revealed }),
+    [selectedId, revealed],
+  );
+
+  const resetChallenge = () => {
+    setActivePanel('blind');
+    handleResetBlind();
+  };
+
   return (
     <section className="sim-card" aria-label="策略非正态夏普与 PSR 体检互动模拟器">
       <div className="sim-header">
@@ -293,7 +305,7 @@ export function Sim05StrategyDiagnostics() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(215px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 215px), 1fr))',
               gap: '0.85rem',
             }}
           >
@@ -354,7 +366,7 @@ export function Sim05StrategyDiagnostics() {
                           width: 10,
                           height: 10,
                           borderRadius: '50%',
-                          background: revealed && s.id === 'A' ? '#be123c' : STRATEGY_COLORS[s.id],
+                          background: revealed && s.id === 'A' ? 'var(--accent-danger)' : STRATEGY_COLORS[s.id],
                         }}
                       />
                       {BLIND_NAMES[s.id]}
@@ -475,7 +487,7 @@ export function Sim05StrategyDiagnostics() {
               height={265}
               xLabels={(idx) => (idx === 0 ? '起点' : `第 ${idx} 月`)}
               yFormat={(v) => v.toFixed(2)}
-              horizontalGuides={[{ y: 1.0, label: '本金线 1.00', color: '#a8a29e' }]}
+              horizontalGuides={[{ y: 1.0, label: '本金线 1.00', color: 'var(--chart-label)' }]}
               ariaLabel="三只匿名策略三年净值曲线对比"
             />
             <div className="chart-legend">
@@ -542,9 +554,9 @@ export function Sim05StrategyDiagnostics() {
                         style={{
                           background:
                             s.id === 'A'
-                              ? 'rgba(190, 18, 60, 0.04)'
+                              ? 'var(--accent-danger-soft)'
                               : s.id === 'B'
-                                ? 'rgba(15, 118, 110, 0.05)'
+                                ? 'var(--accent-positive-soft)'
                                 : undefined,
                         }}
                       >
@@ -867,7 +879,7 @@ export function Sim05StrategyDiagnostics() {
                 {
                   id: 'normal-psr',
                   label: '正态假定 PSR（忽略偏度峰度）',
-                  color: '#94a3b8',
+                  color: 'var(--ink-faint)',
                   values: psrCurveData.normalCurve,
                   strokeWidth: 2,
                   dashed: true,
@@ -875,7 +887,7 @@ export function Sim05StrategyDiagnostics() {
                 {
                   id: 'true-psr',
                   label: `真实非正态 PSR（γ₃=${skewness.toFixed(2)}, γ₄=${effectiveKurtosis.toFixed(1)}）`,
-                  color: psrRes.psr >= 0.95 ? '#0f766e' : '#be123c',
+                  color: psrRes.psr >= 0.95 ? 'var(--accent-positive)' : 'var(--accent-danger)',
                   values: psrCurveData.trueCurve,
                   strokeWidth: 2.8,
                 },
@@ -885,25 +897,25 @@ export function Sim05StrategyDiagnostics() {
               yMax={102}
               xLabels={(idx) => `${((psrCurveData.monthGrid[idx] ?? 6) / 12).toFixed(1)}年`}
               yFormat={(v) => `${v.toFixed(0)}%`}
-              horizontalGuides={[{ y: 95, label: '95% 显著门槛', color: '#0f766e' }]}
+              horizontalGuides={[{ y: 95, label: '95% 显著门槛', color: 'var(--accent-positive)' }]}
               verticalGuides={[
                 {
                   xIndex: psrCurveData.currentIdx,
                   label: `当前 ${(monthsN / 12).toFixed(1)} 年`,
-                  color: '#1d4ed8',
+                  color: 'var(--accent-primary)',
                 },
               ]}
               ariaLabel="正态假定与非正态真实 PSR 随观测年限变化曲线"
             />
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#94a3b8' }} />
+                <span className="legend-swatch" style={{ background: 'var(--ink-faint)' }} />
                 <span>正态假定 PSR（虚线）</span>
               </span>
               <span className="legend-item">
                 <span
                   className="legend-swatch"
-                  style={{ background: psrRes.psr >= 0.95 ? '#0f766e' : '#be123c' }}
+                  style={{ background: psrRes.psr >= 0.95 ? 'var(--accent-positive)' : 'var(--accent-danger)' }}
                 />
                 <span>真实非正态 PSR（实线）</span>
               </span>
@@ -946,6 +958,28 @@ export function Sim05StrategyDiagnostics() {
           </div>
         </div>
       )}
+
+      <div className="sim-body" style={{ paddingTop: 0 }}>
+        <ChallengeCard
+          courseSlug="quant-intuition"
+          lessonId={challenge.lessonId}
+          challengeId={challenge.challengeId}
+          title="闯关任务：用 X 光体检识破“压路机前捡硬币”，选中真稳健策略"
+          goal="在 Panel A 盲测中点击选中一只策略并「揭晓 X 光体检报告」，识破高胜率负偏陷阱，最终选中真实非正态 PSR(0.5) ≥ 95% 的「策略乙」。"
+          isSolved={challenge.isSolved}
+          checklist={challenge.checklist}
+          progressLabel={challenge.progressLabel}
+          hint={
+            activePanel === 'sensitivity'
+              ? '请切回「Panel A · 盲测三策略体检台」完成盲选与 X 光揭晓任务！'
+              : !revealed
+                ? '先点击你认为最稳健的策略卡片，再点击蓝色「揭晓 X 光体检报告」按钮看看三者的偏度与峰度！'
+                : '看到真相了吗？策略甲虽然表观夏普和月胜率最高，却暗藏左尾暴雷导致真实 PSR 跌破 95%；点击选中正偏厚右尾的「策略乙」即可通关！'
+          }
+          insightSummary="恭喜通关！点估计夏普对“左尾暴雷”完全失明：策略甲用 92% 月胜率伪装稳健，真实非正态 PSR 却不及格；反而是胜率平平的策略乙凭借正偏度 γ₃ > 0 压缩了误差棒，拿下最高真实 PSR 与最短实盘验证期。"
+          onResetChallenge={resetChallenge}
+        />
+      </div>
     </section>
   );
 }

@@ -17,7 +17,9 @@ export const lesson07: LessonDefinition = {
       <section className="lesson-section">
         <h2>1. 「划出测试集」为什么还是会在实盘惨死？</h2>
         <p>
-          学完第 6 课，你已经知道在一段历史数据上反复调参数很容易刷出假圣杯。于是几乎所有新手（甚至不少从业多年的交易员）都会自然想到一个听起来无懈可击的办法：
+          学完第 6 课，你已经知道在历史数据上反复调参很容易刷出假圣杯。于是几乎所有新手都会想到一个看似无懈可击的办法：
+        </p>
+        <p>
           <strong>「我把历史数据切成两半！前 70% 当训练集（In-Sample，简称 IS）用来调参数，后 30% 当测试集（Out-of-Sample，简称 OOS / Holdout）锁起来考试，两段都赚钱总行了吧？」</strong>
         </p>
         <p>
@@ -25,10 +27,19 @@ export const lesson07: LessonDefinition = {
           <strong>绝大多数人把期末考卷当成了可以无限次重考、考完还能翻答案改错的模拟卷。</strong>
         </p>
         <p>
-          回想一下你平时调策略的真实画面：你在训练集里找了一组均线参数，放到测试集一跑——「哎呀亏了，肯定是止损设窄了」，于是回去改一下止损再跑测试集；还是不够漂亮，再加个波动率过滤条件跑一次……不知不觉，你在同一段「样本外测试集」上反复试了二三十次，直到终于有一组参数在训练集和测试集上<strong>双双划出完美斜线</strong>。你长舒一口气：「太好了，通过样本外检验！」
+          回想一下平时调策略的真实画面：你在训练集里找了一组均线参数，放到测试集一跑——「哎呀亏了，肯定是止损设窄了」，于是回去改一下止损再跑测试集；还是不够漂亮，再加个波动率过滤条件跑一次……
         </p>
         <p>
-          但数学给出的判决非常无情（<code>[Doc01-DSR, p.4, 6]</code>、<code>[Doc03-Pseudo, p.4–5]</code>）：在常见的 95% 置信度（允许 5% 假阳性）下，只要你在同一份留出测试集（甚至连同防复杂打折的 AIC 信息准则）上反复筛选大约 <strong>20 次</strong>，撞出一个「纯属运气、年化夏普大于 2.0、样本内外双双漂亮」的假圣杯就从罕见小概率变成了<strong>数学期望上的必然事件</strong>。测试集在被你偷看第二遍的那一刻，就已经悄悄变成了训练集的一部分——这叫做<strong>盲考污染（Holdout Contamination）</strong>。
+          不知不觉，你在同一段「样本外测试集」上反复试了二三十次，直到终于有一组参数在训练集和测试集上<strong>双双划出完美斜线</strong>。你长舒一口气：「太好了，通过样本外检验！」
+        </p>
+        <p>
+          但数学判决非常无情（<code>[Doc01-DSR, p.4, 6]</code>、<code>[Doc03-Pseudo, p.4–5]</code>）：在 95% 置信度下，只要在同一份留出测试集（甚至连同 AIC 准则）上反复筛选约 <strong>20 次</strong>：
+        </p>
+        <p>
+          撞出一个「纯属运气、样本内外双双漂亮」的假圣杯就会变成<strong>数学期望上的必然事件</strong>。
+        </p>
+        <p>
+          测试集在被你偷看第二遍的那一刻，就已经悄悄变成了训练集的一部分——这叫做<strong>盲考污染（Holdout Contamination）</strong>。
         </p>
 
         <CalloutBox kind="pitfall" title="比代码 Bug 更隐蔽的作弊者：研究员的「大脑记忆污染」">
@@ -36,7 +47,10 @@ export const lesson07: LessonDefinition = {
             就算你把代码写得滴水不漏——程序严格只读 2015–2019 年数据，2020–2024 年一字节都没碰过——你的测试集依然可能早就被污染了。
           </p>
           <p>
-            学者 Schorfheide &amp; Wolpin（被 <code>[Doc02-PBO, p.6–7]</code> 重点援引）一针见血地指出：<strong>经验越丰富的研究员，大脑里记得的历史行情越多。</strong>你早已记得 2020 年 3 月 12 日加密闪崩、2021 年超级牛市、2022 年 LUNA/FTX 连环雷和美联储暴力加息。当你在白板上构思「高波动时自动减仓、急跌后等一周再抄底」的规则时，哪怕代码从未读取 2020 年以后的数据，你的<strong>大脑本身就已经把未来考题泄露给了模型</strong>。
+            学者 Schorfheide &amp; Wolpin（被 <code>[Doc02-PBO, p.6–7]</code> 重点援引）一针见血地指出：<strong>经验越丰富的研究员，大脑里记得的历史行情越多。</strong>
+          </p>
+          <p>
+            你早已记得 2020-03-12 闪崩、2021 年超级牛市、2022 年 LUNA/FTX 连环雷和美联储加息。当你构思「高波动减仓、急跌等一周再抄底」时，哪怕代码从未读取 2020 年以后的数据，你的<strong>大脑本身就已经把未来考题泄露给了模型</strong>。
           </p>
         </CalloutBox>
 
@@ -77,14 +91,27 @@ export const lesson07: LessonDefinition = {
         </p>
         <ul>
           <li>
-            <strong>代价 1 · 样本预热损耗与过度换参：</strong>每次滚动都要白白吃掉一段初始预热窗口，而且高频重优化本身可能把参数「追高杀跌」调废。在加密永续套利实证中（<code>[Doc07-PerpFund, App. C.1, p.67–70]</code>），研究者用过去 6 个月滚动在 351 组开平仓阈值中寻优做 Walk-Forward，结果不仅损失 6 个月样本，在 5 个主流币中有 <strong>4 个没跑赢不用调任何参数的理论基准模型</strong>。
+            <strong>代价 1 · 样本预热损耗与过度换参：</strong>每次滚动都要白白吃掉一段初始预热窗口，而且高频重优化本身可能把参数「追高杀跌」调废。
+            <ul>
+              <li>
+                在加密永续套利实证中（<code>[Doc07-PerpFund, App. C.1, p.67–70]</code>），研究者用过去 6 个月在 351 组阈值中滚动寻优，结果在 5 个主流币中有 <strong>4 个没跑赢零参数理论基准</strong>。
+              </li>
+            </ul>
           </li>
           <li>
-            <strong>代价 2 · 「二阶偷看」依然能毁掉 Walk-Forward：</strong>如果你跑完一次 Walk-Forward 发现拼接曲线不好看，于是回头反复修改「训练窗口改成 120 天还是 240 天」「滚动步长改 30 天还是 60 天」「参数搜索上下限收窄一点」……恭喜你，你又把整个 Walk-Forward 考卷污染成了一张大号训练集！
+            <strong>代价 2 · 「二阶偷看」依然能毁掉 Walk-Forward：</strong>如果跑完一次 Walk-Forward 嫌曲线不够好看，就回头反复改「训练窗口 120/240 天」「步长 30/60 天」「搜索上下限」……
+            <ul>
+              <li>
+                恭喜你，你又把整个 Walk-Forward 考卷污染成了一张大号训练集！
+              </li>
+            </ul>
           </li>
         </ul>
         <p>
-          真正无懈可击的黄金标准是什么？是 Leinweber &amp; Sisk 提出的<strong>模型隔离（Model Sequestration，见 <code>[Doc03-Pseudo, p.5]</code>）</strong>：先把完整策略参数公开发布或时间戳封印，然后老老实实等上 6 个月尚未诞生的纯未来真实行情——因为谁也无法把还没发生的历史写进模型里。
+          真正无懈可击的黄金标准是 Leinweber &amp; Sisk 提出的<strong>模型隔离（Model Sequestration，<code>[Doc03-Pseudo, p.5]</code>）</strong>：
+        </p>
+        <p>
+          先把完整策略参数公开发布或时间戳封印，然后老老实实等上 6 个月尚未诞生的纯未来真实行情——因为谁也无法把还没发生的历史写进模型里。
         </p>
       </section>
 
@@ -94,7 +121,10 @@ export const lesson07: LessonDefinition = {
           可是在真正掏钱实盘或等待半年之前，手头只有一份有限的历史数据，我们怎么知道自己的选参流程到底是不是在「挑运气」？
         </p>
         <p>
-          Bailey、Borwein、López de Prado 与 Zhu 在 <code>[Doc02-PBO]</code> 中提出了一个极其巧妙、不挑策略类型也不假设正态分布的通用审计工具——<strong>组合对称交叉验证（Combinatorially Symmetric Cross-Validation，简称 CSCV）</strong>，并用它算出了大名鼎鼎的<strong>回测过拟合概率（Probability of Backtest Overfitting，简称 PBO）</strong>。
+          Bailey、Borwein、López de Prado 与 Zhu 在 <code>[Doc02-PBO]</code> 中提出了不挑策略类型也不假设正态分布的通用审计工具——<strong>组合对称交叉验证（CSCV）</strong>。
+        </p>
+        <p>
+          它基于有限历史构造上万场对称考卷，直接算出大名鼎鼎的<strong>回测过拟合概率（Probability of Backtest Overfitting，简称 PBO）</strong>。
         </p>
         <p>
           把复杂数学翻译成大白话，它只做四件事：
@@ -104,13 +134,28 @@ export const lesson07: LessonDefinition = {
             <strong>全员老实交卷：</strong>把你试过的<strong>全部 N 组候选参数</strong>（连失败的也不能藏！）按时间对齐排成一张 <code>T × N</code> 的成绩单矩阵。
           </li>
           <li>
-            <strong>均匀切块、对称组卷：</strong>把历史时间顺序均分成偶数 <code>S</code> 块（比如 8 块、10 块，论文标准是 <strong>16 块</strong>）。每次挑出恰好一半（<code>S/2</code> 块）拼成「训练集考卷」，剩下另一半拼成「样本外考卷」。所有可能的对称切法一共有 <code>C(S, S/2)</code> 种——当 <code>S=8</code> 时是 70 场考试，<code>S=10</code> 时是 252 场考试，而论文标准 <code>S=16</code> 时精确对应 <strong>12,870 场对称考试</strong>！（顺带一提，我们在 100% 精读原论文时发现原文 p.11 和 p.22 两处把 12,870 误印成了 12,780，本课数学引擎已严格修正。）
+            <strong>均匀切块、对称组卷：</strong>把历史均分成偶数 <code>S</code> 块（论文标准 <strong>16 块</strong>），每次挑一半（<code>S/2</code> 块）拼成「训练集」、另一半拼成「样本外」，共有 <code>C(S, S/2)</code> 种切法。
+            <ul>
+              <li>
+                <code>S=8</code> 对应 70 场考试，<code>S=10</code> 对应 252 场，而 <code>S=16</code> 精确对应 <strong>12,870 场对称考试</strong>！（注：原论文 p.11/p.22 两处误印为 12,780，本课引擎已修正。）
+              </li>
+            </ul>
           </li>
           <li>
-            <strong>盯紧「训练集第一名」的样本外排名：</strong>在每一场考卷里，挑出训练集成绩最耀眼的 1 号冠军，然后立刻翻开它的样本外成绩单——看它在这 N 个对手里排第几。把它换算成一个以 0 为分界线的排名打分（行话叫<strong>对数几率 Logit，记作 λ</strong>）：如果它在样本外连<strong>中位数（前 50%）都保不住</strong>（对应 <code>λ &lt; 0</code>），说明这一场考试发生了典型过拟合。
+            <strong>盯紧「训练集第一名」的样本外排名：</strong>在每场考卷里挑出训练集冠军，然后翻开它的样本外排名，换算成以 0 为界线的<strong>对数几率 Logit（λ）</strong>。
+            <ul>
+              <li>
+                如果它在样本外连<strong>中位数（前 50%）都保不住</strong>（<code>λ &lt; 0</code>），说明该场考试发生了过拟合。
+              </li>
+            </ul>
           </li>
           <li>
-            <strong>四维联合体检：</strong>在全部上百甚至上万场考卷中，训练集冠军掉出样本外前 50% 的比例，就是 <strong>PBO 过拟合概率 φ</strong>。再配合<strong>样本外亏损概率</strong>、<strong>回测→实盘衰减斜率 β</strong>（负数表示回测越靓、实盘越惨），以及<strong>二阶随机占优（SD2，检验「按回测挑冠军」到底打不打得过「闭眼随机抓阄」）</strong>，四张体检单一起看，假圣杯瞬间无所遁形。
+            <strong>四维联合体检：</strong>所有考卷中冠军掉出前 50% 的比例即为 <strong>PBO（φ）</strong>。
+            <ul>
+              <li>
+                配合<strong>样本外亏损率</strong>、<strong>衰减斜率 β</strong> 与<strong>二阶随机占优 SD2</strong>（检验选优是否打得过瞎蒙）联合读图，假圣杯瞬间无所遁形。
+              </li>
+            </ul>
           </li>
         </ol>
       </section>
@@ -143,10 +188,20 @@ export const lesson07: LessonDefinition = {
           </p>
           <ul>
             <li>
-              <strong>实验一（纯随机游走，零真实规律）：</strong>仅靠暴力跑完 8,800 组参数，最优配置竟交出了年化 <strong>SR = 1.27</strong>、<strong>PSR 统计量 (z) = 2.83（随机撞出概率 p &lt; 1%）</strong> 的亮眼成绩单！单看传统指标，几乎任何基金评审都会心动。但一进 CSCV 照妖镜立即现形：<strong>PBO 高达 55%</strong>、<strong>样本外亏损概率 53%</strong>、<strong>IS→OOS 衰减斜率 −0.61</strong>（样本内越亮眼、样本外越惨），二阶随机占优 <code>SD2 = −0.085</code>（彻底不如闭眼随机选）。
+              <strong>实验一（纯随机游走，零真实规律）：</strong>暴力跑完 8,800 组参数，最优配置交出 <strong>SR = 1.27</strong>、<strong>PSR z = 2.83（p &lt; 1%）</strong> 的成绩单，传统评审几乎都会心动。
+              <ul>
+                <li>
+                  但一进 CSCV 照妖镜立即现形：<strong>PBO = 55%</strong>、<strong>样本外亏损率 53%</strong>、<strong>衰减斜率 −0.61</strong>，<code>SD2 = −0.085</code>（彻底不如闭眼瞎选）。
+                </li>
+              </ul>
             </li>
             <li>
-              <strong>实验二（人为植入真实月初 5 日 +0.25σ 上涨信号）：</strong>同样跑 8,800 组搜索，表面夏普为 <strong>SR = 1.54、PSR 统计量 (z) = 3.30</strong>——跟实验一的 1.27 看上去相差无几！但 CSCV 立刻把真伪劈开两半：PBO 骤降至 <strong>13%</strong>、样本外亏损概率降至 <strong>13%</strong>，二阶随机占优大幅转正至 <code>SD2 = +0.60</code>。
+              <strong>实验二（植入月初 5 日 +0.25σ 真实信号）：</strong>表面夏普为 <strong>SR = 1.54、PSR z = 3.30</strong>——与实验一的 1.27 肉眼难分！
+              <ul>
+                <li>
+                  但 CSCV 立刻把真伪劈开两半：PBO 骤降至 <strong>13%</strong>、样本外亏损率降至 <strong>13%</strong>，<code>SD2 = +0.60</code> 大幅转正。
+                </li>
+              </ul>
             </li>
           </ul>
           <p>
@@ -164,10 +219,20 @@ export const lesson07: LessonDefinition = {
         <CalloutBox kind="boundary" title="CSCV / PBO 的五大硬边界与 Strathern 定律禁令">
           <ol>
             <li>
-              <strong>「全员高手池」高 PBO 误报（必须联查 OOS 亏损率）：</strong>就像你刚才在模拟器里点到的第三个标签，如果池里 24 个候选策略<strong>个个都是夏普 2.5 的真高手</strong>，彼此实力难分伯仲，那么训练集里险胜拿第一的策略在样本外跌出前 50% 的概率照样接近 50%（高 PBO）。但这绝不意味着策略会亏钱，只说明「在这堆高手里硬挑第 1 名没有意义，不如直接等权分散」。反之，如果池里全是亏钱垃圾、只是某个策略「亏得最稳定地少」，PBO 甚至可能很低——所以<strong>永远要把 PBO、样本外亏损率、SD2 绑在一起看</strong>。
+              <strong>「全员高手池」高 PBO 误报（必须联查 OOS 亏损率）：</strong>如果池里 24 个策略<strong>个个都是夏普 2.5 的真高手</strong>，训练集险胜者在样本外掉出前 50% 的概率照样近 50%（高 PBO）。
+              <ul>
+                <li>
+                  但这只说明“硬挑第 1 名没意义，不如等权分散”；反之若池里全是垃圾只是某只“亏得最少”，PBO 也可能很低——<strong>必须把 PBO、OOS 亏损率、SD2 绑在一起看</strong>。
+                </li>
+              </ul>
             </li>
             <li>
-              <strong>Strathern 定律（古德哈特定律）红线——严禁拿 PBO 当优化目标！</strong>人类学家 Marilyn Strathern 有一句名言：<em>「当一个度量指标变成优化目标时，它就不再是一个好指标。」</em>如果你写一个优化器，以「把 PBO 压到最低」为目标去自动挑选策略特征和参数，那这把审计尺子本身就会被过拟合击穿，制造出更隐蔽的「元过拟合」。<strong>PBO 只能用来事后验收与否决，绝不能塞进优化器的损失函数！</strong>
+              <strong>Strathern 定律红线——严禁拿 PBO 当优化目标！</strong><em>「当一个度量指标变成优化目标时，它就不再是一个好指标。」</em>
+              <ul>
+                <li>
+                  若把“最小化 PBO”塞进遗传/网格优化器去自动挑参数，审计尺子本身就会被击穿，制造更隐蔽的「元过拟合」——<strong>PBO 只能用于事后验收与否决</strong>！
+                </li>
+              </ul>
             </li>
             <li>
               <strong>矩阵录入作弊（文件抽屉与垃圾陪跑）：</strong>隐瞒失败试验不放进矩阵会虚降 PBO；反过来，故意往矩阵里塞 500 个肯定亏钱的垃圾陪跑策略（或者把自动寻参算法如遗传算法/梯度下降早期还没收敛的劣质中间步骤塞进去），也会人为抬高主角排名、虚假压低 PBO（引导式搜索只允许收录每次搜索收敛后的最终配置）。

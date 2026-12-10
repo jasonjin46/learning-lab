@@ -48,9 +48,10 @@ export const lesson03: LessonDefinition = {
         </CalloutBox>
 
         <p>
-          问题是：面对几十个特征、上百个切分点，树怎么决定“<strong>这一刀切在哪最划算</strong>”？
-          由于穷举全世界所有可能的矩形切法在计算上是个天文数字，CART 采用<strong>从树根往下、每次只顾眼前最划算的一刀把数据一分为二</strong>的做法（学术上叫<strong>自顶向下的贪心递归二分法</strong>）：
-          只看眼前这一步，遍历所有特征 <code>j</code> 与切分阈值 <code>s</code>，挑选让左右两个子节点<strong>“最整齐、最纯粹”</strong>（也就是不纯度下降最多）的那一刀！
+          问题是：面对几十个特征、上百个切分点，树怎么决定“<strong>这一刀切在哪最划算</strong>”？由于穷举所有矩形切法在计算上是天文数字，CART 采用<strong>自顶向下的贪心递归二分法</strong>：
+        </p>
+        <p>
+          每次只看眼前这一步，遍历全部特征 <code>j</code> 与阈值 <code>s</code>，挑出让左右子节点<strong>“最纯粹”</strong>（不纯度下降最多）的那一刀！
         </p>
 
         <div className="data-table-wrap">
@@ -128,8 +129,10 @@ export const lesson03: LessonDefinition = {
             </li>
           </ul>
           <p>
-            深层数学原因其实一眼就能看懂（下面实验室里有几何配图）：基尼和交叉熵画出来都是<strong>向上拱起的严格凹弧线</strong>，只要你把样本往更纯的两端（0% 或 100%）推开，加权平均点必然落到拱顶下方、收获正增益；而 0-1 错误率在 <code>p ≥ 0.5</code> 是一条<strong>笔直的斜坡</strong>，两点都在同一边时加权平均刚好踩在原线上，永远榨不出半点增益！
-            （实务小贴士：ISLP 指出<strong>生长树阶段</strong>必须用 Gini 或交叉熵；只有到了<strong>剪枝阶段</strong>，如果最终只关心分类准确率，才可选用 0-1 错误率。）
+            深层原因一眼可懂（见下方几何图）：基尼和交叉熵都是<strong>向上拱起的严格凹弧线</strong>，把样本推向更纯的两端时，加权平均点必然落到拱顶下方、收获正增益。
+          </p>
+          <p>
+            而 0-1 错误率在 <code>p ≥ 0.5</code> 是<strong>笔直斜坡</strong>，三点共线榨不出半点增益！ISLP 指出<strong>生长阶段</strong>必须用 Gini 或交叉熵；只有<strong>剪枝阶段</strong>关心准确率时才可选用 0-1 错误率。
           </p>
         </CalloutBox>
       </section>
@@ -167,9 +170,10 @@ export const lesson03: LessonDefinition = {
           ISLP 给出了一个极具战略眼光的反驳——<strong>“先搭桥，再过河”</strong>：有时候，眼前这一刀看起来收益很微薄（比如刚巧劈开 XOR 的第一刀），但它却为下一层释放出一记收益炸裂的黄金切分！如果你用“近视早停”，第一刀就被你扼杀在摇篮里，永远看不到后面的宝藏。
         </p>
         <p>
-          因此，CART 采用的经典策略是<strong>先放手让树长成一棵枝繁叶茂的大树 <code>T₀</code>，再从下往上执行成本复杂度剪枝（Cost-Complexity / Weakest-Link Pruning）</strong>：
-          给每一片额外的叶子收一笔“房产税” <code>α</code>（目标函数 <code>总误差 + α × 叶子数</code>）。
-          当税率 <code>α = 0</code> 时保留整棵大树；随着 <code>α</code> 慢慢提高，那些“耗费很多片叶子却没省下多少误差”的性价比最低分支（最弱链接）会被率先一刀剪掉，形成一串完美嵌套的子树序列，最后交给交叉验证挑出泛化最好的那个 <code>α*</code>！
+          因此，CART 采用<strong>先长成枝繁叶茂的大树 <code>T₀</code>，再自下而上做成本复杂度剪枝（Weakest-Link Pruning）</strong>：给每片额外叶子收一笔“房产税” <code>α</code>（<code>总误差 + α × 叶子数</code>）。
+        </p>
+        <p>
+          <code>α = 0</code> 时保留全树；<code>α</code> 增大时，性价比最低的“最弱链接”分支被率先剪掉，形成嵌套子树序列，最后由交叉验证选出泛化最好的 <code>α*</code>！
         </p>
       </section>
 
@@ -179,7 +183,7 @@ export const lesson03: LessonDefinition = {
           <ol>
             <li>
               <strong>硬伤一：轴对齐锯齿与旋转脆弱性（ISLP Fig. 8.7）。</strong>
-              遇到真实边界是 45° 斜线（如 <code>收入 − 负债 &gt; 0</code>）或高维里的笔直斜切面（线性超平面）时，单棵决策树只能笨拙地拼锯齿阶梯，表现惨败给极简线性分类器；而且把特征坐标系稍微旋转 30°，线性模型纹丝不动，决策树却要重新费劲切几十刀（即<strong>不具备多变量线性旋转不变性</strong>）。更神奇的是，ISLP Fig. 8.3 还指出，某些简单的矩形拼图甚至根本不可能由每刀必须贯穿当前矩形的“一刀切到底”递归二分法生成。
+              面对 45° 斜线（如 <code>收入 − 负债 &gt; 0</code>）或斜切超平面，树只能笨拙拼锯齿，惨败给线性分类器，且<strong>不具备旋转不变性</strong>；ISLP Fig. 8.3 还指出某些简单矩形拼图甚至无法由一刀切到底的递归二分法生成。
             </li>
             <li>
               <strong>硬伤二：分段常数阶梯，无法外推平滑趋势。</strong>

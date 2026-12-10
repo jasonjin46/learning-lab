@@ -9,6 +9,8 @@ import {
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { LineChartSvg, type ChartSeries } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateLesson09Challenge } from '../math/challenges';
 
 const REGIME_OPTIONS: ReadonlyArray<{
   id: MarketRegime;
@@ -38,9 +40,9 @@ const REGIME_OPTIONS: ReadonlyArray<{
 ];
 
 const SINGLE_STRATEGY_COLORS = [
-  '#64748b',
+  'var(--ink-muted)',
   '#3b82f6',
-  '#d97706',
+  'var(--accent-warning)',
   '#8b5cf6',
   '#db2777',
   '#0891b2',
@@ -69,9 +71,9 @@ export function Sim09StrategyPortfolio() {
   const [regime, setRegime] = useState<MarketRegime>('mixed_cycle');
   const [regimeSeed, setRegimeSeed] = useState<number>(909);
 
-  // Lab B state: Low-Correlation Portfolio Mixer
-  const [numStrategies, setNumStrategies] = useState<number>(4);
-  const [pairwiseCorr, setPairwiseCorr] = useState<number>(0.0);
+  // Lab B state: Low-Correlation Portfolio Mixer (starts in fake-diversification dilemma)
+  const [numStrategies, setNumStrategies] = useState<number>(2);
+  const [pairwiseCorr, setPairwiseCorr] = useState<number>(0.8);
   const [singleSharpe, setSingleSharpe] = useState<number>(0.7);
   const [corrSeed, setCorrSeed] = useState<number>(999);
 
@@ -107,12 +109,30 @@ export function Sim09StrategyPortfolio() {
     [numStrategies, corrRes.effectivePairwiseCorr],
   );
 
+  const challenge = useMemo(
+    () =>
+      evaluateLesson09Challenge({
+        numStrategies,
+        pairwiseCorr,
+        singleSharpe,
+        corrSeed,
+      }),
+    [numStrategies, pairwiseCorr, singleSharpe, corrSeed],
+  );
+
+  const resetChallenge = () => {
+    setNumStrategies(2);
+    setPairwiseCorr(0.8);
+    setSingleSharpe(0.7);
+    setCorrSeed(999);
+  };
+
   const regimeSeries: ChartSeries[] = useMemo(
     () => [
       {
         id: 'buy-hold',
         label: '买入持有 (Buy & Hold)',
-        color: '#64748b',
+        color: 'var(--ink-muted)',
         values: regimeRes.buyAndHold.equityCurve,
         strokeWidth: 1.8,
         opacity: 0.85,
@@ -121,21 +141,21 @@ export function Sim09StrategyPortfolio() {
       {
         id: 'trend',
         label: '趋势跟踪 (Trend)',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: regimeRes.trend.equityCurve,
         strokeWidth: 2.1,
       },
       {
         id: 'mean-reversion',
         label: '震荡均值回归 (Mean Reversion)',
-        color: '#d97706',
+        color: 'var(--accent-warning)',
         values: regimeRes.meanReversion.equityCurve,
         strokeWidth: 2.1,
       },
       {
         id: 'combined',
         label: '50/50 混合组合',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: regimeRes.combined.equityCurve,
         strokeWidth: 3.1,
       },
@@ -158,7 +178,7 @@ export function Sim09StrategyPortfolio() {
       {
         id: 'portfolio-combined',
         label: `${numStrategies} 策略等权组合`,
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: corrRes.portfolio.equityCurve,
         strokeWidth: 3.2,
         opacity: 1,
@@ -278,7 +298,7 @@ export function Sim09StrategyPortfolio() {
               yFormat={(v) => `${v.toFixed(2)}x`}
               xLabels={(idx) => `D${idx}`}
               horizontalGuides={[
-                { y: 1.0, label: '初始净值 1.00x', color: '#a8a29e', dashed: true },
+                { y: 1.0, label: '初始净值 1.00x', color: 'var(--chart-label)', dashed: true },
               ]}
               ariaLabel="四种策略在不同市场行情下的净值曲线对比"
             />
@@ -288,24 +308,24 @@ export function Sim09StrategyPortfolio() {
                   className="legend-swatch"
                   style={{
                     background: 'transparent',
-                    borderTop: '2px dashed #64748b',
+                    borderTop: '2px dashed var(--ink-muted)',
                     height: 0,
                   }}
                 />
                 <span>买入持有 (Buy &amp; Hold)</span>
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                 <span>趋势跟踪 (Trend · 带 S 形仓位封顶)</span>
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#d97706' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
                 <span>震荡均值回归 (Mean Reversion)</span>
               </span>
               <span className="legend-item">
                 <span
                   className="legend-swatch"
-                  style={{ background: '#0f766e', height: '4px' }}
+                  style={{ background: 'var(--accent-positive)', height: '4px' }}
                 />
                 <strong>50/50 混合组合</strong>
               </span>
@@ -464,7 +484,7 @@ export function Sim09StrategyPortfolio() {
               yFormat={(v) => `${v.toFixed(2)}x`}
               xLabels={(idx) => `${(idx / 250).toFixed(1)}年`}
               horizontalGuides={[
-                { y: 1.0, label: '初始净值 1.00x', color: '#a8a29e', dashed: true },
+                { y: 1.0, label: '初始净值 1.00x', color: 'var(--chart-label)', dashed: true },
               ]}
               ariaLabel="多策略单独运行与等权组合净值平滑效果对比图"
             />
@@ -472,14 +492,14 @@ export function Sim09StrategyPortfolio() {
               <span className="legend-item">
                 <span
                   className="legend-swatch"
-                  style={{ background: '#64748b', opacity: 0.45 }}
+                  style={{ background: 'var(--ink-muted)', opacity: 0.45 }}
                 />
                 <span>{numStrategies} 条单独策略曲线（各自颠簸）</span>
               </span>
               <span className="legend-item">
                 <span
                   className="legend-swatch"
-                  style={{ background: '#0f766e', height: '4px' }}
+                  style={{ background: 'var(--accent-positive)', height: '4px' }}
                 />
                 <strong>低相关等权组合曲线（平滑跃升）</strong>
               </span>
@@ -547,6 +567,26 @@ export function Sim09StrategyPortfolio() {
           </div>
 
           <div className="sim-insight">{labBInsight}</div>
+
+          <ChallengeCard
+            courseSlug="quant-intuition"
+            lessonId={challenge.lessonId}
+            challengeId={challenge.challengeId}
+            title="闯关任务：打破“假分散”，用低相关性实现夏普跃升与回撤削减"
+            goal="在 Lab B 中将独立策略数量提高到 K ≥ 4 并把两两平均相关性压低至 ρ ≤ 0.15，使夏普放大倍数 M(K,ρ) ≥ 1.75x、组合理论夏普 ≥ 1.25 且组合最大回撤削减 ≥ 30%。"
+            isSolved={challenge.isSolved}
+            checklist={challenge.checklist}
+            progressLabel={challenge.progressLabel}
+            hint={
+              pairwiseCorr > 0.15
+                ? '当前相关性 ρ 偏高（处于“假分散”状态，策略同涨同跌导致夏普被锁死）！把「策略两两平均相关性 ρ」往左拉到 0.15 以下，或点「真分散 (K=4, ρ=0)」。'
+                : numStrategies < 4
+                  ? '相关性已经足够低！把「组合策略数量 K」增加到 4 个及以上即可触发 √K 级别的平滑飞跃。'
+                  : '继续微调单策略基准夏普 SR₁ ≥ 0.70 或增加策略数 K 即可达标。'
+            }
+            insightSummary="恭喜通关！低相关性是量化世界唯一的统计免费午餐：4 个相关性 0.80 的同源策略夏普放大仅 1.08x，一旦改组为 4 个互不相关（ρ=0）的独立策略，夏普瞬间翻倍（2.00x），最大回撤大幅收窄。"
+            onResetChallenge={resetChallenge}
+          />
         </div>
       </div>
     </section>

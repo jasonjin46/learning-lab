@@ -10,6 +10,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { LineChartSvg, type ChartSeries, type HorizontalGuide } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL02Challenge } from '../math/challenges';
 
 type PresetId = 'moderate3' | 'rosalie' | 'tax-trap' | 'zlb-deflation' | 'custom';
 type ViewTab = 'personal' | 'regimes';
@@ -64,11 +66,11 @@ const PRESETS: InflationPreset[] = [
 ];
 
 const REGIME_LABELS_ZH: Record<string, { label: string; color: string }> = {
-  'target-2': { label: '2% 央行锚定目标', color: '#0f766e' },
-  'moderate-3': { label: '3% 历史温和通胀', color: '#1d4ed8' },
-  'elevated-5': { label: '5% 中高通胀', color: '#b45309' },
-  'high-8': { label: '8% 高通胀侵蚀', color: '#be123c' },
-  'deflation-neg3': { label: '-3% 持续通缩 (名义现金/债务增重)', color: '#6d28d9' },
+  'target-2': { label: '2% 央行锚定目标', color: 'var(--accent-positive)' },
+  'moderate-3': { label: '3% 历史温和通胀', color: 'var(--accent-primary)' },
+  'elevated-5': { label: '5% 中高通胀', color: 'var(--accent-warning)' },
+  'high-8': { label: '8% 高通胀侵蚀', color: 'var(--accent-danger)' },
+  'deflation-neg3': { label: '-3% 持续通缩 (名义现金/债务增重)', color: 'var(--accent-purple)' },
 };
 
 function fmtCurrency(v: number): string {
@@ -131,6 +133,23 @@ export function Sim02InflationFisher() {
     [initialAmount, years],
   );
 
+  const l02Challenge = useMemo(
+    () =>
+      evaluateL02Challenge({
+        initialAmount,
+        annualInflation: inflation,
+        nominalInterestRate: nominalRate,
+        taxRate,
+        years,
+      }),
+    [initialAmount, inflation, nominalRate, taxRate, years],
+  );
+
+  const handleResetChallenge = () => {
+    applyPreset(PRESETS[0]);
+    setViewTab('personal');
+  };
+
   const lastPt = sim.points[sim.points.length - 1];
   const isDeflation = inflation < -1e-6;
   const isZlbTrap = isDeflation && nominalRate <= 0.005;
@@ -140,7 +159,7 @@ export function Sim02InflationFisher() {
       {
         id: 'nominal-after-tax',
         label: '税后名义账面余额',
-        color: '#a8a29e',
+        color: 'var(--ink-muted)',
         values: sim.points.map((p) => p.nominalAccountAfterTax),
         strokeWidth: 2,
         dashed: true,
@@ -148,7 +167,7 @@ export function Sim02InflationFisher() {
       {
         id: 'real-pre-tax',
         label: '税前真实购买力',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: sim.points.map((p) => p.realAccountPreTax),
         strokeWidth: 2.2,
         dashed: true,
@@ -156,14 +175,14 @@ export function Sim02InflationFisher() {
       {
         id: 'real-after-tax',
         label: '税后真实购买力',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: sim.points.map((p) => p.realAccountAfterTax),
         strokeWidth: 2.8,
       },
       {
         id: 'real-cash',
         label: '零息现金真实购买力',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: sim.points.map((p) => p.realCashPower),
         strokeWidth: 2.5,
       },
@@ -175,7 +194,7 @@ export function Sim02InflationFisher() {
       {
         y: initialAmount,
         label: `初始购买力基准 (${fmtCurrency(initialAmount)})`,
-        color: '#78716c',
+        color: 'var(--chart-label)',
         dashed: true,
       },
     ];
@@ -187,7 +206,7 @@ export function Sim02InflationFisher() {
     const series: ChartSeries[] = regimeComparisons.map((reg) => ({
       id: reg.id,
       label: REGIME_LABELS_ZH[reg.id]?.label ?? reg.label,
-      color: REGIME_LABELS_ZH[reg.id]?.color ?? '#1d4ed8',
+      color: REGIME_LABELS_ZH[reg.id]?.color ?? 'var(--accent-primary)',
       values: reg.series.map((p) => p.realCashPower),
       strokeWidth: reg.id === 'moderate-3' || reg.id === 'deflation-neg3' ? 2.8 : 2.1,
       dashed: reg.id === 'deflation-neg3',
@@ -204,7 +223,7 @@ export function Sim02InflationFisher() {
         {
           y: initialAmount,
           label: `初始面值 (${fmtCurrency(initialAmount)})`,
-          color: '#78716c',
+          color: 'var(--chart-label)',
           dashed: true,
         },
       ],
@@ -432,19 +451,19 @@ export function Sim02InflationFisher() {
             />
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#a8a29e' }} />
+                <span className="legend-swatch" style={{ background: 'var(--ink-muted)' }} />
                 税后名义账面余额（期末 {fmtCurrencyExact(lastPt.nominalAccountAfterTax)}）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                 税前真实购买力（期末 {fmtCurrencyExact(sim.finalRealPreTax)}）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                 税后真实购买力（期末 {fmtCurrencyExact(sim.finalRealAfterTax)}）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#be123c' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                 零息现金真实购买力（期末 {fmtCurrencyExact(sim.finalRealCashPower)}）
               </span>
             </div>
@@ -465,7 +484,7 @@ export function Sim02InflationFisher() {
                 <span key={reg.id} className="legend-item">
                   <span
                     className="legend-swatch"
-                    style={{ background: REGIME_LABELS_ZH[reg.id]?.color ?? '#1d4ed8' }}
+                    style={{ background: REGIME_LABELS_ZH[reg.id]?.color ?? 'var(--accent-primary)' }}
                   />
                   {REGIME_LABELS_ZH[reg.id]?.label ?? reg.label}（期末 {fmtCurrency(reg.finalPurchasingPower)}，
                   {fmtSignedPct(reg.realChangePct, 1)}）
@@ -513,7 +532,7 @@ export function Sim02InflationFisher() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
               gap: '0.6rem',
               fontSize: '0.82rem',
             }}
@@ -604,6 +623,20 @@ export function Sim02InflationFisher() {
           <strong>实时直觉解读：</strong>
           {insightText}
         </div>
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-02-inflation-fisher"
+          challengeId="ch-02-real-purchasing-power"
+          title="闯关任务：跨过通胀与名义税负，30 年实现真实购买力倍增"
+          goal="保持观察跨度 T ≥ 30 年且存在真实通胀（π ≥ 2.0%），通过调节账户名义年利率 i、利息税率 τ 或通胀水平，使 30 年后税后真实购买力达到初始本金的 ≥ 2.00 倍（税后精确实际利率 ≥ +2.35%）。"
+          isSolved={l02Challenge.isSolved}
+          hint="默认 3.5% 名义利率在 20% 税负和 3% 通胀下实际是负回报（缩水到 0.94x）。试着把名义利率 i 提升至 6.0%+，或同时压低税负/通胀摩擦，感受复利正实际利率的威力！"
+          insightSummary="想让真实财富在 30 年内翻倍，名义收益必须首先跨过“通胀 + 名义利息税”的双重抽水门：比如在 2% 通胀与 20% 利息税下，6% 的名义利率税后只剩 4.8%，用精确费雪方程折算的实际回报约 +2.75%/年，30 年滚雪球才能稳稳突破 2.25 倍购买力！"
+          checklist={l02Challenge.checklist}
+          progressLabel={l02Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );

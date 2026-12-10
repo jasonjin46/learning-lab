@@ -15,6 +15,8 @@ import {
   type ChartSeries,
   type HorizontalGuide,
 } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateLesson02Challenge } from '../math/challenges';
 
 type LabTab = 'voldrag' | 'drawdown';
 
@@ -112,14 +114,14 @@ export function Sim02DrawdownVolDrag() {
     for (let i = 0; i < volSim.lowVol.paths.length; i += stride) {
       lowPaths.push({
         id: `low-p-${i}`,
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: volSim.lowVol.paths[i],
         strokeWidth: 1,
         opacity: 0.16,
       });
       highPaths.push({
         id: `high-p-${i}`,
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: volSim.highVol.paths[i],
         strokeWidth: 1,
         opacity: 0.15,
@@ -130,14 +132,14 @@ export function Sim02DrawdownVolDrag() {
       {
         id: 'low-median',
         label: '低波中位数',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: volSim.lowVol.medianCurve,
         strokeWidth: 2.8,
       },
       {
         id: 'high-median',
         label: '高波中位数',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: volSim.highVol.medianCurve,
         strokeWidth: 2.8,
       },
@@ -151,7 +153,7 @@ export function Sim02DrawdownVolDrag() {
     );
 
     const guides: HorizontalGuide[] = [
-      { y: 1.0, label: '本金保本线 (1.0x)', color: '#78716c', dashed: true },
+      { y: 1.0, label: '本金保本线 (1.0x)', color: 'var(--chart-label)', dashed: true },
     ];
 
     return {
@@ -168,25 +170,25 @@ export function Sim02DrawdownVolDrag() {
         label: '共同算术均值 μ',
         subLabel: '两者表面完全相同',
         value: mu,
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
       },
       {
         label: `低波复利 g (${(sigmaLow * 100).toFixed(0)}%)`,
         subLabel: `拖累 -${(volSim.lowVol.theoreticalVolDrag * 100).toFixed(1)}%`,
         value: volSim.lowVol.theoreticalLogGrowth,
-        color: volSim.lowVol.theoreticalLogGrowth >= 0 ? '#0f766e' : '#be123c',
+        color: volSim.lowVol.theoreticalLogGrowth >= 0 ? 'var(--accent-positive)' : 'var(--accent-danger)',
       },
       {
         label: `高波复利 g (${(sigmaHigh * 100).toFixed(0)}%)`,
         subLabel: `拖累 -${(volSim.highVol.theoreticalVolDrag * 100).toFixed(1)}%`,
         value: volSim.highVol.theoreticalLogGrowth,
-        color: volSim.highVol.theoreticalLogGrowth >= 0 ? '#b45309' : '#be123c',
+        color: volSim.highVol.theoreticalLogGrowth >= 0 ? 'var(--accent-warning)' : 'var(--accent-danger)',
       },
       {
         label: '高波波动率税 −σ²/2',
         subLabel: '二次方隐形扣血',
         value: -volSim.highVol.theoreticalVolDrag,
-        color: '#be123c',
+        color: 'var(--accent-danger)',
       },
     ],
     [mu, sigmaLow, sigmaHigh, volSim],
@@ -224,6 +226,26 @@ export function Sim02DrawdownVolDrag() {
 
   const ddIdx = Math.round(drawdown * 100);
   const highNegGrowth = volSim.highVol.theoreticalLogGrowth < 0;
+
+  const challenge = useMemo(
+    () =>
+      evaluateLesson02Challenge({
+        mu,
+        sigmaLow,
+        sigmaHigh,
+        years,
+        volSim,
+      }),
+    [mu, sigmaLow, sigmaHigh, years, volSim],
+  );
+
+  const resetChallenge = () => {
+    setActiveTab('voldrag');
+    setMu(0.15);
+    setSigmaLow(0.15);
+    setSigmaHigh(0.6);
+    setYears(10);
+  };
 
   return (
     <section className="sim-card" aria-label="回撤非对称性与波动率拖累实验室">
@@ -399,12 +421,12 @@ export function Sim02DrawdownVolDrag() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   策略 A 低波动 σ={(sigmaLow * 100).toFixed(0)}% 中位净值（
                   {formatMultiple(volSim.lowVol.medianTerminal)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   策略 B 高波动 σ={(sigmaHigh * 100).toFixed(0)}% 中位净值（
                   {formatMultiple(volSim.highVol.medianTerminal)}）
                 </span>
@@ -641,7 +663,7 @@ export function Sim02DrawdownVolDrag() {
                   {
                     id: 'recovery-cliff',
                     label: '回本所需涨幅',
-                    color: '#be123c',
+                    color: 'var(--accent-danger)',
                     values: recoveryCurveValues,
                     strokeWidth: 2.8,
                   },
@@ -652,7 +674,7 @@ export function Sim02DrawdownVolDrag() {
                 yFormat={(v) => `+${(v * 100).toFixed(0)}%`}
                 xLabels={(idx) => `-${idx}%`}
                 horizontalGuides={[
-                  { y: 1.0, label: '回本需翻倍 (+100%)', color: '#b45309', dashed: true },
+                  { y: 1.0, label: '回本需翻倍 (+100%)', color: 'var(--accent-warning)', dashed: true },
                 ]}
                 verticalGuides={[
                   {
@@ -661,7 +683,7 @@ export function Sim02DrawdownVolDrag() {
                       drawdown <= 0.65
                         ? `当前 -${ddIdx}% → 需涨 +${(recoveryReturn * 100).toFixed(0)}%`
                         : '',
-                    color: '#1d4ed8',
+                    color: 'var(--accent-primary)',
                   },
                 ]}
                 ariaLabel="回撤深度与回本所需涨幅的非线性悬崖曲线图"
@@ -673,7 +695,7 @@ export function Sim02DrawdownVolDrag() {
                     textAnchor="end"
                     fontSize={10.5}
                     fontWeight={600}
-                    fill="#1d4ed8"
+                    fill="var(--accent-primary)"
                     fontFamily="var(--font-sans)"
                   >
                     {`当前 -${ddIdx}% → 需涨 +${(recoveryReturn * 100).toFixed(0)}%`}
@@ -739,6 +761,24 @@ export function Sim02DrawdownVolDrag() {
             </div>
           </>
         )}
+
+        <ChallengeCard
+          courseSlug="quant-intuition"
+          lessonId={challenge.lessonId}
+          challengeId={challenge.challengeId}
+          title="闯关任务：驯服“波动率税”，拯救负复利账户"
+          goal="在「实验 A · 波动率拖累对比」中将高波策略波动率 σ_high 压低至 ≤ 35%，使真实几何复利恢复至 ≥ +5.0%/年、中位终值 ≥ 1.40x 且亏损宇宙占比 ≤ 25%。"
+          isSolved={challenge.isSolved}
+          checklist={challenge.checklist}
+          progressLabel={challenge.progressLabel}
+          hint={
+            activeTab === 'drawdown'
+              ? '当前位于实验 B，点「重置场景」或切回上方「实验 A · 波动率拖累对比」调节 σ_high 滑块即可闯关！'
+              : '默认 σ_high = 60% 每年扣掉 18% 的“波动率税”，直接把 +15% 算术均值打成 -3%/年的负复利！试着把「策略 B · 高波动率 σ_high」滑块往左拉到 30% 以下。'
+          }
+          insightSummary="恭喜通关！波动率税 −σ²/2 按波动率的平方征收：60% 波动率每年扣 18% 复利税，而把波动率砍半到 30% 时税负骤降四倍至仅 4.5%，真实复利瞬间从 -3%/年跃升到 +10.5%/年，中位净值轻松翻倍以上！降波动不是胆小，而是保全复利机器。"
+          onResetChallenge={resetChallenge}
+        />
       </div>
     </section>
   );

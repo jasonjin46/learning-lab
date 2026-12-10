@@ -8,6 +8,8 @@ import {
 } from '../math/modelComplexity';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL01ComplexityChallenge } from '../math/challenges';
 
 type LabPresetId = 'classic_u' | 'overfit_memo' | 'outlier_shock' | 'step_boundary' | 'custom';
 
@@ -108,9 +110,9 @@ function buildInsightText(
 }
 
 export function Sim01ModelComplexity() {
-  const [activePreset, setActivePreset] = useState<LabPresetId>('classic_u');
+  const [activePreset, setActivePreset] = useState<LabPresetId>('overfit_memo');
   const [signal, setSignal] = useState<SignalPreset>('sine_quad');
-  const [degree, setDegree] = useState(3);
+  const [degree, setDegree] = useState(13);
   const [noiseStd, setNoiseStd] = useState(0.35);
   const [outlierFraction, setOutlierFraction] = useState(0);
   const [outlierMagnitude, setOutlierMagnitude] = useState(4.5);
@@ -150,6 +152,16 @@ export function Sim01ModelComplexity() {
   const optimalSweep = exp.sweep[exp.optimalDegree - 1];
   const outlierCount = exp.trainPoints.filter((p) => p.isOutlier).length;
   const signalInfo = SIGNAL_PRESETS.find((s) => s.id === signal)!;
+
+  const challengeEval = useMemo(
+    () =>
+      evaluateL01ComplexityChallenge({
+        experiment: exp,
+        degree,
+        outlierFraction,
+      }),
+    [exp, degree, outlierFraction],
+  );
 
   // ===== Left SVG: 1D Scatter + Fitted Curve =====
   const scatterGeom = useMemo(() => {
@@ -451,7 +463,7 @@ export function Sim01ModelComplexity() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
             gap: '0.9rem',
           }}
         >
@@ -500,7 +512,7 @@ export function Sim01ModelComplexity() {
                       y1={y}
                       x2={scatterGeom.W - scatterGeom.pad.right}
                       y2={y}
-                      stroke="#e7e2d8"
+                      stroke="var(--chart-grid)"
                       strokeWidth={1}
                     />
                     <text
@@ -508,7 +520,7 @@ export function Sim01ModelComplexity() {
                       y={y + 3.5}
                       textAnchor="end"
                       fontSize={10}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       {val.toFixed(1)}
@@ -523,7 +535,7 @@ export function Sim01ModelComplexity() {
                 y1={scatterGeom.pad.top + scatterGeom.plotH}
                 x2={scatterGeom.W - scatterGeom.pad.right}
                 y2={scatterGeom.pad.top + scatterGeom.plotH}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
               {[-1, -0.5, 0, 0.5, 1].map((xv) => (
@@ -533,7 +545,7 @@ export function Sim01ModelComplexity() {
                   y={scatterGeom.H - 10}
                   textAnchor="middle"
                   fontSize={10}
-                  fill="#78716c"
+                  fill="var(--chart-label)"
                   fontFamily="var(--font-mono)"
                 >
                   {xv.toFixed(1)}
@@ -546,7 +558,7 @@ export function Sim01ModelComplexity() {
                 <path
                   d={scatterGeom.buildPath(exp.trueCurve)}
                   fill="none"
-                  stroke="#0f766e"
+                  stroke="var(--accent-positive)"
                   strokeWidth={2.2}
                   strokeDasharray="6 4"
                 />
@@ -555,7 +567,7 @@ export function Sim01ModelComplexity() {
                 <path
                   d={scatterGeom.buildPath(currentSweep.fittedCurve)}
                   fill="none"
-                  stroke="#1d4ed8"
+                  stroke="var(--accent-primary)"
                   strokeWidth={2.6}
                   strokeLinejoin="round"
                 />
@@ -565,7 +577,7 @@ export function Sim01ModelComplexity() {
                   <path
                     d={scatterGeom.buildPath(huberEntry.fittedCurve)}
                     fill="none"
-                    stroke="#b45309"
+                    stroke="var(--accent-warning)"
                     strokeWidth={2.4}
                     strokeLinejoin="round"
                   />
@@ -574,7 +586,7 @@ export function Sim01ModelComplexity() {
                   <path
                     d={scatterGeom.buildPath(l1Entry.fittedCurve)}
                     fill="none"
-                    stroke="#6d28d9"
+                    stroke="var(--accent-purple)"
                     strokeWidth={2.1}
                     strokeDasharray="4 3"
                     strokeLinejoin="round"
@@ -588,13 +600,13 @@ export function Sim01ModelComplexity() {
                   if (pt.isOutlier) {
                     return (
                       <g key={i}>
-                        <circle cx={cx} cy={cy} r={6.5} fill="#be123c" fillOpacity={0.18} />
+                        <circle cx={cx} cy={cy} r={6.5} fill="var(--accent-danger)" fillOpacity={0.18} />
                         <circle
                           cx={cx}
                           cy={cy}
                           r={3.8}
-                          fill="#be123c"
-                          stroke="#ffffff"
+                          fill="var(--accent-danger)"
+                          stroke="var(--chart-surface)"
                           strokeWidth={1.2}
                         />
                       </g>
@@ -606,9 +618,9 @@ export function Sim01ModelComplexity() {
                       cx={cx}
                       cy={cy}
                       r={3.2}
-                      fill="#44403c"
-                      fillOpacity={0.78}
-                      stroke="#ffffff"
+                      fill="var(--ink-secondary)"
+                      fillOpacity={0.82}
+                      stroke="var(--chart-surface)"
                       strokeWidth={0.9}
                     />
                   );
@@ -617,21 +629,21 @@ export function Sim01ModelComplexity() {
             </svg>
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                 真实规律 f(x)（虚线）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                 L2 平方拟合 (d={degree})
               </span>
               {showRobustCompare && (
                 <>
                   <span className="legend-item">
-                    <span className="legend-swatch" style={{ background: '#b45309' }} />
+                    <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
                     Huber 稳健拟合
                   </span>
                   <span className="legend-item">
-                    <span className="legend-swatch" style={{ background: '#6d28d9' }} />
+                    <span className="legend-swatch" style={{ background: 'var(--accent-purple)' }} />
                     L1 中位数拟合
                   </span>
                 </>
@@ -643,7 +655,7 @@ export function Sim01ModelComplexity() {
                       width: 8,
                       height: 8,
                       borderRadius: '50%',
-                      background: '#be123c',
+                      background: 'var(--accent-danger)',
                       display: 'inline-block',
                     }}
                   />
@@ -698,7 +710,7 @@ export function Sim01ModelComplexity() {
                       y1={y}
                       x2={uCurveGeom.W - uCurveGeom.pad.right}
                       y2={y}
-                      stroke="#e7e2d8"
+                      stroke="var(--chart-grid)"
                       strokeWidth={1}
                     />
                     <text
@@ -706,7 +718,7 @@ export function Sim01ModelComplexity() {
                       y={y + 3.5}
                       textAnchor="end"
                       fontSize={10}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       {formatNum(val, 2)}
@@ -724,7 +736,7 @@ export function Sim01ModelComplexity() {
                   0,
                   uCurveGeom.pad.top + uCurveGeom.plotH - uCurveGeom.mapY(exp.irreducibleError),
                 )}
-                fill="#78716c"
+                fill="var(--chart-label)"
                 fillOpacity={0.1}
               />
               <line
@@ -732,7 +744,7 @@ export function Sim01ModelComplexity() {
                 y1={uCurveGeom.mapY(exp.irreducibleError)}
                 x2={uCurveGeom.W - uCurveGeom.pad.right}
                 y2={uCurveGeom.mapY(exp.irreducibleError)}
-                stroke="#78716c"
+                stroke="var(--chart-label)"
                 strokeWidth={1.4}
                 strokeDasharray="5 4"
               />
@@ -742,7 +754,7 @@ export function Sim01ModelComplexity() {
                 textAnchor="end"
                 fontSize={9.5}
                 fontWeight={600}
-                fill="#57534e"
+                fill="var(--ink-secondary)"
                 fontFamily="var(--font-sans)"
               >
                 不可约误差下界 σ² = {formatNum(exp.irreducibleError, 3)}
@@ -754,7 +766,7 @@ export function Sim01ModelComplexity() {
                 y1={uCurveGeom.pad.top}
                 x2={uCurveGeom.mapX(exp.optimalDegree)}
                 y2={uCurveGeom.pad.top + uCurveGeom.plotH}
-                stroke="#0f766e"
+                stroke="var(--accent-positive)"
                 strokeWidth={1.1}
                 strokeOpacity={0.45}
                 strokeDasharray="3 3"
@@ -766,7 +778,7 @@ export function Sim01ModelComplexity() {
                 y1={uCurveGeom.pad.top}
                 x2={uCurveGeom.mapX(degree)}
                 y2={uCurveGeom.pad.top + uCurveGeom.plotH}
-                stroke="#1d4ed8"
+                stroke="var(--accent-primary)"
                 strokeWidth={1.6}
                 strokeDasharray="4 3"
               />
@@ -780,7 +792,7 @@ export function Sim01ModelComplexity() {
                 textAnchor={uCurveGeom.mapX(degree) > uCurveGeom.W - 76 ? 'end' : 'start'}
                 fontSize={9.5}
                 fontWeight={700}
-                fill="#1d4ed8"
+                fill="var(--accent-primary)"
                 fontFamily="var(--font-mono)"
               >
                 当前 d={degree}
@@ -790,14 +802,14 @@ export function Sim01ModelComplexity() {
               <g clipPath="url(#sim01-ucurve-clip)">
                 <polyline
                   fill="none"
-                  stroke="#0f766e"
+                  stroke="var(--accent-positive)"
                   strokeWidth={2.3}
                   strokeLinejoin="round"
                   points={uCurveGeom.trainPts}
                 />
                 <polyline
                   fill="none"
-                  stroke="#be123c"
+                  stroke="var(--accent-danger)"
                   strokeWidth={2.6}
                   strokeLinejoin="round"
                   points={uCurveGeom.testPts}
@@ -809,16 +821,16 @@ export function Sim01ModelComplexity() {
                 cx={uCurveGeom.mapX(degree)}
                 cy={uCurveGeom.mapY(currentSweep.trainMse)}
                 r={4.5}
-                fill="#0f766e"
-                stroke="#ffffff"
+                fill="var(--accent-positive)"
+                stroke="var(--chart-surface)"
                 strokeWidth={1.5}
               />
               <circle
                 cx={uCurveGeom.mapX(degree)}
                 cy={Math.max(uCurveGeom.pad.top + 4, uCurveGeom.mapY(currentSweep.testMse))}
                 r={4.8}
-                fill="#be123c"
-                stroke="#ffffff"
+                fill="var(--accent-danger)"
+                stroke="var(--chart-surface)"
                 strokeWidth={1.5}
               />
 
@@ -830,8 +842,8 @@ export function Sim01ModelComplexity() {
                     width={136}
                     height={16}
                     rx={4}
-                    fill="rgba(255, 241, 242, 0.94)"
-                    stroke="#fecdd3"
+                    fill="var(--accent-danger-soft)"
+                    stroke="var(--accent-danger-border)"
                     strokeWidth={0.8}
                   />
                   <text
@@ -840,7 +852,7 @@ export function Sim01ModelComplexity() {
                     textAnchor="start"
                     fontSize={8.8}
                     fontWeight={600}
-                    fill="#be123c"
+                    fill="var(--accent-danger)"
                     fontFamily="var(--font-sans)"
                   >
                     ↑ 高次测试误差冲破纵轴上限
@@ -854,7 +866,7 @@ export function Sim01ModelComplexity() {
                 y1={uCurveGeom.pad.top + uCurveGeom.plotH}
                 x2={uCurveGeom.W - uCurveGeom.pad.right}
                 y2={uCurveGeom.pad.top + uCurveGeom.plotH}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
               {[1, 3, 5, 7, 9, 11, 13, 15].map((d) => (
@@ -864,7 +876,7 @@ export function Sim01ModelComplexity() {
                   y={uCurveGeom.H - 10}
                   textAnchor="middle"
                   fontSize={10}
-                  fill={d === degree ? '#1d4ed8' : '#78716c'}
+                  fill={d === degree ? 'var(--accent-primary)' : 'var(--chart-label)'}
                   fontWeight={d === degree ? 700 : 400}
                   fontFamily="var(--font-mono)"
                 >
@@ -874,15 +886,15 @@ export function Sim01ModelComplexity() {
             </svg>
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                 训练 MSE（越复杂越贴地）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#be123c' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                 测试 MSE（先降后升 U 型）
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#78716c' }} />
+                <span className="legend-swatch" style={{ background: 'var(--chart-label)' }} />
                 不可约噪声底线 σ²
               </span>
             </div>
@@ -983,6 +995,24 @@ export function Sim01ModelComplexity() {
           <strong>实时直觉解读：</strong>
           {buildInsightText(exp, degree, outlierFraction, showRobustCompare)}
         </div>
+
+        {/* Guided Discovery Challenge */}
+        <ChallengeCard
+          courseSlug="ml-tree-models"
+          lessonId="lesson-01-what-ml-learns"
+          challengeId="ch-01-complexity-sweetspot"
+          title="逃离 13 次多项式过拟合陷阱，命中复杂度甜蜜点"
+          goal="当前 13 次多项式正在死记硬背训练噪声，导致测试误差冲高。请清空异常点干扰，并把多项式次数 d 调回测试集 U 型曲线的最低谷附近。"
+          isSolved={challengeEval.isSolved}
+          checklist={challengeEval.checklist}
+          progressLabel={challengeEval.progressLabel}
+          hint="把「多项式次数 d」向左拉回到 d* = 3（或保持离群点注入比例为 0%），让测试 MSE 贴近不可约误差地板 σ²。"
+          insightSummary="训练误差越低 ≠ 泛化越好！当 d 超过真实规律的复杂度，多余的自由度全用来拟合不可约随机噪声 σ²；只有停在偏差与方差平衡的 U 型谷底，才能在新考场上拿高分。"
+          onResetChallenge={() => {
+            applyPreset(LAB_PRESETS[1]);
+            setSeed(42);
+          }}
+        />
       </div>
     </section>
   );

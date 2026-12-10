@@ -8,6 +8,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { LineChartSvg, type ChartSeries, type HorizontalGuide } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateLesson01Challenge } from '../math/challenges';
 
 type PresetId = 'pennies' | 'trend' | 'thorp' | 'custom';
 
@@ -159,7 +161,7 @@ export function Sim01WinRatePayoff() {
     for (let i = 0; i < singleSim.paths.length; i += stride) {
       samplePaths.push({
         id: `mc-${i}`,
-        color: '#94a3b8',
+        color: 'var(--ink-faint)',
         values: singleSim.paths[i],
         strokeWidth: 1,
         opacity: 0.22,
@@ -170,7 +172,7 @@ export function Sim01WinRatePayoff() {
       {
         id: 'p90',
         label: 'P90 幸运前 10%',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: singleSim.p90Curve,
         strokeWidth: 2.3,
         dashed: true,
@@ -178,14 +180,14 @@ export function Sim01WinRatePayoff() {
       {
         id: 'median',
         label: '中位数路径（正中间）',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: singleSim.medianCurve,
         strokeWidth: 2.8,
       },
       {
         id: 'p10',
         label: 'P10 倒霉后 10%',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: singleSim.p10Curve,
         strokeWidth: 2.3,
         dashed: true,
@@ -196,10 +198,10 @@ export function Sim01WinRatePayoff() {
     const yMaxLinear = Math.max(1.6, p90Peak * 1.15);
 
     const guides: HorizontalGuide[] = [
-      { y: 1.0, label: '本金保本线 (1.0x)', color: '#78716c', dashed: true },
+      { y: 1.0, label: '本金保本线 (1.0x)', color: 'var(--chart-label)', dashed: true },
     ];
     if (logScale || yMaxLinear <= 4.5) {
-      guides.push({ y: 0.2, label: '破产警戒线 (0.2x)', color: '#be123c', dashed: true });
+      guides.push({ y: 0.2, label: '破产警戒线 (0.2x)', color: 'var(--accent-danger)', dashed: true });
     }
 
     return {
@@ -218,7 +220,7 @@ export function Sim01WinRatePayoff() {
     const series: ChartSeries[] = [
       {
         id: 'high-p90',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: high.p90Curve,
         strokeWidth: 1.4,
         opacity: 0.45,
@@ -226,7 +228,7 @@ export function Sim01WinRatePayoff() {
       },
       {
         id: 'high-p10',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: high.p10Curve,
         strokeWidth: 1.4,
         opacity: 0.45,
@@ -234,7 +236,7 @@ export function Sim01WinRatePayoff() {
       },
       {
         id: 'low-p90',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: low.p90Curve,
         strokeWidth: 1.4,
         opacity: 0.45,
@@ -242,7 +244,7 @@ export function Sim01WinRatePayoff() {
       },
       {
         id: 'low-p10',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: low.p10Curve,
         strokeWidth: 1.4,
         opacity: 0.45,
@@ -251,14 +253,14 @@ export function Sim01WinRatePayoff() {
       {
         id: 'high-median',
         label: '高胜率中位',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: high.medianCurve,
         strokeWidth: 2.8,
       },
       {
         id: 'low-median',
         label: '低胜率中位',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: low.medianCurve,
         strokeWidth: 2.8,
       },
@@ -267,7 +269,7 @@ export function Sim01WinRatePayoff() {
     const peak = Math.max(1.5, ...high.p90Curve, ...low.p90Curve);
     return {
       series,
-      guides: [{ y: 1.0, label: '本金保本线 (1.0x)', color: '#78716c', dashed: true }],
+      guides: [{ y: 1.0, label: '本金保本线 (1.0x)', color: 'var(--chart-label)', dashed: true }],
       yMin: logScale ? undefined : 0,
       yMax: logScale ? undefined : peak * 1.1,
     };
@@ -277,6 +279,23 @@ export function Sim01WinRatePayoff() {
   const evPositive = theoretical.arithmeticEv > 0;
   const overCritical = evPositive && betFraction >= theoretical.criticalFraction;
   const overKelly = evPositive && !overCritical && betFraction > theoretical.kellyFraction;
+
+  const challenge = useMemo(
+    () =>
+      evaluateLesson01Challenge({
+        winRate,
+        payoffRatio,
+        betFraction,
+        numTrades,
+        sim: singleSim,
+      }),
+    [winRate, payoffRatio, betFraction, numTrades, singleSim],
+  );
+
+  const resetChallenge = () => {
+    setCompareMode(false);
+    applyPreset(PRESETS[0]);
+  };
 
   return (
     <section className="sim-card" aria-label="胜率与盈亏比蒙特卡洛模拟器">
@@ -448,19 +467,19 @@ export function Sim01WinRatePayoff() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#94a3b8', opacity: 0.6 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--ink-faint)', opacity: 0.6 }} />
                   随机宇宙抽样路径（共模拟 100 条）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   幸运前 10%（P90：{formatMultiple(singleSim.p90Curve[numTrades])}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   正中间结局（中位数：{formatMultiple(singleSim.medianTerminalEquity)}）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   倒霉后 10%（P10：{formatMultiple(singleSim.p10Curve[numTrades])}）
                 </span>
               </div>
@@ -625,12 +644,12 @@ export function Sim01WinRatePayoff() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   策略 A 高胜率（{formatPct(highWinRate, 0)} 胜率 /{' '}
                   {comparison.highWinRateStrategy.payoffRatio.toFixed(2)}:1）实线=中位数，虚线=P10–P90
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   策略 B 低胜率（{formatPct(lowWinRate, 0)} 胜率 /{' '}
                   {comparison.lowWinRateStrategy.payoffRatio.toFixed(2)}:1）实线=中位数，虚线=P10–P90
                 </span>
@@ -724,6 +743,25 @@ export function Sim01WinRatePayoff() {
             </div>
           </>
         )}
+        <ChallengeCard
+          courseSlug="quant-intuition"
+          lessonId={challenge.lessonId}
+          challengeId={challenge.challengeId}
+          title="闯关任务：逃离 80% 高胜率陷阱并跑出安全复利"
+          goal="调高盈亏比（或切换「低胜率趋势型 / Thorp 53%」预设）使单笔期望 EV ≥ +0.05R，同时将单笔仓位 f 控制在满凯利 f* 以内，达成 100 宇宙中位终值 ≥ 1.25x 且破产率为 0%。"
+          isSolved={challenge.isSolved}
+          checklist={challenge.checklist}
+          progressLabel={challenge.progressLabel}
+          hint={
+            compareMode
+              ? '当前处于双策略对比模式，点「重置场景」或退出对比模式回到单策略沙盒即可调节闯关参数。'
+              : theoretical.arithmeticEv < 0.05
+                ? '当前 80% 胜率但赔率只有 0.20:1，单笔期望为负！试着把盈亏比拉到 0.40 以上，或点击「35% 低胜率趋势型 / Thorp 53%」预设。'
+                : '期望已经转正！注意即使正期望策略若仓位逼近满凯利 f* 仍可能触发破产路径，把仓位 f 往左调回半凯利（例如 4%–6%）看看。'
+          }
+          insightSummary="恭喜通关！你亲手验证了复利交易的两道硬门槛：第一道是「数学期望 EV > 0」（胜率 × 盈亏比必须战胜赔率保本线）；第二道是「仓位守在凯利峰值左侧」（哪怕趋势策略有 +0.225R 正期望，8% 重仓仍有 9% 概率在连亏中触及 -80% 破产线，退回 4% 仓位立刻实现 0 破产稳健增长）。"
+          onResetChallenge={resetChallenge}
+        />
       </div>
     </section>
   );

@@ -30,19 +30,33 @@ export const lesson10: LessonDefinition = {
         </p>
         <ul>
           <li>
-            <strong>2020 年 3 月 12 日「黑色星期四」铁证</strong>：BTC 单日暴跌 <strong>-50%</strong>，30 日年化波动率飙升至 <strong>167.24%</strong>（几乎是 2008 年标普 500 历史极值 89.53% 的两倍）。当天仅 BitMEX 一家交易所的多头强平额就高达 <strong>8.43 亿美元</strong>，竟然达到当日全市场存量未平仓合约总量（OI）的 <strong>169.39%</strong>！——为什么单日强平能超过 100% 持仓量？因为 60 倍高杠杆多单率先爆仓砸穿薄盘口，引发 30x → 20x → 10x 连环强平瀑布，再加上日内冲进去抄底的高杠杆多头反复被爆，酿成自我强化的清算雪崩。
+            <strong>2020 年 3 月 12 日「黑色星期四」铁证</strong>：BTC 单日暴跌 <strong>-50%</strong>，30 日年化波动率飙升至 <strong>167.24%</strong>（几乎是 2008 年标普 500 历史极值 89.53% 的两倍）。
+            <ul>
+              <li>当天仅 BitMEX 一家交易所的多头强平额就高达 <strong>8.43 亿美元</strong>，达到当日全市场存量未平仓合约总量（OI）的 <strong>169.39%</strong>。</li>
+              <li>为什么单日强平能超过 100% 持仓量？因为 60 倍高杠杆率先爆仓砸穿薄盘口，引发 30x → 20x → 10x 连环瀑布，加上日内抄底盘反复被爆，酿成清算雪崩。</li>
+            </ul>
           </li>
           <li>
-            <strong>专门给“百年一遇暴跌”建模的极值理论（GEV / Fréchet）铁血裁决</strong>：Cheng, Deng 等人用广义极值分布（GEV）拟合 BitMEX 四年跨频率数据证明，BTC 收益率在全部频率下都严格属于极端暴跌尾部永不封顶的<strong>厚尾 Fréchet 型</strong>（从日频加密到 5 分钟频，标准合约峰度更是从 14.10 暴增至 <strong>434.28</strong>）。要想把区块强平概率压到 <strong>1%</strong>，反向永续绝不能只交交易所营销的 1%（100x）保证金，而必须留足<strong>多头 32.56%（约 3x 杠杆）、空头 21.01%（约 5x 杠杆）</strong>；若追求 0.1%（千分之一）安全线，多头所需保证金直接飙升至 <strong>72.10%（不到 1.4x 杠杆）</strong>！
+            <strong>极值理论（GEV / Fréchet）的铁血裁决</strong>：Cheng, Deng 等人用广义极值分布拟合 BitMEX 四年跨频率数据证明，BTC 收益全频率均属于尾部永不封顶的<strong>厚尾 Fréchet 型</strong>（5 分钟标准合约峰度更是高达 <strong>434.28</strong>）。
+            <ul>
+              <li>要把强平概率压到 <strong>1%</strong>，反向永续绝不能只交 1%（100x）保证金，而必须留足<strong>多头 32.56%（约 3x 杠杆）、空头 21.01%（约 5x 杠杆）</strong>。</li>
+              <li>若追求 <strong>0.1%</strong>（千分之一）安全线，多头所需保证金更是直接飙升至 <strong>72.10%（不到 1.4x 杠杆）</strong>。</li>
+            </ul>
           </li>
           <li>
-            <strong>正态模型系统性低估超过 54%</strong>：哪怕我们刻意把正态模型与 GEV 严格拉齐到同一 10 天监测窗口，正态模型算出 14.86% 对比 GEV 的 32.56% 依然<strong>低估超过 54%</strong>（若按单日 0.1% 口径，正态 14.86% 相比 GEV 72.10% 更是低估近 <strong>5 倍</strong>）。拿正态模型去批杠杆额度，无异于拿纸伞去挡台风。
+            <strong>正态模型系统性低估超过 54%</strong>：哪怕把正态模型与 GEV 拉齐到同一 10 天窗口，正态算出 14.86% 对比 GEV 的 32.56% 仍<strong>低估超 54%</strong>。
+            <ul>
+              <li>若按单日 0.1% 口径，正态 14.86% 相比 GEV 72.10% 更是低估近 <strong>5 倍</strong>。拿正态模型批杠杆额度，无异于拿纸伞挡台风。</li>
+            </ul>
           </li>
         </ul>
 
         <CalloutBox kind="intuition" title="顺手记牢：币本位反向合约的 1x 多空极端不对称">
           <p>
-            为什么上面 GEV 算出反向多头（32.56%）比反向空头（21.01%）贵那么多？因为币本位反向永续拿 BTC 当保证金：<strong>1x 反向做空</strong>强平价在正无穷（<code>∞</code>），永不爆仓；而 <strong>1x 反向做多</strong>（按 MMR = 0.5%）强平价就在入场价的 <strong>0.5025 倍</strong>——哪怕只开 1 倍杠杆做多，币价腰斩 49.75% 也会彻底爆仓归零！
+            为什么反向多头（32.56%）比反向空头（21.01%）贵那么多？因为币本位反向永续拿 BTC 当保证金：<strong>1x 反向做空</strong>强平价在正无穷（<code>∞</code>），永不爆仓。
+          </p>
+          <p>
+            而 <strong>1x 反向做多</strong>（按 MMR = 0.5%）强平价就在入场价的 <strong>0.5025 倍</strong>——哪怕只开 1 倍杠杆做多，币价腰斩 49.75% 也会彻底爆仓归零！
           </p>
         </CalloutBox>
       </section>
@@ -105,7 +119,10 @@ export const lesson10: LessonDefinition = {
         </p>
         <ul>
           <li>
-            <strong>本地脚本在最危急时最先失联：</strong>平时风平浪静，你电脑上的 Python 监控脚本或挂在浏览器里的追价单（比如 Hyperliquid 官方明确提醒 <strong>Chase 订单运行在浏览器标签页中，关网页或断网立即失效</strong>）看着一切正常；可一旦全网暴跌触发交易所接口限流（API 卡顿）、行情推送断线，<strong>本地脚本会恰恰在你最需要砍仓的那 10 分钟彻底哑火</strong>！唯一可靠的保险，是在开仓那一秒就把止损单直接托管到交易所撮合引擎里。
+            <strong>本地脚本在最危急时最先失联：</strong>平时电脑上的 Python 脚本或浏览器追价单看着正常（Hyperliquid 官方明确提醒 <strong>Chase 订单运行在浏览器标签页中，关网页或断网立即失效</strong>）。
+            <ul>
+              <li>一旦全网暴跌触发 API 限流或行情断线，<strong>本地脚本会恰恰在你最需要砍仓的那 10 分钟彻底哑火</strong>！唯一可靠的保险，是开仓时就把止损单托管到交易所撮合引擎里。</li>
+            </ul>
           </li>
           <li>
             <strong>不勾 <code>Reduce-Only（只减仓）</code> 可能反手变裸空：</strong>万一你手机上手动平掉了多单、却忘了撤掉预挂的卖出止损单，行情插针扫过止损价时，交易所会老老实实帮你反手开出一笔全新裸空单，瞬间酿成惨剧！勾选 <code>Reduce-Only</code> 能从引擎底层锁死“最多减到 0 仓、绝不翻向开新仓”。
@@ -120,10 +137,10 @@ export const lesson10: LessonDefinition = {
         </p>
         <ol>
           <li>
-            在 <strong>Lab A</strong> 里先点「全部关闭 (裸奔)」，亲眼看 15x 账户如何在黑色星期四第几个小时被直接抹成 <strong>$0</strong>；
+            在 <strong>Lab A</strong> 里，系统初始就处于「15x 裸奔 + 黑色星期四第 8h API 断网」的绝境——亲眼看无护栏账户如何瞬间归零成 <strong>$0</strong>；
           </li>
           <li>
-            再点「仅本地风控 (看断网击穿)」，观察为什么没有硬杠杆帽与交易所侧 <code>Reduce-Only</code> 止损时，暴跌首小时 API 断网会让所有本地脚本瞬间哑火并把账户拖入强平深渊；然后直接打开「交易所侧 Reduce-Only 止损」或点「4 道护栏全开」，对比救回的真金白银！
+            试着只点「仅本地风控 (看断网击穿)」，观察为什么单靠本地脚本会在 API 断网窗口里哑火爆仓；再同时点亮<strong>「① 硬杠杆上限」+「④ 交易所侧 Reduce-Only 止损」</strong>完成救命通关！
           </li>
           <li>
             在 <strong>Lab B</strong> 里切换「BTC 反向永续做多 / 做空 / 线性做空」并把尾部概率拖到 <code>1%</code> 和 <code>0.1%</code>，亲眼对比正态风险值（VaR，即按钟形曲线估算的安全保证金）与极值理论 GEV 的触目惊心剪刀差。
@@ -139,11 +156,20 @@ export const lesson10: LessonDefinition = {
         <CalloutBox kind="pitfall" title="真实踩坑案例：「赢麻了反被强平」的 ADL 黑洞 & 30 秒冷却强平悬崖">
           <p>
             <strong>暗礁 1：ADL（自动减仓）——赚钱赚最多、杠杆开最高的“顶级赢家”反而是第一批被砍的对象！</strong>
-            当极端瀑布导致大量高杠杆仓位穿仓、连订单簿深度和保险基金 / 兜底金库（HLP）都扛不住坏账时，交易所会启动终极防线 <strong>ADL</strong>。Hyperliquid 与 Bybit 都明确按「<strong>盈利幅度 × 有效杠杆</strong>」给盈利方排队，直接按上一时刻标记价强行撮合平掉顶级赢家的仓位！这对<strong>跨所价格中性对冲（Delta 中性套利）</strong>简直是灭顶之灾：假设你在 A 所现货做多（浮亏）、在 B 所高杠杆做空（暴赚），B 所的盈利空腿一旦被 ADL 强行平仓，你的对冲瞬间解体，只剩 A 所亏损多腿在崩盘中完全裸奔！（另外在 Bybit <strong>逐仓双向对冲模式</strong>下，即便同一账户 100% 锁仓，多空也会独立爆仓或被单独 ADL，只有<strong>全仓完全对冲</strong>才豁免 ADL。）
+            当极端瀑布击穿保险基金 / 兜底金库（HLP）时，Hyperliquid 与 Bybit 都按「<strong>盈利幅度 × 有效杠杆</strong>」排队，强行按上一时刻标记价平掉顶级赢家的仓位！
+          </p>
+          <p>
+            这对<strong>跨所价格中性对冲（Delta 中性套利）</strong>简直是灭顶之灾：一旦高杠杆盈利腿被 ADL 强行平掉，另一所的亏损腿瞬间在崩盘中完全裸奔！（在 Bybit <strong>逐仓双向对冲模式</strong>下，即便同一账户 100% 锁仓也会独立爆仓或被单独 ADL，只有<strong>全仓完全对冲</strong>才豁免 ADL。）
           </p>
           <p>
             <strong>暗礁 2：Hyperliquid 的 30 秒强平冷却悬崖 &amp; 2/3 维持保证金没收机制。</strong>
-            在 Hyperliquid 上，超过 10 万 USDC 的大仓位首次触发强平时系统先温和地只平 <strong>20%</strong>，但它会立刻进入一个 <strong>30 秒冷却期</strong>——如果暴跌不止、30 秒内再次触及强平线，系统瞬间切为 <strong>100% 全额市价砸盘</strong>！一旦盘口流动性不足令权益跌破 <strong>2/3 维持保证金（MM）</strong>，HLP 兜底金库接管仓位的同时会<strong>没收全部剩余维持保证金</strong>（不如自己提前挂 <code>Reduce-Only</code> 止损保留残值）。同时也要警惕 Bybit 的两大危机暗门：现货指数异常时 <strong>Mark Price 直接退化为本所最新成交价（LTP）</strong>（防插针瞬间失效），以及资金费触顶时未经公告静默从 8 小时切为 <strong>1 小时结算</strong>（失血速度放大 8 倍）。
+            超过 10 万 USDC 的大仓位首次触线先平 <strong>20%</strong>，但立刻进入 <strong>30 秒冷却期</strong>——30 秒内二次触线立刻 <strong>100% 全额市价砸盘</strong>！
+          </p>
+          <p>
+            此外，一旦权益跌破 <strong>2/3 维持保证金（MM）</strong>，HLP 清算接管时会<strong>没收全部剩余维持保证金</strong>。
+          </p>
+          <p>
+            同时警惕 Bybit 的两大危机暗门：现货指数异常时 <strong>Mark Price 直接退化为本所最新成交价（LTP）</strong>（防插针瞬间失效），以及资金费触顶时未经公告静默从 8 小时切为 <strong>1 小时结算</strong>（失血速度放大 8 倍）。
           </p>
         </CalloutBox>
 
@@ -152,7 +178,10 @@ export const lesson10: LessonDefinition = {
             在把 4 道护栏奉为铁律的同时，我们也必须保持绝对的科学诚实：<strong>风控护栏与止损单绝不是零成本的“免费保险”！</strong>
           </p>
           <p>
-            第一，<strong>流动性真空里的滑点现实</strong>：在 2020-03-12 危机日，BTC 永续有效价差骤增逾 10 倍至 5.95 bps（万分之 5.95），盘口深度瞬间蒸发；加上 Hyperliquid 的 Mark Price 约每 3 秒更新一次，极端跳空下市价止损单的实际成交价可能显著差于触发价，而限价止损单则有彻底踏空无法成交的风险。
+            第一，<strong>流动性真空里的滑点现实</strong>：在 2020-03-12 危机日，BTC 永续有效价差骤增逾 10 倍至 5.95 bps（万分之 5.95），盘口深度瞬间蒸发。
+          </p>
+          <p>
+            加上 Hyperliquid 的 Mark Price 约每 3 秒更新一次，极端跳空下市价止损单的实际成交价可能显著差于触发价，而限价止损单则有彻底踏空无法成交的风险。
           </p>
           <p>
             第二，<strong>过窄止损的“左右挨耳光”代价</strong>：如果你给一个日波动 4%–5% 的加密资产设了过于敏感的 -0.8% 单日熔断线，日常正常噪音就会频繁把你洗出局，眼睁睁看着价格走出深 V 反弹而你把浮亏锁成了实亏。

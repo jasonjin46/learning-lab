@@ -45,8 +45,8 @@ for (const mod of Object.values(modules)) {
 }
 
 discovered.sort((a, b) => {
-  const rankA = PREFERRED_ORDER[a.slug] ?? 999;
-  const rankB = PREFERRED_ORDER[b.slug] ?? 999;
+  const rankA = a.recommendedOrder ?? PREFERRED_ORDER[a.slug] ?? 999;
+  const rankB = b.recommendedOrder ?? PREFERRED_ORDER[b.slug] ?? 999;
   if (rankA !== rankB) return rankA - rankB;
   return a.slug.localeCompare(b.slug);
 });

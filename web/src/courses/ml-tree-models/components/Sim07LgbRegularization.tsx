@@ -14,6 +14,8 @@ import {
   type HorizontalGuide,
   type VerticalGuide,
 } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL07LgbRegChallenge } from '../math/challenges';
 
 type PresetId = 'nuke' | 'safe' | 'bagging-bug' | 'depth-ratio' | 'custom';
 
@@ -204,6 +206,34 @@ export function Sim07LgbRegularization() {
     ],
   );
 
+  const nukeBaselineResult = useMemo(
+    () =>
+      trainLightGbmSandbox(dataset, {
+        numLeaves: 31,
+        maxDepth: -1,
+        minDataInLeaf: 2,
+        lambdaL2: 0,
+        pathSmooth: 0,
+        featureFraction: 1.0,
+        baggingFraction: 1.0,
+        baggingFreq: 0,
+        learningRate: 0.12,
+        nRounds,
+        seed: seed + 100,
+      }),
+    [dataset, seed],
+  );
+
+  const challengeEval = useMemo(
+    () =>
+      evaluateL07LgbRegChallenge({
+        dataset,
+        result,
+        baselineResult: nukeBaselineResult,
+      }),
+    [dataset, result, nukeBaselineResult],
+  );
+
   // Official LightGBM trap detectors
   const baggingSilentBug = baggingFraction < 0.999 && baggingFreq === 0;
   const pathSmoothBlocked = pathSmooth > 0 && minDataInLeaf < 2;
@@ -219,7 +249,7 @@ export function Sim07LgbRegularization() {
       {
         id: 'train-mse',
         label: '训练集 MSE',
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
         values: trainSeries,
         strokeWidth: 2.3,
         dashed: true,
@@ -227,7 +257,7 @@ export function Sim07LgbRegularization() {
       {
         id: 'test-mse',
         label: '独立测试集 MSE',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: testSeries,
         strokeWidth: 2.8,
       },
@@ -237,7 +267,7 @@ export function Sim07LgbRegularization() {
       {
         y: result.irreducibleError,
         label: `不可约噪声地板 Var(ε) = ${result.irreducibleError.toFixed(2)}`,
-        color: '#78716c',
+        color: 'var(--chart-label)',
         dashed: true,
       },
     ];
@@ -246,7 +276,7 @@ export function Sim07LgbRegularization() {
       {
         xIndex: Math.max(0, result.bestRound - 1),
         label: `早停最优点 #${result.bestRound} (${result.bestTestMse.toFixed(2)})`,
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
       },
     ];
 
@@ -602,16 +632,16 @@ export function Sim07LgbRegularization() {
           />
           <div className="chart-legend">
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#0f766e' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
               训练集 Train MSE（终轮 {result.finalTrainMse.toFixed(2)}）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#be123c' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
               独立测试 Test MSE（最优 {result.bestTestMse.toFixed(2)} @ 第 {result.bestRound} 轮，终轮{' '}
               {result.finalTestMse.toFixed(2)}）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#78716c' }} />
+              <span className="legend-swatch" style={{ background: 'var(--chart-label)' }} />
               不可约误差下限 Var(ε) = {result.irreducibleError.toFixed(2)}
             </span>
           </div>
@@ -621,7 +651,7 @@ export function Sim07LgbRegularization() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
             gap: '0.9rem',
           }}
         >
@@ -664,14 +694,14 @@ export function Sim07LgbRegularization() {
                 </span>
               </div>
               <svg viewBox="0 0 320 22" style={{ width: '100%', height: 22, display: 'block' }}>
-                <rect x={0} y={2} width={320} height={18} rx={5} fill="#ebe5d9" />
+                <rect x={0} y={2} width={320} height={18} rx={5} fill="var(--slider-track)" />
                 <rect
                   x={0}
                   y={2}
                   width={(signalSplitPct / 100) * 320}
                   height={18}
                   rx={5}
-                  fill="#0f766e"
+                  fill="var(--accent-positive)"
                 />
                 <rect
                   x={(signalSplitPct / 100) * 320}
@@ -679,7 +709,7 @@ export function Sim07LgbRegularization() {
                   width={(noiseSplitPct / 100) * 320}
                   height={18}
                   rx={signalSplitPct < 1 ? 5 : 0}
-                  fill="#be123c"
+                  fill="var(--accent-danger)"
                   opacity={0.85}
                 />
               </svg>
@@ -703,14 +733,14 @@ export function Sim07LgbRegularization() {
                 </span>
               </div>
               <svg viewBox="0 0 320 14" style={{ width: '100%', height: 14, display: 'block' }}>
-                <rect x={0} y={1} width={320} height={12} rx={4} fill="#ebe5d9" />
-                <rect x={0} y={1} width={(signalGainPct / 100) * 320} height={12} rx={4} fill="#0f766e" opacity={0.8} />
+                <rect x={0} y={1} width={320} height={12} rx={4} fill="var(--slider-track)" />
+                <rect x={0} y={1} width={(signalGainPct / 100) * 320} height={12} rx={4} fill="var(--accent-positive)" opacity={0.8} />
                 <rect
                   x={(signalGainPct / 100) * 320}
                   y={1}
                   width={(noiseGainPct / 100) * 320}
                   height={12}
-                  fill="#be123c"
+                  fill="var(--accent-danger)"
                   opacity={0.7}
                 />
               </svg>
@@ -768,7 +798,7 @@ export function Sim07LgbRegularization() {
                       style={{
                         width: `${Math.min(100, (item.val / 10) * 100)}%`,
                         height: '100%',
-                        background: item.n === 2 ? '#1d4ed8' : item.n === 20 ? '#0f766e' : '#64748b',
+                        background: item.n === 2 ? 'var(--accent-primary)' : item.n === 20 ? 'var(--accent-positive)' : 'var(--ink-muted)',
                         transition: 'width 0.15s ease',
                       }}
                     />
@@ -864,6 +894,24 @@ export function Sim07LgbRegularization() {
           </span>
           {buildInsight(result, effectiveMaxDepth, baggingSilentBug, pathSmoothBlocked, leavesExceedRule)}
         </div>
+
+        {/* Guided Discovery Challenge */}
+        <ChallengeCard
+          courseSlug="ml-tree-models"
+          lessonId="lesson-07-lightgbm-regularization"
+          challengeId="ch-07-lgb-regularization"
+          title="在 SNR=0.3 低信噪比陷阱中，用四道阀门逆袭默认核爆基线"
+          goal="当前默认 LightGBM 参数（31 叶、不限深、min_data=2、L2=0、bagging_freq=0）在 8 个纯噪声特征里疯狂钻牛角尖。请同时约束叶子/深度容量、抬高最小叶样本、启用 L2 正则并激活有效 bagging_freq ≥ 1（杜绝静默失效），在独立测试集击败核爆基线！"
+          isSolved={challengeEval.isSolved}
+          checklist={challengeEval.checklist}
+          progressLabel={challengeEval.progressLabel}
+          hint="参照「保守保命配置」把 num_leaves 压到 ≤ 15（如 7）、限制 max_depth ≤ 5（如 3 或 4）、min_data_in_leaf ≥ 15、lambda_l2 ≥ 5；若下调 bagging_fraction < 1.0，务必把 bagging_freq 设为 ≥ 1！"
+          insightSummary="低信噪比（如金融、风控）使用 LightGBM 绝不能直接用默认 leaves=31：先锁容量（num_leaves + max_depth 协同防 2^d 失衡），再加叶门限与 L2 阻尼（或 path_smooth 需配合 min_data_in_leaf≥2），最后别踩 bagging_freq=0 的静默坑！"
+          onResetChallenge={() => {
+            setSeed(42);
+            applyPreset(PRESETS[0]);
+          }}
+        />
       </div>
     </section>
   );

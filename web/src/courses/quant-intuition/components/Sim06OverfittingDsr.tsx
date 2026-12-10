@@ -21,6 +21,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { BarChartSvg, LineChartSvg, type ChartSeries } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateLesson06Challenge } from '../math/challenges';
 
 type BarChartMode = 'dsr_collapse' | 'emax_growth';
 
@@ -142,19 +144,19 @@ export function Sim06OverfittingDsr() {
       .slice(0, 12)
       .map((c) => ({
         id: `bg-${c.index}`,
-        color: '#cbd5e1',
+        color: 'var(--ink-faint)',
         values: maskCurve(c.equityCurve),
         strokeWidth: 1.1,
         opacity: 0.55,
       }));
 
     const winnerColor = !revealed
-      ? '#1d4ed8'
+      ? 'var(--accent-primary)'
       : sim.winner.oosSharpeAnn < -0.15
-        ? '#be123c'
+        ? 'var(--accent-danger)'
         : sim.winner.oosSharpeAnn < 0.35
-          ? '#b45309'
-          : '#0f766e';
+          ? 'var(--accent-warning)'
+          : 'var(--accent-positive)';
 
     const winnerSeries: ChartSeries = {
       id: 'winner',
@@ -189,10 +191,10 @@ export function Sim06OverfittingDsr() {
           subLabel: treasuryMode ? `E[max]=${expectedMaxSharpeNull(n).toFixed(2)}` : `1年=${expectedMaxSharpeNull(n).toFixed(2)}`,
           value: Number(expectedAnnSr.toFixed(2)),
           color: isNearCurrent
-            ? '#1d4ed8'
+            ? 'var(--accent-primary)'
             : expectedAnnSr >= 1.0
-              ? '#be123c'
-              : '#0f766e',
+              ? 'var(--accent-danger)'
+              : 'var(--accent-positive)',
         };
       });
     }
@@ -216,7 +218,7 @@ export function Sim06OverfittingDsr() {
         label: `N=${n}`,
         subLabel: treasuryMode && n === 46 ? '过线临界' : treasuryMode && n === 100 ? '原论文' : undefined,
         value: Number(pct.toFixed(1)),
-        color: pct >= 95 ? '#0f766e' : pct >= 85 ? '#d97706' : '#be123c',
+        color: pct >= 95 ? 'var(--accent-positive)' : pct >= 85 ? 'var(--accent-warning)' : 'var(--accent-danger)',
       };
     });
   }, [barMode, treasuryMode, backtestYears, nEff, sim]);
@@ -252,6 +254,32 @@ export function Sim06OverfittingDsr() {
   const normalDsrPct = dsrAudit.normalRef.dsr * 100;
   const currentAuditYears = treasuryMode ? 5 : backtestYears;
   const minBtlInsufficient = currentAuditYears < minBtl.minBtlYears;
+
+  const challenge = useMemo(
+    () =>
+      evaluateLesson06Challenge({
+        numTrials,
+        backtestYears,
+        avgCorr,
+        memoryMode,
+        revealed,
+        treasuryMode,
+        seed,
+        sim,
+        dsrValue: dsrAudit.nonNormal.dsr,
+      }),
+    [numTrials, backtestYears, avgCorr, memoryMode, revealed, treasuryMode, seed, sim, dsrAudit.nonNormal.dsr],
+  );
+
+  const resetChallenge = () => {
+    setTreasuryMode(false);
+    setNumTrials(100);
+    setBacktestYears(2);
+    setAvgCorr(0.0);
+    setMemoryMode('random_walk');
+    setSeed(42);
+    setRevealed(false);
+  };
 
   return (
     <section className="sim-card" aria-label="纯随机噪声过拟合与 DSR 惩罚实验室">
@@ -405,14 +433,14 @@ export function Sim06OverfittingDsr() {
               return `${yr.toFixed(1)}年`;
             }}
             yFormat={(v) => v.toFixed(2)}
-            horizontalGuides={[{ y: 1.0, label: '本金 1.00', color: '#a8a29e' }]}
+            horizontalGuides={[{ y: 1.0, label: '本金 1.00', color: 'var(--chart-label)' }]}
             verticalGuides={
               revealed
                 ? [
                     {
                       xIndex: sim.splitIndex,
                       label: '切分点 → 未来实盘 (OOS)',
-                      color: '#b45309',
+                      color: 'var(--accent-warning)',
                     },
                   ]
                 : []
@@ -435,13 +463,13 @@ export function Sim06OverfittingDsr() {
             {/* Opaque OOS Curtain before user clicks Reveal (exact plot area: x=380..700, y=20..256) */}
             {!revealed && (
               <g>
-                <rect x={380} y={20} width={320} height={236} fill="#f4f0e8" />
+                <rect x={380} y={20} width={320} height={236} fill="var(--bg-subtle)" />
                 <line
                   x1={380}
                   y1={20}
                   x2={380}
                   y2={256}
-                  stroke="#b45309"
+                  stroke="var(--accent-warning)"
                   strokeWidth={1.8}
                   strokeDasharray="5 4"
                 />
@@ -451,8 +479,8 @@ export function Sim06OverfittingDsr() {
                   width={272}
                   height={82}
                   rx={10}
-                  fill="#ffffff"
-                  stroke="#d6cfc2"
+                  fill="var(--bg-surface)"
+                  stroke="var(--border-strong)"
                   strokeWidth={1.2}
                 />
                 <text
@@ -461,7 +489,7 @@ export function Sim06OverfittingDsr() {
                   textAnchor="middle"
                   fontSize={12.5}
                   fontWeight={700}
-                  fill="#1c1917"
+                  fill="var(--ink-primary)"
                   fontFamily="var(--font-sans)"
                 >
                   未来实盘区（OOS）已封印
@@ -471,7 +499,7 @@ export function Sim06OverfittingDsr() {
                   y={143}
                   textAnchor="middle"
                   fontSize={11}
-                  fill="#44403c"
+                  fill="var(--ink-secondary)"
                   fontFamily="var(--font-sans)"
                 >
                   仅看左侧回测冠军夏普 {fmtSigned(sim.winner.isSharpeAnn)}，你敢重仓吗？
@@ -482,7 +510,7 @@ export function Sim06OverfittingDsr() {
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={600}
-                  fill="#1d4ed8"
+                  fill="var(--accent-primary)"
                   fontFamily="var(--font-sans)"
                 >
                   点击上方「② 揭晓未来样本外实盘真相！」
@@ -493,7 +521,7 @@ export function Sim06OverfittingDsr() {
 
           <div className="chart-legend">
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#cbd5e1' }} />
+              <span className="legend-swatch" style={{ background: 'var(--ink-faint)' }} />
               <span>被藏进回收站的失败试错曲线（抽样展示）</span>
             </span>
             <span className="legend-item">
@@ -501,10 +529,10 @@ export function Sim06OverfittingDsr() {
                 className="legend-swatch"
                 style={{
                   background: !revealed
-                    ? '#1d4ed8'
+                    ? 'var(--accent-primary)'
                     : sim.winner.oosSharpeAnn < -0.15
-                      ? '#be123c'
-                      : '#b45309',
+                      ? 'var(--accent-danger)'
+                      : 'var(--accent-warning)',
                 }}
               />
               <span>
@@ -775,6 +803,28 @@ export function Sim06OverfittingDsr() {
             )}
           </div>
         </div>
+
+        <ChallengeCard
+          courseSlug="quant-intuition"
+          lessonId={challenge.lessonId}
+          challengeId={challenge.challengeId}
+          title="闯关任务：在纯随机噪声中亲手“炼”出假圣杯并见证崩盘"
+          goal="把后台试错策略数 N 拉高到 ≥ 200 组，在纯噪声里刷出高夏普假圣杯（IS ≥ 1.80，或 AR(1) 下 ≥ 1.05），再点击「② 揭晓未来样本外实盘真相！」见证 OOS 崩盘跌破 0.50 且 DSR < 95% 提前亮红灯。"
+          isSolved={challenge.isSolved}
+          checklist={challenge.checklist}
+          progressLabel={challenge.progressLabel}
+          hint={
+            treasuryMode
+              ? '当前处于原论文国债案例审计模式，请切回「审计上方噪声冠军」并在纯随机噪声演武场完成挑战！'
+              : numTrials < 200
+                ? '先把上方「后台偷偷试错策略数量 N」滑块往右拖到 200 以上，亲手感受“暴力试错制造假圣杯”的过程！'
+                : !revealed
+                  ? '假圣杯已炼成！现在点击「② 揭晓未来样本外实盘真相！」按钮拉开右侧幕布，见证它上线后的结局！'
+                  : '若巧合撞到极罕见正随机波动，可换一批随机噪声或调高 N=250 再次揭晓！'
+          }
+          insightSummary="恭喜通关！你亲手证实了 Bailey & López de Prado 的铁律：哪怕底层 100% 是零技能纯随机噪声，只要试错次数 N 够大，依然能刷出夏普 2.4+ 的完美回测曲线；但拉开未来幕布后 OOS 立即归零或反噬变负，而 DSR 早在上线前就因惩罚了多重试错而亮起红灯！"
+          onResetChallenge={resetChallenge}
+        />
       </div>
     </section>
   );

@@ -21,6 +21,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { LineChartSvg, type ChartSeries, type VerticalGuide } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL05GbdtChallenge } from '../math/challenges';
 
 type ScenarioId =
   | 'standard_slow'
@@ -431,14 +433,14 @@ export function Sim05GbdtStepper() {
       {
         id: 'train-loss',
         label: '训练损失 Train',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values: trainVals,
         strokeWidth: 2.3,
       },
       {
         id: 'test-loss',
         label: '测试损失 Test',
-        color: '#be123c',
+        color: 'var(--accent-danger)',
         values: testVals,
         strokeWidth: 2.7,
       },
@@ -448,12 +450,12 @@ export function Sim05GbdtStepper() {
       {
         xIndex: stepperResult.bestTestStep,
         label: `最佳测试 m*=${stepperResult.bestTestStep}`,
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
       },
       {
         xIndex: safeStep,
         label: `当前 m=${safeStep}`,
-        color: '#b45309',
+        color: 'var(--accent-warning)',
       },
     ];
 
@@ -544,7 +546,7 @@ export function Sim05GbdtStepper() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
             gap: '0.75rem',
           }}
         >
@@ -826,7 +828,7 @@ export function Sim05GbdtStepper() {
                       y1={y}
                       x2={svgWidth - padRight}
                       y2={y}
-                      stroke="#e7e2d8"
+                      stroke="var(--chart-grid)"
                       strokeWidth={1}
                     />
                     <text
@@ -834,7 +836,7 @@ export function Sim05GbdtStepper() {
                       y={y + 4}
                       textAnchor="end"
                       fontSize={10}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       {formatAxisNum(val)}
@@ -853,7 +855,7 @@ export function Sim05GbdtStepper() {
                     y1={topChart.padTop}
                     x2={sx}
                     y2={topChart.padTop + topChart.plotH}
-                    stroke="#6d28d9"
+                    stroke="var(--accent-purple)"
                     strokeWidth={1.1}
                     strokeDasharray="3 3"
                     opacity={0.45}
@@ -864,7 +866,7 @@ export function Sim05GbdtStepper() {
               {/* Ground truth curve */}
               <polyline
                 fill="none"
-                stroke="#0f766e"
+                stroke="var(--accent-positive)"
                 strokeWidth={1.7}
                 strokeDasharray="4 4"
                 opacity={0.68}
@@ -875,7 +877,7 @@ export function Sim05GbdtStepper() {
               {topChart.prevPts && (
                 <polyline
                   fill="none"
-                  stroke="#d97706"
+                  stroke="var(--accent-warning)"
                   strokeWidth={1.8}
                   strokeDasharray="6 4"
                   opacity={0.78}
@@ -895,8 +897,9 @@ export function Sim05GbdtStepper() {
                         cx={cx}
                         cy={cy}
                         r={7}
-                        fill="rgba(190, 18, 60, 0.14)"
-                        stroke="#be123c"
+                        fill="var(--accent-danger)"
+                        fillOpacity={0.14}
+                        stroke="var(--accent-danger)"
                         strokeWidth={1.4}
                       />
                     )}
@@ -904,7 +907,7 @@ export function Sim05GbdtStepper() {
                       cx={cx}
                       cy={cy}
                       r={datasetPreset === 'toy_step' ? 5 : 3.2}
-                      fill={isOutlier ? '#be123c' : '#57534e'}
+                      fill={isOutlier ? 'var(--accent-danger)' : 'var(--ink-secondary)'}
                       opacity={isOutlier ? 0.95 : 0.72}
                     />
                   </g>
@@ -914,7 +917,7 @@ export function Sim05GbdtStepper() {
               {/* Current cumulative ensemble F_m(x) */}
               <polyline
                 fill="none"
-                stroke="#1d4ed8"
+                stroke="var(--accent-primary)"
                 strokeWidth={2.8}
                 strokeLinejoin="round"
                 points={topChart.curPts}
@@ -926,7 +929,7 @@ export function Sim05GbdtStepper() {
                 y1={topChart.padTop + topChart.plotH}
                 x2={svgWidth - padRight}
                 y2={topChart.padTop + topChart.plotH}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
               {xTicks.map((xv, i) => (
@@ -936,7 +939,7 @@ export function Sim05GbdtStepper() {
                   y={topChart.height - 8}
                   textAnchor={i === 0 ? 'start' : i === xTicks.length - 1 ? 'end' : 'middle'}
                   fontSize={10}
-                  fill="#78716c"
+                  fill="var(--chart-label)"
                   fontFamily="var(--font-mono)"
                 >
                   x={xv.toFixed(2)}
@@ -988,7 +991,7 @@ export function Sim05GbdtStepper() {
                       y1={y}
                       x2={svgWidth - padRight}
                       y2={y}
-                      stroke={Math.abs(val) < 1e-9 ? '#a8a29e' : '#e7e2d8'}
+                      stroke={Math.abs(val) < 1e-9 ? 'var(--ink-faint)' : 'var(--chart-grid)'}
                       strokeWidth={Math.abs(val) < 1e-9 ? 1.3 : 1}
                     />
                     <text
@@ -996,7 +999,7 @@ export function Sim05GbdtStepper() {
                       y={y + 4}
                       textAnchor="end"
                       fontSize={10}
-                      fill="#78716c"
+                      fill="var(--chart-label)"
                       fontFamily="var(--font-mono)"
                     >
                       {formatAxisNum(val)}
@@ -1013,7 +1016,7 @@ export function Sim05GbdtStepper() {
                     y1={bottomChart.mapY(snap.huberDelta)}
                     x2={svgWidth - padRight}
                     y2={bottomChart.mapY(snap.huberDelta)}
-                    stroke="#b45309"
+                    stroke="var(--accent-warning)"
                     strokeWidth={1.3}
                     strokeDasharray="5 3"
                   />
@@ -1022,7 +1025,7 @@ export function Sim05GbdtStepper() {
                     y1={bottomChart.mapY(-snap.huberDelta)}
                     x2={svgWidth - padRight}
                     y2={bottomChart.mapY(-snap.huberDelta)}
-                    stroke="#b45309"
+                    stroke="var(--accent-warning)"
                     strokeWidth={1.3}
                     strokeDasharray="5 3"
                   />
@@ -1032,7 +1035,7 @@ export function Sim05GbdtStepper() {
                     textAnchor="end"
                     fontSize={9.5}
                     fontWeight={600}
-                    fill="#b45309"
+                    fill="var(--accent-warning)"
                     fontFamily="var(--font-sans)"
                   >
                     +δ 截断线
@@ -1050,7 +1053,7 @@ export function Sim05GbdtStepper() {
                     y1={bottomChart.padTop}
                     x2={sx}
                     y2={bottomChart.padTop + bottomChart.plotH}
-                    stroke="#6d28d9"
+                    stroke="var(--accent-purple)"
                     strokeWidth={1.2}
                     strokeDasharray="3 3"
                     opacity={0.55}
@@ -1063,7 +1066,7 @@ export function Sim05GbdtStepper() {
                 const r = snap.pseudoResiduals[i];
                 const cx = mapX(x);
                 const cy = bottomChart.mapY(r);
-                const col = r >= 0 ? '#0f766e' : '#be123c';
+                const col = r >= 0 ? 'var(--accent-positive)' : 'var(--accent-danger)';
                 return (
                   <g key={i}>
                     <line
@@ -1084,7 +1087,7 @@ export function Sim05GbdtStepper() {
               {safeStep > 0 && Math.abs(learningRate - 1) > 1e-6 && (
                 <polyline
                   fill="none"
-                  stroke="#6d28d9"
+                  stroke="var(--accent-purple)"
                   strokeWidth={1.4}
                   strokeDasharray="4 4"
                   opacity={0.62}
@@ -1096,7 +1099,7 @@ export function Sim05GbdtStepper() {
               {safeStep > 0 && (
                 <polyline
                   fill="none"
-                  stroke="#0f766e"
+                  stroke="var(--accent-positive)"
                   strokeWidth={2.6}
                   strokeLinejoin="round"
                   points={bottomChart.scaledTreePts}
@@ -1109,7 +1112,7 @@ export function Sim05GbdtStepper() {
                 y1={bottomChart.padTop + bottomChart.plotH}
                 x2={svgWidth - padRight}
                 y2={bottomChart.padTop + bottomChart.plotH}
-                stroke="#d6cfc2"
+                stroke="var(--chart-axis)"
                 strokeWidth={1}
               />
               {xTicks.map((xv, i) => (
@@ -1119,7 +1122,7 @@ export function Sim05GbdtStepper() {
                   y={bottomChart.height - 9}
                   textAnchor={i === 0 ? 'start' : i === xTicks.length - 1 ? 'end' : 'middle'}
                   fontSize={10}
-                  fill="#78716c"
+                  fill="var(--chart-label)"
                   fontFamily="var(--font-mono)"
                 >
                   x={xv.toFixed(2)}
@@ -1130,24 +1133,24 @@ export function Sim05GbdtStepper() {
 
           <div className="chart-legend">
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
               当前累计预测 F_{safeStep}(x)
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#d97706' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
               上轮预测 F_{Math.max(0, safeStep - 1)}(x)（虚线）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#0f766e' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
               上图虚线=真实规律 / 下图实线=收缩后新树 ν·h_{safeStep}(x)
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#6d28d9' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-purple)' }} />
               紫色虚线=本轮分裂阈值 / 未收缩原树 h_{safeStep}(x)
             </span>
             {datasetPreset === 'outlier_wave' && (
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#be123c' }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                 红圈=±5.0 极端输出离群点
               </span>
             )}
@@ -1184,11 +1187,11 @@ export function Sim05GbdtStepper() {
           />
           <div className="chart-legend">
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
               训练损失 Train（第 {safeStep} 轮：{formatCompact(snap.trainLoss)}）
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#be123c' }} />
+              <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
               测试损失 Test（第 {safeStep} 轮：{formatCompact(snap.testLoss)}，最低 {formatCompact(stepperResult.minTestLoss)}）
             </span>
           </div>
@@ -1263,6 +1266,32 @@ export function Sim05GbdtStepper() {
           <strong>实时直觉解读：</strong>
           {buildStepInsight(stepperResult, snap, datasetPreset)}
         </div>
+
+        {/* Guided Discovery Challenge */}
+        {(() => {
+          const challengeEval = evaluateL05GbdtChallenge({
+            result: stepperResult,
+            currentStep: safeStep,
+          });
+          return (
+            <ChallengeCard
+              courseSlug="ml-tree-models"
+              lessonId="lesson-05-gbdt-gradient-boosting"
+              challengeId="ch-05-gbdt-stepper"
+              title="调小学习率并逐步接力至早停谷底（m* 附近）"
+              goal="当前只跑了第 3 轮残差接力，且默认步长 ν = 0.20 偏急。请启用小步慢学（学习率 ν ≤ 0.15），并按单步推进或自动播放把残差接力走到最佳测试损失谷底附近（≤ 0.140）。"
+              isSolved={challengeEval.isSolved}
+              checklist={challengeEval.checklist}
+              progressLabel={challengeEval.progressLabel}
+              hint="把「学习率 shrinkage ν」拉到 0.10（总轮数保持 30 左右，若有需要可拉到 40~50），然后点击「自动播放」或拖动轮数滑块停在绿虚线 m* 附近。"
+              insightSummary="GBDT 的秘诀是“每次只咬一小口”：把新树的预测乘上极小学习率 ν（如 0.05~0.10），再配合多轮残差接力与早停轮数 m*，既能精准逼近复杂波浪，又不会像 ν ≥ 1.5 那样一步跨过头并指数爆炸。"
+              onResetChallenge={() => {
+                setSeed(77);
+                applyScenario(SCENARIO_PRESETS[0]);
+              }}
+            />
+          );
+        })()}
       </div>
     </section>
   );

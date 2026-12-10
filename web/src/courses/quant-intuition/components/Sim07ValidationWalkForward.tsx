@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { BarChartSvg } from '../../../shell/ui/SvgChart';
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
 import { binomialCoeff } from '../math/statsCore';
 import {
   computeCscvPbo,
@@ -10,6 +11,7 @@ import {
   simulateValidationComparison,
   type SyntheticMatrixMode,
 } from '../math/validation';
+import { evaluateLesson07Challenge } from '../math/challenges';
 
 interface RegimeOption {
   id: SyntheticMatrixMode;
@@ -102,55 +104,55 @@ export function Sim07ValidationWalkForward() {
         label: '偷看·IS',
         subLabel: '方法1',
         value: contamDisplay.isSharpeAnn,
-        color: '#2563eb',
+        color: 'var(--accent-primary)',
       },
       {
         label: '偷看·Test',
         subLabel: peekK === 1 ? '无偷看' : `偷看${peekK}次`,
         value: contamDisplay.testSharpeAnn,
-        color: peekK > 1 ? '#be123c' : '#0f766e',
+        color: peekK > 1 ? 'var(--accent-danger)' : 'var(--accent-positive)',
       },
       {
         label: '偷看·Live',
         subLabel: '真未见过',
         value: contamDisplay.liveSharpeAnn,
-        color: contamDisplay.liveSharpeAnn < 0.2 ? '#9f1239' : '#0f766e',
+        color: contamDisplay.liveSharpeAnn < 0.2 ? 'var(--accent-danger)' : 'var(--accent-positive)',
       },
       {
         label: '盲考·IS',
         subLabel: '方法2',
         value: valComp.singleCleanHoldout.isSharpeAnn,
-        color: '#3b82f6',
+        color: 'var(--accent-primary)',
       },
       {
         label: '盲考·Test',
         subLabel: '仅考1次',
         value: valComp.singleCleanHoldout.testSharpeAnn,
-        color: '#0f766e',
+        color: 'var(--accent-positive)',
       },
       {
         label: '盲考·Live',
         subLabel: '真未见过',
         value: valComp.singleCleanHoldout.liveSharpeAnn,
-        color: '#57534e',
+        color: 'var(--chart-label)',
       },
       {
         label: 'WF·Train',
         subLabel: '方法3',
         value: valComp.walkForward.avgTrainSharpeAnn,
-        color: '#60a5fa',
+        color: 'var(--accent-primary)',
       },
       {
         label: 'WF·OOS',
         subLabel: '拼接样本外',
         value: valComp.walkForward.stitchedOosSharpeAnn,
-        color: '#0d9488',
+        color: 'var(--accent-positive)',
       },
       {
         label: 'WF·Live',
         subLabel: '真未见过',
         value: valComp.walkForward.liveSharpeAnn,
-        color: '#44403c',
+        color: 'var(--ink-secondary)',
       },
     ],
     [contamDisplay, peekK, valComp],
@@ -162,7 +164,7 @@ export function Sim07ValidationWalkForward() {
       cscv.logitHistogram.map((bin) => ({
         label: bin.binCenter.toFixed(1),
         value: (bin.count / cscv.numCombinations) * 100,
-        color: bin.binCenter < 0 ? '#be123c' : '#0f766e',
+        color: bin.binCenter < 0 ? 'var(--accent-danger)' : 'var(--accent-positive)',
       })),
     [cscv],
   );
@@ -180,6 +182,26 @@ export function Sim07ValidationWalkForward() {
   const mapT = (bar: number) => tlLeft + (bar / liveEnd) * tlSpan;
 
   const peekIllusionGap = contamDisplay.testSharpeAnn - contamDisplay.liveSharpeAnn;
+
+  const challenge = useMemo(
+    () =>
+      evaluateLesson07Challenge({
+        regime,
+        peekK,
+        numStrategies,
+        subsetsS,
+        resampleCount,
+      }),
+    [regime, peekK, numStrategies, subsetsS, resampleCount],
+  );
+
+  const resetChallenge = () => {
+    setRegime('pure_noise');
+    setPeekK(20);
+    setNumStrategies(24);
+    setSubsetsS(8);
+    setResampleCount(0);
+  };
 
   return (
     <div className="sim-card" aria-label="科学考试、盲考污染与 CSCV/PBO 审计实验室">
@@ -284,6 +306,7 @@ export function Sim07ValidationWalkForward() {
           </div>
           <div className="chart-frame">
             <svg
+              className="chart-svg"
               viewBox={`0 0 ${tlWidth} ${tlHeight}`}
               role="img"
               aria-label="三种回测考试协议时间轴架构图"
@@ -299,7 +322,7 @@ export function Sim07ValidationWalkForward() {
                       y1={24}
                       x2={x}
                       y2={tlHeight - 16}
-                      stroke={tick === testEnd ? '#b45309' : '#e7e2d8'}
+                      stroke={tick === testEnd ? 'var(--accent-warning)' : 'var(--chart-grid)'}
                       strokeWidth={tick === testEnd ? 1.5 : 1}
                       strokeDasharray={tick === testEnd ? '4 3' : undefined}
                     />
@@ -307,8 +330,8 @@ export function Sim07ValidationWalkForward() {
                       x={x}
                       y={15}
                       textAnchor={tick === 0 ? 'start' : tick === liveEnd ? 'end' : 'middle'}
-                      fontSize={10}
-                      fill={tick === testEnd ? '#b45309' : '#78716c'}
+                      fontSize={10.5}
+                      fill={tick === testEnd ? 'var(--accent-warning)' : 'var(--chart-label)'}
                       fontFamily="var(--font-mono)"
                       fontWeight={tick === testEnd ? 700 : 500}
                     >
@@ -320,10 +343,10 @@ export function Sim07ValidationWalkForward() {
 
               {/* Row 1: Contaminated Holdout */}
               <g>
-                <text x={8} y={53} fontSize={11.5} fontWeight={700} fill="#be123c">
+                <text x={8} y={53} fontSize={11.5} fontWeight={700} fill="var(--accent-danger)">
                   1. 偷看污染 Holdout
                 </text>
-                <text x={8} y={67} fontSize={9.5} fill="#78716c">
+                <text x={8} y={67} fontSize={10} fill="var(--chart-label)">
                   {peekK === 1 ? '当前 K=1 暂未泄露' : `反复窥视 Test 调参 ${peekK} 次`}
                 </text>
                 <rect
@@ -332,8 +355,8 @@ export function Sim07ValidationWalkForward() {
                   width={mapT(isEnd) - mapT(0) - 2}
                   height={28}
                   rx={5}
-                  fill="#dbeafe"
-                  stroke="#2563eb"
+                  fill="var(--accent-primary-soft)"
+                  stroke="var(--accent-primary)"
                   strokeWidth={1.2}
                 />
                 <text
@@ -342,7 +365,7 @@ export function Sim07ValidationWalkForward() {
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={600}
-                  fill="#1e40af"
+                  fill="var(--accent-primary)"
                 >
                   训练集 IS (0–{isEnd})
                 </text>
@@ -352,8 +375,8 @@ export function Sim07ValidationWalkForward() {
                   width={mapT(testEnd) - mapT(isEnd) - 4}
                   height={28}
                   rx={5}
-                  fill={peekK > 1 ? '#ffe4e6' : '#ccfbf1'}
-                  stroke={peekK > 1 ? '#be123c' : '#0f766e'}
+                  fill={peekK > 1 ? 'var(--accent-danger-soft)' : 'var(--accent-positive-soft)'}
+                  stroke={peekK > 1 ? 'var(--accent-danger)' : 'var(--accent-positive)'}
                   strokeWidth={1.4}
                   strokeDasharray={peekK > 1 ? '4 2' : undefined}
                 />
@@ -363,7 +386,7 @@ export function Sim07ValidationWalkForward() {
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={700}
-                  fill={peekK > 1 ? '#9f1239' : '#0f766e'}
+                  fill={peekK > 1 ? 'var(--accent-danger)' : 'var(--accent-positive)'}
                 >
                   {peekK > 1 ? `已污染 Test (偷看×${peekK})` : '测试集 Test (1次)'}
                 </text>
@@ -372,7 +395,7 @@ export function Sim07ValidationWalkForward() {
                   <path
                     d={`M ${(mapT(isEnd) + mapT(testEnd)) / 2} 38 Q ${(mapT(0) + mapT(testEnd)) / 2} 22 ${(mapT(0) + mapT(isEnd)) / 2 + 25} 38`}
                     fill="none"
-                    stroke="#be123c"
+                    stroke="var(--accent-danger)"
                     strokeWidth={1.5}
                     strokeDasharray="3 2"
                   />
@@ -383,8 +406,8 @@ export function Sim07ValidationWalkForward() {
                   width={mapT(liveEnd) - mapT(testEnd) - 3}
                   height={28}
                   rx={5}
-                  fill="#f5f5f4"
-                  stroke="#78716c"
+                  fill="var(--bg-subtle)"
+                  stroke="var(--border-strong)"
                   strokeWidth={1.2}
                 />
                 <text
@@ -393,7 +416,7 @@ export function Sim07ValidationWalkForward() {
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={600}
-                  fill="#44403c"
+                  fill="var(--ink-secondary)"
                 >
                   未见实盘 Live ({testEnd}–{liveEnd})
                 </text>
@@ -401,10 +424,10 @@ export function Sim07ValidationWalkForward() {
 
               {/* Row 2: Single Clean Holdout */}
               <g>
-                <text x={8} y={108} fontSize={11.5} fontWeight={700} fill="#0f766e">
+                <text x={8} y={108} fontSize={11.5} fontWeight={700} fill="var(--accent-positive)">
                   2. 严格单次盲考
                 </text>
-                <text x={8} y={122} fontSize={9.5} fill="#78716c">
+                <text x={8} y={122} fontSize={10} fill="var(--chart-label)">
                   IS 锁参数，Test 仅考 1 次
                 </text>
                 <rect
@@ -413,8 +436,8 @@ export function Sim07ValidationWalkForward() {
                   width={mapT(isEnd) - mapT(0) - 2}
                   height={28}
                   rx={5}
-                  fill="#dbeafe"
-                  stroke="#3b82f6"
+                  fill="var(--accent-primary-soft)"
+                  stroke="var(--accent-primary)"
                   strokeWidth={1.2}
                 />
                 <text
@@ -423,7 +446,7 @@ export function Sim07ValidationWalkForward() {
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={600}
-                  fill="#1e40af"
+                  fill="var(--accent-primary)"
                 >
                   IS 选出唯一冠军
                 </text>
@@ -433,7 +456,7 @@ export function Sim07ValidationWalkForward() {
                   y1={89}
                   x2={mapT(isEnd)}
                   y2={125}
-                  stroke="#0f766e"
+                  stroke="var(--accent-positive)"
                   strokeWidth={2.4}
                 />
                 <rect
@@ -442,8 +465,8 @@ export function Sim07ValidationWalkForward() {
                   width={mapT(testEnd) - mapT(isEnd) - 4}
                   height={28}
                   rx={5}
-                  fill="#ccfbf1"
-                  stroke="#0f766e"
+                  fill="var(--accent-positive-soft)"
+                  stroke="var(--accent-positive)"
                   strokeWidth={1.3}
                 />
                 <text
@@ -452,7 +475,7 @@ export function Sim07ValidationWalkForward() {
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={700}
-                  fill="#0f766e"
+                  fill="var(--accent-positive)"
                 >
                   封印盲考 Test (1次)
                 </text>
@@ -462,8 +485,8 @@ export function Sim07ValidationWalkForward() {
                   width={mapT(liveEnd) - mapT(testEnd) - 3}
                   height={28}
                   rx={5}
-                  fill="#f5f5f4"
-                  stroke="#78716c"
+                  fill="var(--bg-subtle)"
+                  stroke="var(--border-strong)"
                   strokeWidth={1.2}
                 />
                 <text
@@ -472,7 +495,7 @@ export function Sim07ValidationWalkForward() {
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={600}
-                  fill="#44403c"
+                  fill="var(--ink-secondary)"
                 >
                   未见实盘 Live
                 </text>
@@ -480,10 +503,10 @@ export function Sim07ValidationWalkForward() {
 
               {/* Row 3: Rolling Walk-Forward (exact folds from validation.ts) */}
               <g>
-                <text x={8} y={162} fontSize={11.5} fontWeight={700} fill="#1d4ed8">
+                <text x={8} y={162} fontSize={11.5} fontWeight={700} fill="var(--accent-primary)">
                   3. 滚动 Walk-Forward
                 </text>
-                <text x={8} y={176} fontSize={9.5} fill="#78716c">
+                <text x={8} y={176} fontSize={10} fill="var(--chart-label)">
                   {wfWindows.length} 轮严格因果滚动切分
                 </text>
                 {wfWindows.map((w, idx) => {
@@ -496,9 +519,9 @@ export function Sim07ValidationWalkForward() {
                         width={Math.max(4, mapT(w.trainEnd) - mapT(w.trainStart) - 1)}
                         height={12}
                         rx={3}
-                        fill="#bfdbfe"
-                        stroke="#2563eb"
-                        strokeWidth={0.9}
+                        fill="var(--accent-primary-soft)"
+                        stroke="var(--accent-primary)"
+                        strokeWidth={1}
                       />
                       <rect
                         x={mapT(w.testStart) + 1}
@@ -506,9 +529,9 @@ export function Sim07ValidationWalkForward() {
                         width={Math.max(4, mapT(w.testEnd) - mapT(w.testStart) - 2)}
                         height={12}
                         rx={3}
-                        fill="#5eead4"
-                        stroke="#0f766e"
-                        strokeWidth={0.9}
+                        fill="var(--accent-positive-soft)"
+                        stroke="var(--accent-positive)"
+                        strokeWidth={1}
                       />
                     </g>
                   );
@@ -519,8 +542,8 @@ export function Sim07ValidationWalkForward() {
                   width={mapT(liveEnd) - mapT(testEnd) - 3}
                   height={Math.max(28, wfWindows.length * 16 - 4)}
                   rx={5}
-                  fill="#f5f5f4"
-                  stroke="#78716c"
+                  fill="var(--bg-subtle)"
+                  stroke="var(--border-strong)"
                   strokeWidth={1.2}
                 />
                 <text
@@ -529,7 +552,7 @@ export function Sim07ValidationWalkForward() {
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={600}
-                  fill="#44403c"
+                  fill="var(--ink-secondary)"
                 >
                   最新窗口 → Live
                 </text>
@@ -537,19 +560,19 @@ export function Sim07ValidationWalkForward() {
             </svg>
             <div className="chart-legend">
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#2563eb', height: 8 }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-primary)', height: 8 }} />
                 训练集 IS / WF Train
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#0f766e', height: 8 }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-positive)', height: 8 }} />
                 干净样本外 Test / WF OOS
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#be123c', height: 8 }} />
+                <span className="legend-swatch" style={{ background: 'var(--accent-danger)', height: 8 }} />
                 反复偷看已被污染的测试集
               </span>
               <span className="legend-item">
-                <span className="legend-swatch" style={{ background: '#78716c', height: 8 }} />
+                <span className="legend-swatch" style={{ background: 'var(--chart-label)', height: 8 }} />
                 真正未见过的未来实盘 Live
               </span>
             </div>
@@ -688,11 +711,11 @@ export function Sim07ValidationWalkForward() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)', height: 8 }} />
                   λ_c &lt; 0（过拟合区：IS 第一名在 OOS 跌破中位数，总占比 {(cscv.pbo * 100).toFixed(1)}%）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e', height: 8 }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)', height: 8 }} />
                   λ_c ≥ 0（稳健区：IS 第一名在 OOS 仍居前 50%，总占比 {((1 - cscv.pbo) * 100).toFixed(1)}%）
                 </span>
               </div>
@@ -733,6 +756,26 @@ export function Sim07ValidationWalkForward() {
             )}
           </div>
         </div>
+
+        <ChallengeCard
+          courseSlug="quant-intuition"
+          lessonId={challenge.lessonId}
+          challengeId={challenge.challengeId}
+          title="闯关任务：告别偷看调参，用 Walk-Forward + CSCV 验出真 Alpha"
+          goal="把「测试集偷看调参次数 K」压回 ≤ 3（建议 K=1 严格盲考），并切换到「含真信号策略池」，使 Walk-Forward 拼接 OOS 与实盘 Live 夏普均 ≥ 1.00，且 CSCV 过拟合概率 PBO ≤ 25%、样本外亏钱率 ≤ 20%。"
+          isSolved={challenge.isSolved}
+          checklist={challenge.checklist}
+          progressLabel={challenge.progressLabel}
+          hint={
+            regime === 'pure_noise'
+              ? '当前处于「纯噪声参数池」，无论怎么验证都没有真 Alpha！先试着把 K 从 20 拉到 1 看清纯噪声真相，再切换上方策略池体制到「含真信号策略池」。'
+              : regime === 'all_good'
+                ? '「全员高手池」里所有策略都很强，导致高 PBO 误报（谁拿第一靠运气）。切到「含真信号策略池」并把 K 降回 ≤ 3 即可通过审计！'
+                : '已经进入含真信号池！把「测试集反复偷看调参次数 K」往左拖回 1 次（严格盲考），消除盲考污染即可通关。'
+          }
+          insightSummary="恭喜通关！只有将「K=1 严格盲考 / 因果滚动 Walk-Forward」与「CSCV 全员交卷审计」结合，才能既杜绝测试集偷看污染，又避免在全员高手池误杀或被纯噪声蒙蔽。"
+          onResetChallenge={resetChallenge}
+        />
       </div>
     </div>
   );

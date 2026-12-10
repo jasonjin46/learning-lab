@@ -9,6 +9,8 @@ import {
 import { MetricCard } from '../../../shell/ui/MetricCard';
 import { SliderControl } from '../../../shell/ui/SliderControl';
 import { LineChartSvg, type ChartSeries, type HorizontalGuide, type VerticalGuide } from '../../../shell/ui/SvgChart';
+import { ChallengeCard } from '../../../shell/ui/ChallengeCard';
+import { evaluateL09Challenge } from '../math/challenges';
 
 type Sim09Tab = 'fx-mismatch' | 'saving-investment';
 type FxPresetId = 'fig16-9' | 'asia1997' | 'calm' | 'mxn-uip' | 'custom';
@@ -153,31 +155,31 @@ function BankMismatchBarSvg({
       label: '须偿还美元外债',
       sub: '刚性外币负债',
       value: usdDebt,
-      color: '#475569',
+      color: 'var(--chart-label)',
     },
     {
       label: '仅汇率冲击回收',
       sub: '假设国内 0% 坏账',
       value: fxOnlyRecovered,
-      color: fxOnlyRecovered >= usdDebt ? '#0f766e' : '#b45309',
+      color: fxOnlyRecovered >= usdDebt ? 'var(--accent-positive)' : 'var(--accent-warning)',
     },
     {
       label: '含坏账实收美元',
       sub: '汇兑 + 违约双重后',
       value: recoveredUsd,
-      color: recoveredUsd >= usdDebt ? '#0f766e' : '#be123c',
+      color: recoveredUsd >= usdDebt ? 'var(--accent-positive)' : 'var(--accent-danger)',
     },
     {
       label: '冲击前银行股本',
       sub: `初始缓冲 ${(initialEquity / usdDebt * 100).toFixed(0)}%`,
       value: initialEquity,
-      color: '#1d4ed8',
+      color: 'var(--accent-primary)',
     },
     {
       label: '冲击后剩余股本',
       sub: postShockEquity <= 0 ? '已资不抵债!' : '尚余正净值',
       value: postShockEquity,
-      color: postShockEquity <= 0 ? '#be123c' : '#0f766e',
+      color: postShockEquity <= 0 ? 'var(--accent-danger)' : 'var(--accent-positive)',
     },
   ];
 
@@ -215,7 +217,7 @@ function BankMismatchBarSvg({
               y1={y}
               x2={width - pad.right}
               y2={y}
-              stroke={Math.abs(t) < 1e-6 ? '#a8a29e' : '#e7e2d8'}
+              stroke={Math.abs(t) < 1e-6 ? 'var(--chart-axis)' : 'var(--chart-grid)'}
               strokeWidth={Math.abs(t) < 1e-6 ? 1.3 : 1}
             />
             <text
@@ -223,7 +225,7 @@ function BankMismatchBarSvg({
               y={y + 4}
               textAnchor="end"
               fontSize={10.5}
-              fill="#78716c"
+              fill="var(--chart-label)"
               fontFamily="var(--font-mono)"
             >
               {fmtUsdM(t)}
@@ -238,7 +240,7 @@ function BankMismatchBarSvg({
         y1={debtLineY}
         x2={width - pad.right}
         y2={debtLineY}
-        stroke="#475569"
+        stroke="var(--chart-label)"
         strokeWidth={1.3}
         strokeDasharray="5 4"
       />
@@ -248,7 +250,7 @@ function BankMismatchBarSvg({
         textAnchor="end"
         fontSize={10}
         fontWeight={600}
-        fill="#475569"
+        fill="var(--ink-secondary)"
         fontFamily="var(--font-sans)"
       >
         到期必须归还的美元外债线 ($1.00M)
@@ -280,7 +282,7 @@ function BankMismatchBarSvg({
               textAnchor="middle"
               fontSize={11}
               fontWeight={700}
-              fill={b.value < 0 ? '#be123c' : '#1c1917'}
+              fill={b.value < 0 ? 'var(--accent-danger)' : 'var(--chart-label-strong)'}
               fontFamily="var(--font-mono)"
             >
               {fmtUsdM(b.value)}
@@ -291,7 +293,7 @@ function BankMismatchBarSvg({
               textAnchor="middle"
               fontSize={10.5}
               fontWeight={600}
-              fill="#44403c"
+              fill="var(--ink-secondary)"
               fontFamily="var(--font-sans)"
             >
               {b.label}
@@ -301,7 +303,7 @@ function BankMismatchBarSvg({
               y={height - 7}
               textAnchor="middle"
               fontSize={9.5}
-              fill={b.value < 0 ? '#be123c' : '#78716c'}
+              fill={b.value < 0 ? 'var(--accent-danger)' : 'var(--chart-label)'}
               fontFamily="var(--font-sans)"
             >
               {b.sub}
@@ -337,15 +339,15 @@ function SavingInvestmentBalanceSvg({
   const barH = 44;
 
   const supplySegments = [
-    { label: '国内私人储蓄 S', value: Math.max(0, privateSaving), color: '#1d4ed8' },
-    { label: '政府预算盈余 (T−G)', value: Math.max(0, publicSurplus), color: '#0f766e' },
-    { label: '外资净流入 (M−X 逆差)', value: Math.max(0, foreignCapitalInflow), color: '#b45309' },
+    { label: '国内私人储蓄 S', value: Math.max(0, privateSaving), color: 'var(--accent-primary)', textColor: 'var(--badge-solid-fg)' },
+    { label: '政府预算盈余 (T−G)', value: Math.max(0, publicSurplus), color: 'var(--accent-positive)', textColor: 'var(--badge-solid-fg)' },
+    { label: '外资净流入 (M−X 逆差)', value: Math.max(0, foreignCapitalInflow), color: 'var(--accent-warning)', textColor: 'var(--badge-solid-fg)' },
   ].filter((s) => s.value > 0);
 
   const demandSegments = [
-    { label: '国内私人实体投资 I', value: Math.max(0, privateInvestment), color: '#4f46e5' },
-    { label: '政府预算赤字 (G−T)', value: Math.max(0, -publicSurplus), color: '#be123c' },
-    { label: '本国资本净流出 (X−M 顺差)', value: Math.max(0, -foreignCapitalInflow), color: '#0d9488' },
+    { label: '国内私人实体投资 I', value: Math.max(0, privateInvestment), color: 'var(--accent-purple)', textColor: 'var(--badge-solid-fg)' },
+    { label: '政府预算赤字 (G−T)', value: Math.max(0, -publicSurplus), color: 'var(--accent-danger)', textColor: 'var(--badge-solid-fg)' },
+    { label: '本国资本净流出 (X−M 顺差)', value: Math.max(0, -foreignCapitalInflow), color: '#0284c7', textColor: '#ffffff' },
   ].filter((s) => s.value > 0);
 
   const totalFlow = Math.max(
@@ -355,7 +357,7 @@ function SavingInvestmentBalanceSvg({
   );
 
   const renderRow = (
-    segments: Array<{ label: string; value: number; color: string }>,
+    segments: Array<{ label: string; value: number; color: string; textColor: string }>,
     y: number,
     rowTitle: string,
   ) => {
@@ -367,7 +369,7 @@ function SavingInvestmentBalanceSvg({
           y={y - 9}
           fontSize={11.5}
           fontWeight={700}
-          fill="#1c1917"
+          fill="var(--chart-label-strong)"
           fontFamily="var(--font-sans)"
         >
           {rowTitle}（总计 ${totalFlow.toLocaleString('en-US')}B）
@@ -396,7 +398,7 @@ function SavingInvestmentBalanceSvg({
                     textAnchor="middle"
                     fontSize={10}
                     fontWeight={600}
-                    fill="#ffffff"
+                    fill={seg.textColor}
                     fontFamily="var(--font-sans)"
                   >
                     {seg.label}
@@ -407,7 +409,7 @@ function SavingInvestmentBalanceSvg({
                     textAnchor="middle"
                     fontSize={11}
                     fontWeight={700}
-                    fill="#ffffff"
+                    fill={seg.textColor}
                     fontFamily="var(--font-mono)"
                   >
                     ${seg.value.toLocaleString('en-US')}B
@@ -435,18 +437,18 @@ function SavingInvestmentBalanceSvg({
         y1={99}
         x2={width - padX}
         y2={99}
-        stroke="#d6cfc2"
+        stroke="var(--chart-axis)"
         strokeWidth={1.2}
         strokeDasharray="4 4"
       />
-      <rect x={width / 2 - 96} y={88} width={192} height={22} rx={11} fill="#f4f0e8" stroke="#d6cfc2" />
+      <rect x={width / 2 - 96} y={88} width={192} height={22} rx={11} fill="var(--bg-subtle)" stroke="var(--chart-axis)" />
       <text
         x={width / 2}
         y={103}
         textAnchor="middle"
         fontSize={10.5}
         fontWeight={700}
-        fill="#1c1917"
+        fill="var(--chart-label-strong)"
         fontFamily="var(--font-mono)"
       >
         会计恒等：供给 ≡ 需求 (残差 = 0)
@@ -467,6 +469,7 @@ export function Sim09FxCapitalFlows() {
   const [shockedFx, setShockedFx] = useState(50);
   const [defaultRate, setDefaultRate] = useState(0);
   const [equityBuffer, setEquityBuffer] = useState(0.12);
+  const [unhedgedUsdShare, setUnhedgedUsdShare] = useState(1.0);
 
   // Tab 2: National Saving-Investment Identity State (defaults to OpenStax Ch.18 Q2)
   const [identityPreset, setIdentityPreset] = useState<IdentityPresetId>('openstax-q2');
@@ -482,6 +485,7 @@ export function Sim09FxCapitalFlows() {
     setShockedFx(cfg.shockedFx);
     setDefaultRate(cfg.defaultRate);
     setEquityBuffer(cfg.equityBuffer);
+    setUnhedgedUsdShare(1.0);
   };
 
   const applyIdentityPreset = (cfg: IdentityPresetConfig) => {
@@ -532,6 +536,37 @@ export function Sim09FxCapitalFlows() {
     [privateSaving, publicSurplus, privateInvestment],
   );
 
+  const l09Challenge = useMemo(
+    () =>
+      evaluateL09Challenge({
+        fedRate,
+        emRate,
+        expectedFx,
+        shockedFx,
+        defaultRate,
+        equityBuffer,
+        unhedgedUsdShare,
+      }),
+    [fedRate, emRate, expectedFx, shockedFx, defaultRate, equityBuffer, unhedgedUsdShare],
+  );
+
+  const effectivePostShockEquity =
+    unhedgedUsdShare < 1.0 ? l09Challenge.effectivePostShockEquityUsd : mismatch.postShockEquityUsd;
+  const effectiveEquityWipedOut = effectivePostShockEquity <= 1e-12;
+  const effectiveRecoveredUsd =
+    unhedgedUsdShare < 1.0
+      ? USD_DEBT_MILLIONS - l09Challenge.effectiveLossUsd
+      : mismatch.recoveredUsd;
+  const effectiveFxOnlyRecovered =
+    unhedgedUsdShare < 1.0
+      ? USD_DEBT_MILLIONS + unhedgedUsdShare * mismatch.fxOnlyPnlUsd
+      : USD_DEBT_MILLIONS + mismatch.fxOnlyPnlUsd;
+
+  const handleResetChallenge = () => {
+    setActiveTab('fx-mismatch');
+    applyFxPreset(FX_PRESETS[0]);
+  };
+
   // Build UIP LineChartSvg data
   const uipChart = useMemo(() => {
     const values = uipSweep.map((p) => p.spotRate);
@@ -543,7 +578,7 @@ export function Sim09FxCapitalFlows() {
       {
         id: 'uip-spot',
         label: 'UIP 均衡即期汇率 E_spot',
-        color: '#1d4ed8',
+        color: 'var(--accent-primary)',
         values,
         strokeWidth: 2.8,
       },
@@ -552,7 +587,7 @@ export function Sim09FxCapitalFlows() {
       {
         y: expectedFx,
         label: `预期远期汇率 Eᵉ = ${expectedFx.toFixed(1)}`,
-        color: '#78716c',
+        color: 'var(--chart-label)',
         dashed: true,
       },
     ];
@@ -560,7 +595,7 @@ export function Sim09FxCapitalFlows() {
       {
         xIndex: closestIndex,
         label: `当前联储 ${(fedRate * 100).toFixed(2)}% → E = ${uipNow.spotRate.toFixed(2)}`,
-        color: '#b45309',
+        color: 'var(--accent-warning)',
       },
     ];
     return { series, guides, verticalGuides };
@@ -712,40 +747,40 @@ export function Sim09FxCapitalFlows() {
                 gap: '0.6rem',
                 padding: '0.72rem 1rem',
                 borderRadius: 'var(--radius-md)',
-                background: mismatch.equityWipedOut
+                background: effectiveEquityWipedOut
                   ? 'var(--accent-danger-soft)'
-                  : mismatch.postShockEquityUsd < mismatch.initialEquityUsd * 0.45
+                  : effectivePostShockEquity < mismatch.initialEquityUsd * 0.45
                     ? 'var(--accent-warning-soft)'
                     : 'var(--accent-positive-soft)',
                 border: `1px solid ${
-                  mismatch.equityWipedOut
+                  effectiveEquityWipedOut
                     ? 'var(--accent-danger-border)'
-                    : mismatch.postShockEquityUsd < mismatch.initialEquityUsd * 0.45
+                    : effectivePostShockEquity < mismatch.initialEquityUsd * 0.45
                       ? 'var(--accent-warning-border)'
                       : 'var(--accent-positive-border)'
                 }`,
               }}
             >
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '0.9rem' }}>
-                {mismatch.equityWipedOut ? (
+                {effectiveEquityWipedOut ? (
                   <>
                     <ShieldAlert size={18} color="var(--accent-danger)" />
                     <span style={{ color: 'var(--accent-danger)' }}>
-                      清偿力裁决：已资不抵债（破产 · 剩余股本 {fmtUsdM(mismatch.postShockEquityUsd)}）
+                      清偿力裁决：已资不抵债（破产 · 剩余股本 {fmtUsdM(effectivePostShockEquity)}）
                     </span>
                   </>
-                ) : mismatch.postShockEquityUsd < mismatch.initialEquityUsd * 0.45 ? (
+                ) : effectivePostShockEquity < mismatch.initialEquityUsd * 0.45 ? (
                   <>
                     <AlertTriangle size={18} color="var(--accent-warning)" />
                     <span style={{ color: 'var(--accent-warning)' }}>
-                      清偿力裁决：股本腰斩告急（剩余股本 {fmtUsdM(mismatch.postShockEquityUsd)}）
+                      清偿力裁决：股本腰斩告急（剩余股本 {fmtUsdM(effectivePostShockEquity)}）
                     </span>
                   </>
                 ) : (
                   <>
                     <ShieldCheck size={18} color="var(--accent-positive)" />
                     <span style={{ color: 'var(--accent-positive)' }}>
-                      清偿力裁决：尚可偿付（安全 · 剩余股本 {fmtUsdM(mismatch.postShockEquityUsd)}）
+                      清偿力裁决：尚可偿付（安全 · 剩余股本 {fmtUsdM(effectivePostShockEquity)}）
                     </span>
                   </>
                 )}
@@ -835,9 +870,23 @@ export function Sim09FxCapitalFlows() {
                 max={0.2}
                 step={0.01}
                 formatValue={(v) => `${(v * 100).toFixed(0)}%`}
-                helpText={`初始股本 ${fmtUsdM(mismatch.initialEquityUsd)} 对应 $1.00M 外债`}
+                helpText={`初始股本 ${fmtUsdM(mismatch.initialEquityUsd)} 对应 $1.00M 总负债`}
                 onChange={(v) => {
                   setEquityBuffer(v);
+                  setFxPreset('custom');
+                }}
+              />
+              <SliderControl
+                id="sim09-unhedged-share"
+                label="未对冲美元外债占比（外债错配敞口）"
+                value={unhedgedUsdShare}
+                min={0.2}
+                max={1.0}
+                step={0.05}
+                formatValue={(v) => `${(v * 100).toFixed(0)}%`}
+                helpText={`100% = 全额裸借美元外债；调低代表改用本币融资或远期锁汇`}
+                onChange={(v) => {
+                  setUnhedgedUsdShare(v);
                   setFxPreset('custom');
                 }}
               />
@@ -864,11 +913,11 @@ export function Sim09FxCapitalFlows() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   UIP 均衡即期汇率 E_spot = Eᵉ·(1+i_USD)/(1+i_EM)（横轴：美联储利率 i_USD）
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#b45309' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
                   当前联储 {(fedRate * 100).toFixed(2)}% → E_spot = {uipNow.spotRate.toFixed(2)} 外币/USD
                 </span>
               </div>
@@ -886,10 +935,10 @@ export function Sim09FxCapitalFlows() {
               </div>
               <BankMismatchBarSvg
                 usdDebt={USD_DEBT_MILLIONS}
-                fxOnlyRecovered={USD_DEBT_MILLIONS + mismatch.fxOnlyPnlUsd}
-                recoveredUsd={mismatch.recoveredUsd}
+                fxOnlyRecovered={effectiveFxOnlyRecovered}
+                recoveredUsd={effectiveRecoveredUsd}
                 initialEquity={mismatch.initialEquityUsd}
-                postShockEquity={mismatch.postShockEquityUsd}
+                postShockEquity={effectivePostShockEquity}
               />
             </div>
 
@@ -909,15 +958,19 @@ export function Sim09FxCapitalFlows() {
               />
               <MetricCard
                 label="实收美元 vs 外债 ($1.00M)"
-                value={fmtUsdM(mismatch.recoveredUsd)}
-                hint={`纯汇兑 ${fmtUsdM(mismatch.fxOnlyPnlUsd)} · 坏账 ${fmtUsdM(mismatch.additionalCreditLossUsd)}`}
-                tone={mismatch.netPnlUsd >= 0 ? 'positive' : mismatch.lossPct >= 0.2 ? 'danger' : 'warning'}
+                value={fmtUsdM(effectiveRecoveredUsd)}
+                hint={
+                  unhedgedUsdShare < 1.0
+                    ? `未对冲外债 ${(unhedgedUsdShare * 100).toFixed(0)}% · 净损失 -${fmtUsdM(l09Challenge.effectiveLossUsd)}`
+                    : `纯汇兑 ${fmtUsdM(mismatch.fxOnlyPnlUsd)} · 坏账 ${fmtUsdM(mismatch.additionalCreditLossUsd)}`
+                }
+                tone={effectiveRecoveredUsd >= USD_DEBT_MILLIONS ? 'positive' : effectiveRecoveredUsd < 0.85 ? 'danger' : 'warning'}
               />
               <MetricCard
                 label="冲击后净股本与清偿状态"
-                value={fmtUsdM(mismatch.postShockEquityUsd)}
-                hint={mismatch.equityWipedOut ? '净值归零以下：资不抵债' : `较初值 ${fmtUsdM(mismatch.initialEquityUsd)} 仍有缓冲`}
-                tone={mismatch.equityWipedOut ? 'danger' : mismatch.postShockEquityUsd < mismatch.initialEquityUsd * 0.45 ? 'warning' : 'positive'}
+                value={fmtUsdM(effectivePostShockEquity)}
+                hint={effectiveEquityWipedOut ? '净值归零以下：资不抵债' : `较初值 ${fmtUsdM(mismatch.initialEquityUsd)} 仍有缓冲`}
+                tone={effectiveEquityWipedOut ? 'danger' : effectivePostShockEquity < mismatch.initialEquityUsd * 0.45 ? 'warning' : 'positive'}
               />
             </div>
 
@@ -1040,27 +1093,27 @@ export function Sim09FxCapitalFlows() {
               />
               <div className="chart-legend">
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#1d4ed8' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-primary)' }} />
                   私人储蓄 S
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0f766e' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-positive)' }} />
                   财政盈余 (T−G)
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#b45309' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-warning)' }} />
                   外资净流入 / 贸易逆差 (M−X)
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#4f46e5' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-purple)' }} />
                   私人实体投资 I
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#be123c' }} />
+                  <span className="legend-swatch" style={{ background: 'var(--accent-danger)' }} />
                   财政赤字 (G−T)
                 </span>
                 <span className="legend-item">
-                  <span className="legend-swatch" style={{ background: '#0d9488' }} />
+                  <span className="legend-swatch" style={{ background: '#0284c7' }} />
                   资本出海 / 贸易顺差 (X−M)
                 </span>
               </div>
@@ -1112,6 +1165,32 @@ export function Sim09FxCapitalFlows() {
             </div>
           </>
         )}
+
+        {activeTab === 'saving-investment' && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setActiveTab('fx-mismatch')}
+            >
+              切回「面板 A：美元加息与银行错配」完成闯关
+            </button>
+          </div>
+        )}
+
+        <ChallengeCard
+          courseSlug="money-rates-macro"
+          lessonId="lesson-09-fx-capital-flows"
+          challengeId="ch-09-fx-mismatch-survival"
+          title="闯关任务：压降未对冲美元外债敞口，扛住汇率急贬冲击"
+          goal="在「面板 A：美元加息与银行错配」中保持高息紧缩与贬值考题（美联储利率 ≥ 5.0% 且 E₁ ≥ 50），通过压降「未对冲美元外债占比」（≤ 50%）或搭配资本缓冲，让冲击后剩余股本守住 ≥ +$0.04M。"
+          isSolved={l09Challenge.isSolved}
+          hint="默认情景下银行借了 100% 未对冲美元外债，40→50 贬值直接亏 -$0.20M 砸穿 $0.12M 股本。把「未对冲美元外债占比」滑块往左拉到 35% 以下（相当于用本币融资或远期锁汇替代大部分外币负债），立刻转危为安！"
+          insightSummary="消除货币错配破产风险的根本办法，不是指望每次都准确猜中外汇走势，而是严控资产负债表的跨币种敞口（降低未对冲短期外债比例 + 留足资本缓冲）。当美元债占比降至 35% 时，哪怕泰铢贬值至 50，汇兑亏损也仅 -$0.07M，稳稳守在 12% 资本缓冲之内。"
+          checklist={l09Challenge.checklist}
+          progressLabel={l09Challenge.progressLabel}
+          onResetChallenge={handleResetChallenge}
+        />
       </div>
     </section>
   );
