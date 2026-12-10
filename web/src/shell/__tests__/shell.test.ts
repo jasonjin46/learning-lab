@@ -579,8 +579,8 @@ describe('3. search.ts — Global search index & ranking', () => {
   });
 
   it('returns curated picks on empty query and supports case-insensitive multi-term AND queries', () => {
-    const emptyPicks = searchEntries(index, '   ', 8);
-    expect(emptyPicks).toHaveLength(8);
+    const emptyPicks = searchEntries(index, '   ', 12);
+    expect(emptyPicks).toHaveLength(12);
     expect(emptyPicks.some((e) => e.kind === 'course')).toBe(true);
     expect(emptyPicks.some((e) => e.kind === 'concept')).toBe(true);
 
@@ -661,6 +661,21 @@ describe('3. search.ts — Global search index & ranking', () => {
         expectedCourse: 'llm-and-agents',
         expectedLessonId: 'lesson-09-react-guardrails-loop',
       },
+      {
+        query: 'Put-Call Parity',
+        expectedCourse: 'options-intuition',
+        expectedLessonId: 'lesson-02-intrinsic-parity',
+      },
+      {
+        query: 'Iron Condor',
+        expectedCourse: 'options-intuition',
+        expectedLessonId: 'lesson-08-multileg-iron-condor',
+      },
+      {
+        query: '隐含波动率',
+        expectedCourse: 'options-intuition',
+        expectedLessonId: 'lesson-07-iv-smile-skew-vix',
+      },
     ];
 
     for (const { query, expectedCourse, expectedLessonId } of checks) {
@@ -694,6 +709,7 @@ describe('4. registry.ts & COURSES — V2 metadata and concept dictionary integr
       'financial-statements-101',
       'probability-bayesian',
       'quant-intuition',
+      'options-intuition',
       'ml-tree-models',
       'llm-and-agents',
     ]) {
@@ -707,6 +723,7 @@ describe('4. registry.ts & COURSES — V2 metadata and concept dictionary integr
     expect(slugs.indexOf('money-rates-macro')).toBeLessThan(slugs.indexOf('quant-intuition'));
     expect(slugs.indexOf('financial-statements-101')).toBeLessThan(slugs.indexOf('quant-intuition'));
     expect(slugs.indexOf('probability-bayesian')).toBeLessThan(slugs.indexOf('quant-intuition'));
+    expect(slugs.indexOf('quant-intuition')).toBeLessThan(slugs.indexOf('options-intuition'));
     expect(slugs.indexOf('quant-intuition')).toBeLessThan(slugs.indexOf('ml-tree-models'));
     expect(slugs.indexOf('probability-bayesian')).toBeLessThan(slugs.indexOf('llm-and-agents'));
 
@@ -741,8 +758,8 @@ describe('4. registry.ts & COURSES — V2 metadata and concept dictionary integr
   });
 });
 
-describe('5. Render smoke — All 70 lessons render cleanly via renderToStaticMarkup', () => {
-  it('renders every lesson across all 7 courses without throwing or leaking NaN/Infinity/undefined', () => {
+describe('5. Render smoke — All 80 lessons render cleanly via renderToStaticMarkup', () => {
+  it('renders every lesson across all 8 courses without throwing or leaking NaN/Infinity/undefined', () => {
     const contextValue: AcademyContextValue = {
       storage: { version: 1, courses: {} },
       markChallengeCompleted: () => {},
@@ -775,6 +792,6 @@ describe('5. Render smoke — All 70 lessons render cleanly via renderToStaticMa
       }
     }
 
-    expect(renderedCount).toBe(70);
+    expect(renderedCount).toBe(80);
   });
 });
