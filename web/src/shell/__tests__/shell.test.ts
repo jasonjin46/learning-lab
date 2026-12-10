@@ -641,6 +641,26 @@ describe('3. search.ts — Global search index & ranking', () => {
         expectedCourse: 'probability-bayesian',
         expectedLessonId: 'lesson-08-prospect-theory',
       },
+      {
+        query: '风险平价',
+        expectedCourse: 'investing-and-allocation',
+        expectedLessonId: 'lesson-07-risk-parity',
+      },
+      {
+        query: '回报顺序风险',
+        expectedCourse: 'investing-and-allocation',
+        expectedLessonId: 'lesson-09-sequence-and-withdrawal',
+      },
+      {
+        query: 'KV-Cache',
+        expectedCourse: 'llm-and-agents',
+        expectedLessonId: 'lesson-05-scaling-kv-cache',
+      },
+      {
+        query: 'ReAct',
+        expectedCourse: 'llm-and-agents',
+        expectedLessonId: 'lesson-09-react-guardrails-loop',
+      },
     ];
 
     for (const { query, expectedCourse, expectedLessonId } of checks) {
@@ -670,20 +690,25 @@ describe('4. registry.ts & COURSES — V2 metadata and concept dictionary integr
     const slugs = COURSES.map((c) => c.slug);
     for (const required of [
       'money-rates-macro',
+      'investing-and-allocation',
       'financial-statements-101',
       'probability-bayesian',
       'quant-intuition',
       'ml-tree-models',
+      'llm-and-agents',
     ]) {
       expect(slugs).toContain(required);
     }
     expect(getCourseBySlug('does-not-exist')).toBeUndefined();
 
     // Foundational 101 courses precede intermediate/advanced courses on the roadmap
+    expect(slugs.indexOf('money-rates-macro')).toBeLessThan(slugs.indexOf('investing-and-allocation'));
+    expect(slugs.indexOf('investing-and-allocation')).toBeLessThan(slugs.indexOf('quant-intuition'));
     expect(slugs.indexOf('money-rates-macro')).toBeLessThan(slugs.indexOf('quant-intuition'));
     expect(slugs.indexOf('financial-statements-101')).toBeLessThan(slugs.indexOf('quant-intuition'));
     expect(slugs.indexOf('probability-bayesian')).toBeLessThan(slugs.indexOf('quant-intuition'));
     expect(slugs.indexOf('quant-intuition')).toBeLessThan(slugs.indexOf('ml-tree-models'));
+    expect(slugs.indexOf('probability-bayesian')).toBeLessThan(slugs.indexOf('llm-and-agents'));
 
     const validLevels = new Set(['101 基础地基', '201 核心实战', '301 硬核进阶']);
     const knownSlugs = new Set(slugs);
@@ -716,8 +741,8 @@ describe('4. registry.ts & COURSES — V2 metadata and concept dictionary integr
   });
 });
 
-describe('5. Render smoke — All 50 lessons render cleanly via renderToStaticMarkup', () => {
-  it('renders every lesson across all 5 courses without throwing or leaking NaN/Infinity/undefined', () => {
+describe('5. Render smoke — All 70 lessons render cleanly via renderToStaticMarkup', () => {
+  it('renders every lesson across all 7 courses without throwing or leaking NaN/Infinity/undefined', () => {
     const contextValue: AcademyContextValue = {
       storage: { version: 1, courses: {} },
       markChallengeCompleted: () => {},
@@ -750,6 +775,6 @@ describe('5. Render smoke — All 50 lessons render cleanly via renderToStaticMa
       }
     }
 
-    expect(renderedCount).toBe(50);
+    expect(renderedCount).toBe(70);
   });
 });

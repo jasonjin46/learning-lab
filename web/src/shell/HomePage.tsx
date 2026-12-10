@@ -515,7 +515,7 @@ export function HomePage({
                   <div className="roadmap-step-col">
                     <div className={`roadmap-step-badge ${doneCount === totalLessons && totalLessons > 0 ? 'done' : ''}`}>
                       <span className="mono">
-                        {String(course.recommendedOrder ?? idx + 1).padStart(2, '0')}
+                        {String(idx + 1).padStart(2, '0')}
                       </span>
                     </div>
                     {idx < filteredCourses.length - 1 && <div className="roadmap-connector" />}
