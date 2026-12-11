@@ -1,6 +1,6 @@
 # Round 1 独立专业红队事实与数学核查报告（`probability-bayesian`）
 
-> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据 `AGENTS.md` 铁律 1–5 独立执行）  
+> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据项目质量规范独立执行）  
 > **核查对象**：`web/src/courses/probability-bayesian/` 全量 36 个文件（`index.ts`、10 篇完整课程与 40 道测验题、10 个互动模拟器组件、12 个纯数学与闯关引擎文件、3 套单元测试套件）及 `sources/probability-bayesian/MISSING_SOURCES.md`  
 > **对照底稿**：  
 > - `digests/probability-bayesian/MASTER_KNOWLEDGE_BASE.md`（Modules 1–10 综合底稿）  

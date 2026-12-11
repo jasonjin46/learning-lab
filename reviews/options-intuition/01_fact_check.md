@@ -2,7 +2,7 @@
 
 - **审查日期**：2026-12-10
 - **审查范围**：
-  - 规范与知识母本：`AGENTS.md`、`ORIGINAL_REQUEST.md`、`SPEC.md`、`sources/options-intuition/MISSING_SOURCES.md`、`digests/options-intuition/MASTER_KNOWLEDGE_BASE.md`、`digests/options-intuition/CONTROVERSIES_AND_BOUNDARIES.md`
+  - 知识母本：`sources/options-intuition/MISSING_SOURCES.md`、`digests/options-intuition/MASTER_KNOWLEDGE_BASE.md`、`digests/options-intuition/CONTROVERSIES_AND_BOUNDARIES.md`
   - 纯 TS 数学引擎与单测：`web/src/courses/options-intuition/math/*.ts`（10 个模块）及 `math/__tests__/*.test.ts`（3 个测试套件，41 个测试用例）
   - 课程索引、10 个互动模拟器与 10 课正文/推导/测验：`web/src/courses/options-intuition/index.ts`、`components/Sim01..Sim10.tsx`、`lessons/lesson01..lesson10.tsx`
 - **审查结论汇总**：
@@ -139,7 +139,7 @@
 ## 四、Re-Verification Pass（复检闭环确认）
 
 - **复检时间**：2026-12-10
-- **全量回归测试实测**：执行 `cd /Users/jason/Developer/learning-lab/web && npm test`，**27 个测试文件 / 402 个测试用例 100% 通过**（含 `options-intuition` 全部数学单测与挑战回归，以及 `shell.test.ts` 全 8 门课 80 课渲染冒烟测试，零报错、零 `NaN`/`Infinity`/`undefined` 泄漏）。
+- **全量回归测试实测**：执行 `cd web && npm test`，**27 个测试文件 / 402 个测试用例 100% 通过**（含 `options-intuition` 全部数学单测与挑战回归，以及 `shell.test.ts` 全 8 门课 80 课渲染冒烟测试，零报错、零 `NaN`/`Infinity`/`undefined` 泄漏）。
 - **逐项复检核验结果**：
 
 | 原问题编号 | 修改文件与位置 | 复检实测验证 | 状态 |

@@ -156,14 +156,14 @@
 
 ## 四、二次复核与构建/单测验证记录
 
-全部 17 项修复完成后，已清理全部临时验算脚本，在 `/Users/jason/Developer/learning-lab/web` 完整执行自动化单测与生产构建门禁：
+全部 17 项修复完成后，已清理全部临时验算脚本，在 `web/` 完整执行自动化单测与生产构建门禁：
 
 ### 4.1 Vitest 单元测试实测结果（`npm test`）
 ```text
 > learning-lab-web@1.0.0 test
 > vitest run
 
- RUN  v3.2.7 /Users/jason/Developer/learning-lab/web
+ RUN  v3.2.7 ./web
 
  ✓ src/courses/quant-intuition/math/__tests__/part1_modules1to5.test.ts (25 tests) 108ms
  ✓ src/courses/quant-intuition/math/__tests__/part2_modules6to10.test.ts (21 tests) 173ms

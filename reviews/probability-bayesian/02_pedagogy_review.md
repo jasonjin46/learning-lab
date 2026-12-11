@@ -1,7 +1,7 @@
 # Round 2 零基础读者试读与互动科普审稿报告（`probability-bayesian`）
 
 - **审稿课程**：`probability-bayesian`（《概率、贝叶斯与反直觉决策 · 互动实验室》，共 10 课 / 10 个互动模拟器 / 40 道情景测验）
-- **审稿角色**：独立零基础学习者 & 互动科普编辑（Round 2 of `AGENTS.md` Iron Law 5）
+- **审稿角色**：独立零基础学习者 & 互动科普编辑（Round 2 教学法试读）
 - **审稿标尺**：Brilliant.org × Explorable Explanation 互动科普标准——**“零数理前置门槛、一看就懂、一拖滑块就顿悟”**，同时严格守住 Round 1 零事实回退红线（`math/*.ts` 计算逻辑零修改、`rigorousBasis` 与 `MISSING_SOURCES` 诚实边界零削弱）
 - **审稿范围**：**100% 逐行通读，零抽样**——完整审阅 `index.ts`、全部 10 篇正文与 40 道情景测验（`lesson01.tsx`–`lesson10.tsx`）、全部 10 个互动模拟器组件及 UI 文案（`Sim01`–`Sim10`）
 - **最终结论**：✅ **PASS AFTER REMEDIATION（初读检出问题已全部就地修复并逐项复验通过）**——`Sim01`–`Sim10` 共 15 个交互面板/页签 100% 配齐「推荐先这样玩：」首步引导条；全课正文与 UI 裸单位 `pp` 清零（统一为「个百分点」）；正面正文与模拟器 UI 内嵌的 `[Doc04-KT1979]`、`p.1124-1125`、`G&S p.146/p.162` 及 `MISSING_SOURCES.md` 仓库文件名全部转为纯中文归属或收归 `rigorousBasis`；超 4 行长段落全部拆短；全部初学门槛术语（`PPV/NPV`、`Odds`、`Beta-Binomial`、`Alpha`、`RCT`、`标准误/随机游走`、`σ/α`、`λ/γ/CE/Allais`、`Regret/逐轮淘汰赛`、`C/D/T/R/P/S/ESS/w`）实现即现即译；`npx tsc --noEmit` 0 错误、`vitest` 51/51 全通过。

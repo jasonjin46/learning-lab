@@ -1,7 +1,7 @@
 # Round 2 零基础读者试读与互动科普审稿报告（`money-rates-macro`）
 
 - **审稿课程**：`money-rates-macro`（《货币、利率与经济机器 · 互动实验室》，共 10 课 / 10 个互动模拟器 / 40 道情景测验）
-- **审稿角色**：独立零基础学习者 & Explorable Explanation 互动科普编辑（Round 2 of `AGENTS.md` Iron Law 5）
+- **审稿角色**：独立零基础学习者 & Explorable Explanation 互动科普编辑（Round 2 教学法试读）
 - **审稿标尺**：Brilliant.org × Explorable Explanation 互动科普体验——**“一看就懂、一拖滑块就顿悟”**，同时严格恪守 Round 1 零事实回退红线（100% 保留 Round 1 全部 14 项修复 `FC-01`–`FC-14`、零改动 `math/*.ts` 计算逻辑与单元测试、零削弱任何来源诚实声明与 10 条防洗脑红线）
 - **审稿范围**：**100% 逐行通读，零抽样**——完整审阅 `index.ts`、全部 10 篇正文与 40 道情景测验（`lesson01.tsx`–`lesson10.tsx`）、全部 10 个互动模拟器 UI/滑块/按钮/SVG 图表/指标卡/动态解读（`Sim01`–`Sim10`，共 13,692 行代码）
 - **最终结论**：✅ **PASS AFTER REMEDIATION（润色复验全量通过）**——共检出并就地修复 **144 处** 术语门槛、前置概念缺口、正文内嵌学术括号降密、正文—按钮/滑块文案精确对齐、卡内首步引导补全与单位/测验润色（覆盖全部 21 个面向学习者文件）；修改后经 140 项 Round 1 与教学锚点自动核验 **100% PASS**，`npx vitest run src/courses/money-rates-macro` **38 / 38 PASS**，`npx tsc --noEmit` **0 Errors**，`npm run build` **0 Errors / 0 Warnings**。

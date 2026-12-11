@@ -1,6 +1,6 @@
 # Round 1 独立专业红队事实与数学核查报告（`financial-statements-101`）
 
-> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据 `AGENTS.md` 铁律 1–5 独立执行）  
+> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据项目质量规范独立执行）  
 > **核查对象**：`web/src/courses/financial-statements-101/` 全量 36 个文件（`index.ts`、10 篇完整课程与 40 道测验题、10 个互动模拟器组件、12 个纯数学与挑战引擎文件、3 套单元测试套件）  
 > **对照底稿**：  
 > - `digests/financial-statements-101/MASTER_KNOWLEDGE_BASE.md`（Modules 1–10 跨资料综合知识体系）  

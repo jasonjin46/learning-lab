@@ -1,7 +1,7 @@
 # Round 2 零基础读者试读与互动科普审稿报告（`financial-statements-101`）
 
 - **审稿课程**：`financial-statements-101`（《看懂财报与公司估值 101 · 互动实验室》，共 10 课 / 10 个互动模拟器 / 17 个交互面板与页签 / 40 道情景测验）
-- **审稿角色**：独立零基础学习者 & Explorable Explanation 互动科普编辑（Round 2 of `AGENTS.md` 铁律 5 & V2 标准）
+- **审稿角色**：独立零基础学习者 & Explorable Explanation 互动科普编辑（Round 2 教学法试读）
 - **审稿标尺**：站在**聪明但完全零财务基础的初学者**视角逐课通读——确保**段落 ≤ 4 行（反文字墙）、术语即现即译零黑话、推导平滑顿悟、正文与模拟器 100% 对齐**，同时严守 Round 1 零事实回退红线（`math/*.ts` 零修改、46/46 单元测试与全部一手文献数字/诚实声明 100% 完好）。
 - **审稿范围**：**100% 全量逐行审阅，零抽样**——完整覆盖 `index.ts`、全部 10 课正文与 40 道情景测验（`lesson01.tsx`–`lesson10.tsx`）及全部 10 个互动模拟器组件（`Sim01`–`Sim10`）。
 - **最终裁定**：✅ **PASS AFTER REMEDIATION（整改复验全量通过）**
@@ -51,14 +51,14 @@
 ### 3.2 Vitest 单元测试与 TypeScript 类型检查实录
 
 ```text
-$ cd /Users/jason/Developer/learning-lab/web && npx vitest run src/courses/financial-statements-101
+$ cd web && npx vitest run src/courses/financial-statements-101
  ✓ src/courses/financial-statements-101/math/__tests__/part2_modules6to10.test.ts (19 tests) 4ms
  ✓ src/courses/financial-statements-101/math/__tests__/part1_modules1to5.test.ts (16 tests) 10ms
  ✓ src/courses/financial-statements-101/math/__tests__/challenges.test.ts (11 tests) 12ms
  Test Files  3 passed (3)
       Tests  46 passed (46)
 
-$ cd /Users/jason/Developer/learning-lab/web && npx tsc --noEmit
+$ cd web && npx tsc --noEmit
  (exit code 0 — 0 TypeScript errors)
 ```
 

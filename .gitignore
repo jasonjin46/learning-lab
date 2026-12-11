@@ -24,3 +24,8 @@ sources/**/_extracted/
 
 # Local browser screenshots / temp artifacts
 reviews/**/screenshots/
+
+# Local AI agent instructions & personal prompt templates (kept locally, not published)
+AGENTS.md
+CLAUDE.md
+prompts/

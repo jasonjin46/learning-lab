@@ -1,6 +1,6 @@
 # 《期权与非线性收益 · 互动实验室（options-intuition）》综合知识底稿（MASTER KNOWLEDGE BASE）
 
-> **定位与用途**：本文件是 `options-intuition` 课程的唯一权威知识母本，严格遵循 `AGENTS.md` 铁律 1–3 构建——全部命题、数学定理、交易所硬规则、实证统计规律与反例均**直接综合自 `digests/options-intuition/chunks/` 下的全部 55 份逐块精读底稿（11 份完整一手论文、白皮书与官方交易所规则，总计 822,838 字符，100% 全本通读并经 `verify_coverage.py` 核验通过）**。本底稿同时承担两大职能：（1）作为 10 节互动网页课程的正文与「严谨依据与原书出处」面板的唯一溯源锚点；（2）通过第 11 节为 `web/src/courses/options-intuition/math/` 的纯 TypeScript 数学引擎与 `vitest` 单元测试提供零歧义公式、符号约定、边界处理与经独立数值程序核验的标准基准用例。
+> **定位与用途**：本文件是 `options-intuition` 课程的唯一权威知识母本，严格遵循项目质量规范构建——全部命题、数学定理、交易所硬规则、实证统计规律与反例均**直接综合自 `digests/options-intuition/chunks/` 下的全部 55 份逐块精读底稿（11 份完整一手论文、白皮书与官方交易所规则，总计 822,838 字符，100% 全本通读并经 `verify_coverage.py` 核验通过）**。本底稿同时承担两大职能：（1）作为 10 节互动网页课程的正文与「严谨依据与原书出处」面板的唯一溯源锚点；（2）通过第 11 节为 `web/src/courses/options-intuition/math/` 的纯 TypeScript 数学引擎与 `vitest` 单元测试提供零歧义公式、符号约定、边界处理与经独立数值程序核验的标准基准用例。
 
 ---
 

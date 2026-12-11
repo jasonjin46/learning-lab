@@ -1,6 +1,6 @@
 # Round 1 独立专业红队事实与数学核查报告（`investing-and-allocation`）
 
-> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据 `AGENTS.md` 铁律 1–5 独立执行）  
+> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据项目质量规范独立执行）  
 > **核查对象**：`web/src/courses/investing-and-allocation/` 全量 36 个文件（`index.ts`、10 篇完整课程与 40 道测验题、10 个互动模拟器组件、12 个纯数学与挑战引擎文件、3 套单元测试套件）  
 > **对照底稿**：  
 > - `digests/investing-and-allocation/MASTER_KNOWLEDGE_BASE.md`（Lessons 1–10 跨文献综合知识体系）  
@@ -15,7 +15,7 @@
 
 ## 1. 审稿范围与四维红队核查方法
 
-本次独立红队审查严格按照 `SPEC.md` 与 `AGENTS.md` 执行全量逐行核验，覆盖以下四个维度：
+本次独立红队审查严格按照课程规格与项目质量规范执行全量逐行核验，覆盖以下四个维度：
 
 1. **来源绝对诚实扫描（铁律 2）**：对 `web/src/courses/investing-and-allocation/` 全量 36 个文件执行关键词全局检索，核查是否出现虚构未入库商业专著（Malkiel、Bogle、Siegel、Bernstein、Graham）引用，或将 `MISSING_SOURCES.md` 中因 HTTP 403/404/付费墙未落盘的文献（SPIVA、Trinity Study 1998、Bengen 1994、Guyton-Klinger 2006、Vanguard 旧版独立低费指数报告）冒充为已完整精读来源；精确比对 `index.ts` 中 `sourceInfo` 与 `reading_ledger.json` 的整数字段。
 2. **公式、实证数值与边界条件交叉核验**：逐课对照 `MASTER_KNOWLEDGE_BASE.md` 与 `CONTROVERSIES_AND_BOUNDARIES.md`，验算费雪实际回报公式、Vanguard `$100k @ 6%` 30 年费率侵蚀、夏普 (1991) 扣费前零和恒等式与 Russell 3000 右偏分布、Vanguard 1976–2022 成本平均 ~68%/65% LS 胜率与前景理论逆转、Markowitz (1952) 协方差支配与相关性突变、2002–2022 60/40 漂移至 71/29 与 76/24、Bridgewater 全天候四象限与 AQR 1926–2010 杠杆风险平价（-0.79 偏度、8.30 峰度、2022 双杀与融资利差）、Fama-French (1993) 五因子均值及 `corr(SMB, HML) = -0.08`、1973 vs 1974 回报顺序分叉与动态护栏（64%→91%）、以及 2020 年 3 月踏空 23 pp 与 VLCM 储蓄率跃迁（3%–9%→91%–94%）。

@@ -1,6 +1,6 @@
 # Round 1 独立专业红队事实与数学核查报告（`money-rates-macro`）
 
-> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据 `AGENTS.md` 铁律 1–5 独立执行）  
+> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据项目质量规范独立执行）  
 > **核查对象**：`web/src/courses/money-rates-macro/` 全量 35 个文件（`index.ts`、10 篇完整课程与 40 道测验题、10 个互动模拟器组件、11 个纯数学引擎文件、2 套单元测试套件）  
 > **对照底稿**：  
 > - `digests/money-rates-macro/MASTER_KNOWLEDGE_BASE.md`（含第 0 节 `E-01`–`E-11` 勘误总表、Modules 1–10 与第 11 节数学引擎规格）  

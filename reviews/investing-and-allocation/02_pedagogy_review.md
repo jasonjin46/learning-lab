@@ -1,7 +1,7 @@
 # Round 2 零基础读者试读与互动科普审稿报告（`investing-and-allocation`）
 
 - **审稿课程**：`investing-and-allocation`（《普通人长期投资与资产配置 101 · 互动实验室》，共 10 课 / 10 个互动模拟器 / 40 道情景测验 / 18 个核心概念词条）
-- **审稿角色**：Round 2 Independent Zero-Background Pedagogy Reviewer（依据 `AGENTS.md` 铁律 5 & V2 标准独立执行）
+- **审稿角色**：Round 2 Independent Zero-Background Pedagogy Reviewer（依据项目教学规范独立执行）
 - **审稿标尺**：站在**聪明但完全零投资与金融学基础的初学者**视角，对面向学习者的全量文件逐行试读——核查 **段落 ≤ 4 行（反文字墙）、术语即现即译零黑话、无超前或虚假前后引用、卡内首步引导与按钮/滑块文案 100% 对齐、真实历史案例与直觉型测验**，同时严守 Round 1 零事实回退红线（`math/*.ts` 零修改、34/34 单元测试与全部一手文献数字/诚实声明 100% 完好）。
 - **审稿范围**：**100% 全量逐行审阅，零抽样**——完整覆盖 `index.ts`、全部 10 课正文与 40 道情景测验（`lessons/lesson01.tsx`–`lesson10.tsx`）以及全部 10 个互动模拟器组件（`components/Sim01AssetClasses.tsx`–`Sim10BehavioralIps.tsx`）。
 - **最终裁定**：✅ **PASS AFTER REMEDIATION（整改复验全量通过）**
@@ -49,14 +49,14 @@
 ### 3.2 Vitest、TypeScript 与 SSR `renderToStaticMarkup` 复验输出
 
 ```text
-$ cd /Users/jason/Developer/learning-lab/web && npx vitest run src/courses/investing-and-allocation/
+$ cd web && npx vitest run src/courses/investing-and-allocation/
  ✓ src/courses/investing-and-allocation/math/__tests__/part2_modules6to10.test.ts (11 tests) 7ms
  ✓ src/courses/investing-and-allocation/math/__tests__/part1_modules1to5.test.ts (12 tests) 8ms
  ✓ src/courses/investing-and-allocation/math/__tests__/challenges.test.ts (11 tests) 20ms
  Test Files  3 passed (3)
       Tests  34 passed (34)
 
-$ cd /Users/jason/Developer/learning-lab/web && npx tsc --noEmit
+$ cd web && npx tsc --noEmit
  (exit code 0 — 0 TypeScript errors)
 
 $ # SSR renderToStaticMarkup 全量 10 课 + 10 模拟器渲染烟雾测试

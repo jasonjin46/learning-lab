@@ -194,7 +194,7 @@
 ## 五、Re-Verification Pass（复检闭环核验）
 
 - **复检时间**：2026-12-10
-- **全量回归测试实测**：执行 `cd /Users/jason/Developer/learning-lab/web && npm test`，**27 个测试文件 / 402 个测试用例 100% 通过**（含 `shell.test.ts` 全 8 门课 80 课 `renderToStaticMarkup` 渲染冒烟测试，零报错、零 `NaN`/`Infinity`/`undefined` 泄漏）。
+- **全量回归测试实测**：执行 `cd web && npm test`，**27 个测试文件 / 402 个测试用例 100% 通过**（含 `shell.test.ts` 全 8 门课 80 课 `renderToStaticMarkup` 渲染冒烟测试，零报错、零 `NaN`/`Infinity`/`undefined` 泄漏）。
 - **正文段落长度扫描**：对修改后的 `lesson01.tsx`–`lesson10.tsx` 重新扫描所有 `<p>` 段落，原 6 处超长文字墙（L05、L07、L09、L10）均已拆分至 `≤ 3–4` 行。
 
 ### 逐项复检核验台账

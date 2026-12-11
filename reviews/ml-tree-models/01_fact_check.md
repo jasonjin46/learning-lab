@@ -6,7 +6,7 @@
   - `digests/ml-tree-models/CONTROVERSIES_AND_BOUNDARIES.md`（含第 5 章跨文献符号/勘误表与第 6 章「十条防洗脑护栏 + 八大强制反例」）
   - `sources/ml-tree-models/MISSING_SOURCES.md`
   - 逐块精读底稿核校（`Doc01-ISLP` `chunk_0023/0024`、`Doc02-Friedman2001` `chunk_0002/0003` + 原论文 PDF 第 14 页原图核验、`Doc03-XGBoost` `chunk_0001/0002`、`Doc05-SHAP` `chunk_0002`、`Doc06/07-LightGBM` `chunk_0001–0003`）
-- **审稿角色**：独立 Round 1 红队事实与数学一致性核查员（遵守 `AGENTS.md` 铁律 2、4、5 及严格目录隔离）
+- **审稿角色**：独立 Round 1 红队事实与数学一致性核查员（遵守项目质量规范与目录隔离要求）
 - **审稿结论**：初审检出 **0 项 P0、6 项 P1（重大原著/数学/模拟器预设失配）、7 项 P2（文案自相矛盾、标签错位、参数提示与语法笔误）**，共计 **13 项可复现实锤问题**；全部 13 项问题均已在 `web/src/courses/ml-tree-models/` 内完成根治修复，并补充 2 组核心回归单元测试与 1 项辅助校验导出。复检后：`vitest` **43/43 全部通过（100% PASS）**，`tsc --noEmit` **0 错误**，程序化逐预设对账 **100% 一致**，现准予进入 Round 2 零基础试读审查。
 
 ---

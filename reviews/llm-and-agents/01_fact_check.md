@@ -1,6 +1,6 @@
 # Round 1 独立专业红队事实与数学核查报告（`llm-and-agents`）
 
-> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据 `AGENTS.md` 铁律 1–5 独立执行）  
+> **审稿角色**：Round 1 Independent Red-Team Fact-Checker（依据项目质量规范独立执行）  
 > **核查对象**：`web/src/courses/llm-and-agents/` 全量 35 个文件（`index.ts`、10 篇完整课程与 40 道测验题、10 个互动模拟器组件、11 个纯数学与状态机/挑战引擎文件、3 套单元测试套件）  
 > **对照底稿**：  
 > - `digests/llm-and-agents/MASTER_KNOWLEDGE_BASE.md`（Lessons 01–10 跨文献综合知识底稿）  
@@ -17,7 +17,7 @@
 
 本次独立红队审查坚持 **100% 全量文件逐行核验，零抽样**，按四个维度交叉比对：
 
-1. **来源诚实与台账对账（`AGENTS.md` 铁律 2）**：对 `web/src/courses/llm-and-agents/` 全目录执行关键词扫描，核查是否存在将未入库著作（Jay Alammar & Maarten Grootendorst《Hands-On Large Language Models》、Sebastian Raschka《Build a Large Language Model (From Scratch)》、Chip Huyen《AI Engineering》、Jurafsky & Martin《Speech and Language Processing》）冒充已通读来源的行为，并核验未单篇入库子专题（BPE Gage/Sennrich、Word2Vec Mikolov、Top-P Holtzman、KV-Cache/GQA Shazeer/Ainslie/Pope、Self-Consistency、pass@k）的 `[Ext-CS-Standard]` 诚实标注；精确核对 `index.ts` 中 `sourceInfo` 与 `reading_ledger.json`、`MISSING_SOURCES.md` 的整数级一致性。
+1. **来源诚实与台账对账**：对 `web/src/courses/llm-and-agents/` 全目录执行关键词扫描，核查是否存在将未入库著作（Jay Alammar & Maarten Grootendorst《Hands-On Large Language Models》、Sebastian Raschka《Build a Large Language Model (From Scratch)》、Chip Huyen《AI Engineering》、Jurafsky & Martin《Speech and Language Processing》）冒充已通读来源的行为，并核验未单篇入库子专题（BPE Gage/Sennrich、Word2Vec Mikolov、Top-P Holtzman、KV-Cache/GQA Shazeer/Ainslie/Pope、Self-Consistency、pass@k）的 `[Ext-CS-Standard]` 诚实标注；精确核对 `index.ts` 中 `sourceInfo` 与 `reading_ledger.json`、`MISSING_SOURCES.md` 的整数级一致性。
 2. **一手文献实证数字与理论边界交叉核验**：逐课比对 Vaswani et al. (2017)（`h=8, d_k=64`, `25.8` vs `24.9` vs `25.4` BLEU, Label Smoothing `4.67 → 4.92` PPL / `25.3 → 25.8` BLEU）、Kaplan et al. (2020) vs Hoffmann et al. (2022) Chinchilla（`6ND`、`L(N,D)` 参数风险分解、Gopher 280B vs Chinchilla 70B MMLU `60.0%` vs `67.6%`、BIG-bench `54.4%` vs `65.1%`、~20 tokens/param）、Lewis et al. (2020) RAG（NQ `44.5 EM`、Table 6 NQ `44.0` vs `31.8`、FEVER `FVR-3` `74.5` vs `75.1`、`FVR-2` `90.6` vs `91.6`）、Wei et al. (2022) CoT（PaLM 540B GSM8K `17.9% → 56.9%`、`<10B` 负涌现、三组消融）、Yao et al. (2023) ReAct（HotpotQA 幻觉 `56%` vs `0%`、`>7 步` `0.84%`、FEVER `>5 步` `1.33%`、EM 误杀 `28%–29%`）、Liu et al. (2023) Lost in the Middle（20 篇 QA U 型曲线 `75.8% → 53.8% → 63.2%` vs 闭卷 `56.1%`、30 篇中段 `50.5%`）、Anthropic Engineering (2024–2025)（Workflow vs Agent、Poka-yoke 绝对路径、Compaction/JiT、Sub-agent `1,000–2,000` tokens 隔离）。
 3. **程序化「正文 vs 模拟器 vs 数学引擎 vs 测验」全量交叉验算**：使用 `esbuild` 打包运行独立 TypeScript 校验脚本（事后已清理全部临时文件），直接调用 `math/*.ts` 导出函数，复算 L01–L10 全部默认困境态（确认均 `isSolved === false`）、全部预设通关方案、UI 显示阈值与文本描述、以及全部 40 道测验题的数学严谨性与选项覆盖。
 4. **元数据与类型完整性审计**：核验 `concepts` 词条数量（20 条，符合 15–25 条规范）及 `lessonId` 合法性、全部 `rigorousBasis` 的 `EpistemicKind` 字面量合法性、全部 40 道测验题的 `correctIndex` 与 `optionFeedback` 索引覆盖度，以及零 `NaN`/`Infinity` 字符串泄漏。

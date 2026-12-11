@@ -1,6 +1,6 @@
 # 期权直觉课程（`options-intuition`）跨文献分歧、BSM 失效边界与红队避坑手册
 
-> **文档定位**：本文档为 Learning Lab `options-intuition` 课程的「知识底稿第二支柱」（对应 `AGENTS.md` 铁律 2 与铁律 3），基于对 `sources/options-intuition/` 下全部 **11 份完整原始文献与官方规则、55 个无损分块（100% 通读覆盖）** 的精读底稿综合编纂而成。
+> **文档定位**：本文档为 Learning Lab `options-intuition` 课程的「知识底稿第二支柱」，基于对 `sources/options-intuition/` 下全部 **11 份完整原始文献与官方规则、55 个无损分块（100% 通读覆盖）** 的精读底稿综合编纂而成。
 >
 > **核心使命**：专门充当课程的**“反盲信免疫系统”与“实战风控避坑指南”**——彻底拆解 Black-Scholes-Merton (BSM) 模型四大基石假设在真实市场中的瓦解机制、剖析卖方“压路机前捡硬币”与 SPX A.M. 结算跳空的历史与机制根源，并逐条对照加密市场币本位反向期权、Portfolio Margin 与 Standard Margin 的真实强平陷阱。
 >

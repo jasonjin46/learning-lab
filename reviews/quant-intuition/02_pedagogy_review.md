@@ -107,7 +107,7 @@
 > learning-lab-web@1.0.0 test
 > vitest run
 
- RUN  v3.2.7 /Users/jason/Developer/learning-lab/web
+ RUN  v3.2.7 ./web
 
  ✓ src/courses/quant-intuition/math/__tests__/part1_modules1to5.test.ts (25 tests) 126ms
  ✓ src/courses/quant-intuition/math/__tests__/part2_modules6to10.test.ts (21 tests) 199ms
