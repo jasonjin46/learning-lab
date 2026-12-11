@@ -57,10 +57,10 @@
   --hero-glow-1: rgba(29, 78, 216, 0.055);
   --hero-glow-2: rgba(15, 118, 110, 0.045);
 
-  /* Typography */
-  --font-sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif;
-  --font-serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Typography — zero external webfont requests (instant offline & mobile load) */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --font-serif: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace;
 
   /* Elevation & Radius */
   --radius-sm: 8px;
