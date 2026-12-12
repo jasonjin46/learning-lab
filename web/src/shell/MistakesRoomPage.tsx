@@ -251,7 +251,7 @@ export function MistakesRoomPage({
                   className={`filter-pill ${active ? 'active' : ''}`}
                   onClick={() => onSelectFilter(course.slug)}
                 >
-                  <span>{course.title.replace(' · 互动实验室', '')}</span>
+                  <span>{course.title.replace(/ · (?:图解与互动课|图解与互动实验室|互动与图解课|互动实验室)$/, '')}</span>
                   <span className="mono">({cnt})</span>
                 </button>
               );
@@ -271,7 +271,7 @@ export function MistakesRoomPage({
                       <span>已攻克，移出错题本</span>
                     </span>
                     <span className="badge badge-neutral">
-                      {solved.courseTitle.replace(' · 互动实验室', '')} · 第 {solved.record.lessonNumber} 课 ·{' '}
+                      {solved.courseTitle.replace(/ · (?:图解与互动课|图解与互动实验室|互动与图解课|互动实验室)$/, '')} · 第 {solved.record.lessonNumber} 课 ·{' '}
                       {solved.record.lessonTitle}
                     </span>
                   </div>
@@ -339,7 +339,7 @@ export function MistakesRoomPage({
                 : '全站错题本已清空！'}
             </h3>
             <p>
-              每门课底部的「情景判断测验」答错后会自动收录到这里。保持探索直觉，随时在模拟器中动手推演边界条件！
+              每门课底部的「情景判断测验」答错后会自动收录到这里。结合各课图解与核心机制复盘边界条件，答对后自动移出错题本。
             </p>
             <button type="button" className="btn btn-primary" onClick={onBackHome}>
               返回书架继续学习
@@ -356,7 +356,7 @@ export function MistakesRoomPage({
                   <div className="mistake-room-card-top">
                     <div className="mistake-room-meta">
                       <span className="badge badge-info">
-                        {courseTitle.replace(' · 互动实验室', '')}
+                        {courseTitle.replace(/ · (?:图解与互动课|图解与互动实验室|互动与图解课|互动实验室)$/, '')}
                       </span>
                       <span className="badge badge-neutral">
                         第 {record.lessonNumber} 课 · {record.lessonTitle}

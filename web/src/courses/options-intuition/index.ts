@@ -12,13 +12,13 @@ import { lesson10 } from './lessons/lesson10';
 
 export const optionsIntuitionCourse: CourseDefinition = {
   slug: 'options-intuition',
-  title: '期权与非线性收益 · 互动实验室',
+  title: '期权与非线性收益 · 图解与互动课',
   subtitle:
-    '从非对称收益与 Put-Call Parity 平价铁律，到 CRR 复制树、BSM、希腊字母、波动率微笑/VIX、多腿积木、动态 Delta 对冲与卖方尾部生存防线',
+    '精选 4 个核心互动模拟 + 6 节多维度图解：从非对称收益、Put-Call Parity 与 CRR 复制树，到 BSM、希腊字母、波动率偏斜、铁鹰组合、动态对冲与尾部生存防线',
   description:
-    '基于 Merton (1971)、Cox-Ross-Rubinstein (1979)、Derman & Kani (1994)、Demeterfi et al. (1999) 方差互换、Gatheral & Jacquier (2013) SVI 及 Cboe / Deribit 官方保证金与交割规则等 11 份完整一手文献（100% 逐块通读），打造由纯 TypeScript 期权数学引擎驱动的 10 个互动实验室：亲手拆解买方凸性与卖方收租陷阱、平价套利缺口、二叉树无偏好复制定价、BSM 时间塌缩动画、0DTE 平值 Gamma 奇点、财报夜 IV Crush、波动率偏度与 VIX 反平方权重、1–4 腿积木拼装器、动态 Delta 对冲（Gamma Scalping）博弈小游戏，以及黑天鹅强平与币本位反向期权压力测试舱。',
+    '基于 Merton (1971)、Cox-Ross-Rubinstein (1979)、Derman & Kani (1994)、Demeterfi et al. (1999) 方差互换、Gatheral & Jacquier (2013) SVI 及 Cboe / Deribit 官方保证金与交割规则等 11 份完整一手文献（100% 逐块通读），精选 4 个由纯 TypeScript 数学引擎驱动的核心互动模拟（BSM 五大旋钮与时间塌缩、Theta/Vega 与财报夜 IV Crush、多腿组合与铁鹰拼装器、动态 Delta 对冲博弈），搭配 6 节精良多维度图解（四象限损益、内在价值与平价天平、CRR 二叉树复制、Delta/Gamma 临期奇点与 GME 轧空、波动率偏斜与 VIX 1/K² 权重、卖方保证金悬崖与币本位/SOQ 死角）。',
   audience: '进阶交易者 · 量化与金融工程学习者（建议先修量化直觉）',
-  accentTag: '旗舰互动课 · 10 课全齐',
+  accentTag: '期权进阶 · 6 图解 + 4 互动',
   level: '301 硬核进阶',
   category: '衍生品与波动率',
   prerequisites: ['quant-intuition'],

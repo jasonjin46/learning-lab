@@ -55,7 +55,7 @@ export interface LongContextResult {
  */
 export const LIU_2023_BENCHMARKS = {
   closedBookPct: 56.1,
-  oraclePct: 87.8,
+  oraclePct: 88.3,
   twentyDocs: [
     { pos: 1, pct: 75.8 },
     { pos: 5, pct: 57.2 },

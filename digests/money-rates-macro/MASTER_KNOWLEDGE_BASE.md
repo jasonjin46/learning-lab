@@ -1,4 +1,4 @@
-# 《货币、利率与经济机器 · 互动实验室》（`money-rates-macro`）综合知识底稿（MASTER KNOWLEDGE BASE）
+# 《货币、利率与经济机器 · 图解与互动课》（`money-rates-macro`）综合知识底稿（MASTER KNOWLEDGE BASE）
 
 > **定位声明**：本文档是课程 `money-rates-macro` 的唯一上游权威知识底座，完全综合自 `sources/money-rates-macro/` 中经 `scripts/verify_coverage.py` 核验 **100% 逐块通读覆盖（6 份完整公开文献、133/133 分块、2,627,694 字符）** 的精读底稿（`digests/money-rates-macro/chunks/`）。文档严格执行《Learning Lab 宪法》五条铁律：**先产完整底稿，再建大白话网页与纯 TypeScript 数学引擎；每一条核心命题、公式、表格与数值案例均标注知识性质、精确页码出处、成立前提与失效边界**。
 

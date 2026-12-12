@@ -14,6 +14,13 @@ import {
 
 const CHALLENGE_META = OPTIONS_CHALLENGES[5];
 
+function fmtSignedUsd(value: number, decimals = 2): string {
+  const eps = 0.5 * Math.pow(10, -decimals);
+  const sign = value <= -eps ? '-' : '+';
+  const absVal = Math.abs(value) < eps ? 0 : Math.abs(value);
+  return `${sign}$${absVal.toFixed(decimals)}`;
+}
+
 const PRESETS: Array<{
   id: string;
   label: string;
@@ -191,7 +198,7 @@ export function Sim06ThetaVegaCrush() {
   const roiPct = evalRes.preCost > 0 ? (evalRes.postEarningsPnl / evalRes.preCost) * 100 : 0;
 
   return (
-    <section className="sim-card" aria-label="财报夜 Theta 与 Vega IV Crush 互动实验室">
+    <section className="sim-card" aria-label="财报夜 Theta 与 Vega IV Crush 互动模拟">
       <div className="sim-header">
         <div className="sim-title-group">
           <span className="sim-eyebrow">INTERACTIVE LAB 06 · THETA &amp; VEGA CRUSH</span>
@@ -344,7 +351,7 @@ export function Sim06ThetaVegaCrush() {
           />
           <MetricCard
             label="财报后净盈亏"
-            value={`${evalRes.postEarningsPnl >= 0 ? '+' : ''}$${evalRes.postEarningsPnl.toFixed(2)}`}
+            value={fmtSignedUsd(evalRes.postEarningsPnl)}
             hint={`收益率 ${roiPct >= 0 ? '+' : ''}${roiPct.toFixed(1)}%`}
             tone={evalRes.postEarningsPnl > 0.25 ? 'positive' : evalRes.postEarningsPnl >= 0 ? 'warning' : 'danger'}
           />
@@ -364,7 +371,7 @@ export function Sim06ThetaVegaCrush() {
             <div className="chart-frame">
               <BarChartSvg
                 height={240}
-                yFormat={(v) => `${v >= 0 ? '+' : ''}$${v.toFixed(2)}`}
+                yFormat={(v) => fmtSignedUsd(v)}
                 ariaLabel="财报夜 Delta Gamma Theta Vega 盈亏归因柱状图"
                 items={[
                   { label: 'Delta+Gamma', subLabel: '方向与凸性', value: analysis.deltaPnl + analysis.gammaPnl, color: 'var(--accent-primary)' },
@@ -414,7 +421,7 @@ export function Sim06ThetaVegaCrush() {
                   const pct = -15 + (30 * idx) / Math.max(1, total - 1);
                   return `${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%`;
                 }}
-                yFormat={(v) => `${v >= 0 ? '+' : ''}$${v.toFixed(1)}`}
+                yFormat={(v) => fmtSignedUsd(v, 1)}
                 ariaLabel="不同财报跳空幅度下单腿与价差盈亏曲线对比"
               />
               <div className="chart-legend">
@@ -433,15 +440,15 @@ export function Sim06ThetaVegaCrush() {
 
         <div className="sim-insight">
           <strong>财报夜直觉解读：</strong>
-          当前条件下，方向和凸性帮你赚了 <code>{analysis.deltaPnl + analysis.gammaPnl >= 0 ? '+' : ''}${(analysis.deltaPnl + analysis.gammaPnl).toFixed(2)}</code>，
+          当前条件下，方向和凸性帮你赚了 <code>{fmtSignedUsd(analysis.deltaPnl + analysis.gammaPnl)}</code>，
           但波动率下跌 <code>{((input.ivPost - input.ivPre) * 100).toFixed(0)}%</code> 带来了{' '}
-          <code>{analysis.vegaPnl >= 0 ? '+' : ''}${analysis.vegaPnl.toFixed(2)}</code> 的 Vega 影响，过夜 Theta 损耗为{' '}
-          <code>${analysis.thetaPnl.toFixed(2)}</code>。
+          <code>{fmtSignedUsd(analysis.vegaPnl)}</code> 的 Vega 影响，过夜 Theta 损耗为{' '}
+          <code>{fmtSignedUsd(analysis.thetaPnl)}</code>。
           {input.strategy === 'long-call' && evalRes.postEarningsPnl < 0
             ? ' 虽然方向猜对了，但你买进了高昂的事件波动率溢价，最终净亏！试着把策略切换为「牛市看涨价差」或使用上方预设观察对比。'
             : ' 垂直价差通过“卖出高行权价 Call”大幅抵消了净 Vega 敞口，让你在不靠赌极端暴涨的前提下把温和看涨转化为实打实的盈利。'}
           {' '}注：柱状图里的“高阶交叉 (二阶以上)”是股价大幅跳空叠加 IV 腰斩时，Vega 与 Delta 联动产生的余项（
-          <code>{analysis.crossResidual >= 0 ? '+' : ''}${analysis.crossResidual.toFixed(2)}</code>）。
+          <code>{fmtSignedUsd(analysis.crossResidual)}</code>）。
         </div>
 
         <ChallengeCard

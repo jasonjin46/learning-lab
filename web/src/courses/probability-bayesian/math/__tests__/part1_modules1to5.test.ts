@@ -338,6 +338,11 @@ describe('probability-bayesian math modules 1–5', () => {
       const noFilter = simulateFundCohort(DEFAULT_L04_FUND_INPUT);
       expect(noFilter.deadCount).toBe(0);
       expect(noFilter.survivorshipInflationGap).toBeCloseTo(0, 9);
+      const oneYearOnly = simulateFundCohort({ ...DEFAULT_L04_FUND_INPUT, years: 1 });
+      expect(noFilter.yearlyTrajectory[0].cohortMeanAnnualReturn).toBeCloseTo(
+        oneYearOnly.cohortMeanAnnualReturn,
+        9,
+      );
 
       const filtered = simulateFundCohort({
         ...DEFAULT_L04_FUND_INPUT,

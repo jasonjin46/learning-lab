@@ -12,12 +12,12 @@ import { lesson10 } from './lessons/lesson10';
 
 export const quantIntuitionCourse: CourseDefinition = {
   slug: 'quant-intuition',
-  title: '量化与交易直觉 · 互动实验室',
-  subtitle: '从胜率幻觉到黑天鹅防线：用 10 个真实数学实验室建立防骗、防爆仓的交易底层直觉',
+  title: '量化与交易直觉 · 图解与互动课',
+  subtitle: '从胜率幻觉到黑天鹅防线：精选 4 个核心互动模拟 + 6 节多维度图解，建立防骗、防爆仓的交易底层直觉',
   description:
-    '专为零量化基础学习者打造。不背公式、不卖焦虑——通过 10 个纯 TypeScript 数学引擎驱动的交互沙盒，亲手拖动滑块拆解“高胜率亏光”“波动率吞噬复利”“全仓杠杆爆仓线”“手续费与资金费率解剖”“噪声造假圣杯”“半凯利生死对比”和“黑天鹅风控驾驶舱”。',
+    '专为零量化基础学习者打造。精选 4 个纯 TypeScript 数学引擎驱动的核心互动模拟（胜率与复利临界线、永续杠杆爆仓、过拟合与 DSR、半凯利与波动率目标），搭配 6 节多维度专栏图解（回撤与波动率税、交易摩擦与资金费率 Clamp、PSR 与肥尾诊断、Walk-Forward 与 CSCV 验证、趋势与组合夏普放大、生产级风控与极值理论），讲透量化底层逻辑。',
   audience: '零量化基础 · 交易者与工程背景学习者',
-  accentTag: '旗舰互动课 · 10 课全齐',
+  accentTag: '量化与风控 · 6 图解 + 4 互动',
   level: '201 核心实战',
   category: '量化与风控',
   prerequisites: ['money-rates-macro'],

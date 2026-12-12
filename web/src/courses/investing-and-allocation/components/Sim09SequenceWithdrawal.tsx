@@ -23,7 +23,7 @@ const CHALLENGE_META = INVESTING_CHALLENGES.find(
 const SEQUENCE_OPTIONS: Array<{ id: SequenceOrderMode; label: string }> = [
   { id: 'early-crash', label: '退休头3年暴跌 (顺序反转对比)' },
   { id: 'early-boom', label: '退休头3年大牛 (相同均值)' },
-  { id: 'historical-1973', label: '1973 滞胀退休者 (第23年破产)' },
+  { id: 'historical-1973', label: '1973 滞胀退休者 (早年熊市破产)' },
   { id: 'historical-1974', label: '1974 晚一年退休者 (剩遗产)' },
 ];
 

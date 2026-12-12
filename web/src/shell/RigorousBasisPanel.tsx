@@ -38,7 +38,7 @@ export function RigorousBasisPanel({ items, lessonTitle }: RigorousBasisPanelPro
           <div className="rigorous-toggle-sub">
             {open
               ? '已展开：严格数学公式、成立前提、失效边界与逐块精读页码出处'
-              : `正面保持大白话直觉；点此展开查阅${lessonTitle ? `《${lessonTitle}》` : '本课'}的一手论文公式与原书页码`}
+              : `点此展开查阅${lessonTitle ? `《${lessonTitle}》` : '本课'}的一手论文公式、成立前提与原书页码`}
           </div>
         </div>
         {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}

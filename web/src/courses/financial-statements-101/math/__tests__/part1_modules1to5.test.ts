@@ -147,6 +147,42 @@ describe('Module 2: accrualVsCash.ts (CCC, Accrual-Cash Divergence & Unwind Iden
     expect(slowerInv.cumulative.niMinusCfo).toBeGreaterThan(base.cumulative.niMinusCfo);
   });
 
+  it('keeps netAr >= 0 under short DSO + high badDebtRate, monotonically lowers cumulative CFO as badDebtRate rises, and preserves unwind conservation', () => {
+    const baseShortDso = {
+      ...DEFAULT_L02_CHALLENGE_INPUT,
+      dso: 15,
+      dio: 30,
+      dpo: 30,
+      periods: 5,
+    };
+
+    const bd0 = simulateAccrualVsCash({ ...baseShortDso, badDebtRate: 0 });
+    const bd2 = simulateAccrualVsCash({ ...baseShortDso, badDebtRate: 0.02 });
+    const bd8 = simulateAccrualVsCash({ ...baseShortDso, badDebtRate: 0.08 });
+
+    for (const p of bd8.periods) {
+      expect(p.netAr).toBeGreaterThanOrEqual(0);
+      expect(p.allowance).toBeCloseTo(p.grossAr * 0.08, 9);
+    }
+
+    expect(bd2.cumulative.cfo).toBeLessThan(bd0.cumulative.cfo);
+    expect(bd8.cumulative.cfo).toBeLessThan(bd2.cumulative.cfo);
+
+    const bd8Unwind = simulateAccrualVsCash({
+      ...baseShortDso,
+      badDebtRate: 0.08,
+      unwindFinalPeriod: true,
+    });
+    expect(bd8Unwind.periods[bd8Unwind.periods.length - 1].grossAr).toBe(0);
+    expect(bd8Unwind.periods[bd8Unwind.periods.length - 1].netAr).toBe(0);
+    expect(bd8Unwind.cumulative.deltaNwc).toBeCloseTo(0, 9);
+    expect(bd8Unwind.cumulative.identityError).toBeLessThan(1e-9);
+    expect(bd8Unwind.cumulative.cfo).toBeCloseTo(
+      bd8Unwind.cumulative.netIncome + bd8Unwind.cumulative.da,
+      9,
+    );
+  });
+
   it('evaluates L02 challenge: default aggressive growth bleeds cash (fails), tightening terms solves, zeroing growth fails', () => {
     const defEval = evaluateL02CashDivergenceChallenge(DEFAULT_L02_CHALLENGE_INPUT);
     expect(defEval.simulation.cumulative.netIncome).toBeGreaterThan(0);

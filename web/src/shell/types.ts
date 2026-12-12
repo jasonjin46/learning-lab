@@ -13,6 +13,8 @@ export type CourseLevel = '101 基础地基' | '201 核心实战' | '301 硬核�
 
 export type ThemeMode = 'light' | 'dark';
 
+export type LessonVisualMode = 'interactive' | 'diagram';
+
 export interface ConceptEntry {
   /** 概念词条名称，如 "久期 (Duration)"、"DSR"、"Leaf-wise" */
   term: string;
@@ -52,7 +54,9 @@ export interface LessonDefinition {
   tagline: string;
   estimatedMinutes: number;
   coreTakeaway: string;
-  /** Main interactive prose + simulators rendered inside the article */
+  /** 视觉呈现形态：'interactive' = 精选互动模拟器+闯关；'diagram' = 静态多图解讲解 */
+  visualMode?: LessonVisualMode;
+  /** Main prose + static figures or interactive simulator rendered inside the article */
   renderBody: () => ReactNode;
   rigorousBasis: RigorousBasisItem[];
   quizzes: QuizQuestion[];

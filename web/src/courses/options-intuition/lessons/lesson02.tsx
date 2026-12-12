@@ -1,122 +1,120 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim02IntrinsicAndParity } from '../components/Sim02IntrinsicAndParity';
+import { Fig02IntrinsicAndParity } from '../components/Fig02IntrinsicAndParity';
 
 export const lesson02: LessonDefinition = {
   id: 'lesson-02-intrinsic-parity',
   number: 2,
-  shortTitle: '内在价值与平价铁律',
-  title: '第 2 课：内在价值 vs 时间价值 & Put-Call Parity（平价铁律）',
-  tagline: '期权价格由“现在立刻兑现值多少”和“未来还有多大想象空间”组成；而同一个行权价的 Call 和 Put 之间，横着一条谁也违背不了的物理等式。',
+  shortTitle: '内在价值与平价关系',
+  title: '第 2 课：内在价值、时间价值与 Put-Call Parity',
+  tagline: '期权价格由即时行权价值与剩余波动溢价构成；同行权价的欧式 Call 与 Put 之间，由无套利条件锁定了严格等式。',
   estimatedMinutes: 15,
   coreTakeaway:
-    '欧式 Put-Call Parity（C − P = S·e^(−qT) − K·e^(−rT)）完全不依赖任何波动率模型；一旦两边脱节，交易员就能通过“卖贵腿 + 买便宜腿 + 现货与现金对冲”零风险锁死确定差价——除非现实中的高额借券费或提前行权打破了无摩擦前提。',
+    '欧式 Put-Call Parity（C − P = S·e^(−qT) − K·e^(−rT)）不依赖任何波动率模型；两腿偏离即可用现货与现金合成无风险套利，前提是市场不存在提前行权与高额融券摩擦。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 把期权价格剥成两半：现在能吃到的 vs 未来可能发生的</h2>
+        <h2>1. 拆解期权报价：内在价值与时间价值</h2>
         <p>
-          假设一只股票现价 <strong>$100</strong>，你手里拿着一张行权价 <strong>$90</strong> 的看涨期权（Call），目前市场报价 <strong>$13</strong>。这 $13 块其实由完全不同的两块肉组成：
+          假设股票现价 <strong>$100</strong>，一张行权价 <strong>$90</strong> 的 Call 市场报价 <strong>$13</strong>。这笔报价由两部分构成：
         </p>
         <ul>
           <li>
-            <strong>内在价值（Intrinsic Value）：</strong>假设现在立刻行权能直接拿走多少钱？对于 Call 是 <code>max(S − K, 0) = $10</code>，对于 Put 是 <code>max(K − S, 0)</code>。这是实打实的“纸面折现”。
+            <strong>内在价值（Intrinsic Value）：</strong>假设此刻立即行权可得的现金差额——Call 为 <code>max(S − K, 0) = $10</code>，Put 为 <code>max(K − S, 0)</code>。
           </li>
           <li>
-            <strong>时间价值（Time / Extrinsic Value）：</strong>总价减去内在价值剩下的部分，这里是 <code>$13 − $10 = $3</code>。它买的不是“现在”，而是<strong>到期前股价继续大涨、以及下跌时能弃权的“可能性溢价”</strong>。
+            <strong>时间价值（Time Value）：</strong>市价扣除内在价值后的余量，即 <code>$13 − $10 = $3</code>，为到期前潜在有利波动与下行弃权保护定价。
           </li>
         </ul>
 
         <div className="compare-card" style={{ marginBottom: '1.1rem' }}>
-          <strong style={{ fontSize: '0.92rem' }}>行话速查小卡片（30 秒搞懂 5 个高频词）</strong>
+          <strong style={{ fontSize: '0.92rem' }}>核心术语速览</strong>
           <ul style={{ marginTop: '0.45rem', marginBottom: 0 }}>
             <li>
-              <strong>实值 / 平值 / 虚值（ITM / ATM / OTM）：</strong>假如此刻立刻行权<strong>能直接赚到钱</strong>（Call 的 <code>S &gt; K</code>，或 Put 的 <code>S &lt; K</code>）叫<strong>实值（ITM）</strong>；现价贴着行权价（<code>S ≈ K</code>）叫<strong>平值（ATM）</strong>；现在行权<strong>一分不值</strong>（Call 的 <code>S &lt; K</code>，或 Put 的 <code>S &gt; K</code>）叫<strong>虚值（OTM）</strong>。
+              <strong>实值 / 平值 / 虚值（ITM / ATM / OTM）：</strong>内在价值为正称<strong>实值</strong>，现价贴近行权价（<code>S ≈ K</code>）称<strong>平值</strong>，立即行权无收益称<strong>虚值</strong>。
             </li>
             <li>
-              <strong>欧式 vs 美式期权：</strong><strong>欧式（European）</strong>只能等到到期日当天才能行权；<strong>美式（American）</strong>在到期前的任何一天都可以随时提前行权。
+              <strong>欧式与美式：</strong><strong>欧式（European）</strong>仅可在到期日行权；<strong>美式（American）</strong>允许在到期前任意交易日提前行权。
             </li>
           </ul>
         </div>
 
-        <CalloutBox kind="intuition" title="为什么平值附近时间价值最大？以及反直觉的“负时间价值”！">
+        <CalloutBox kind="intuition" title="平值峰值与欧式 Put 的负时间价值">
           <p>
-            当股价刚好卡在行权价附近（<code>S ≈ K</code>，平值 ATM）时，未来是涨是跌最悬念重重，所以时间价值达到巅峰。一旦变成深度实值或深度虚值，胜负几乎已定，时间价值就瘪了下去。
+            股价接近行权价（<code>S ≈ K</code>）时，到期是否行权的不确定性最高，时间价值达到峰值；深入实值或虚值后，胜负趋明，时间价值迅速收窄。
           </p>
           <p>
-            但这里藏着一个连老手都会踩的冷知识：<strong>在正利率下，深度实值的欧式 Put 时间价值可以是负数！</strong>比如 <code>S=$65, K=$100, r=8%, T=1年, σ=15%</code> 时，即期内在价值是 <code>$35.00</code>，但因为欧式期权必须熬到 1 年后才能拿到那 $100 现金（损失了利息），期权理论市价只有 <code>$27.35</code>，时间价值变成 <code>-$7.65</code>！
+            正利率环境下存在一个反直觉现象：<strong>深度实值的欧式 Put 时间价值可以为负</strong>。例如 <code>S=$65, K=$100, r=8%, T=1 年, σ=15%</code> 时，内在价值为 <code>$35.00</code>，但欧式持有人必须等待 1 年才能拿到 <code>$100</code> 现金并损失利息，理论市价仅 <code>$27.35</code>，时间价值为 <code>-$7.65</code>。
           </p>
         </CalloutBox>
       </section>
 
       <section className="lesson-section">
-        <h2>2. Put-Call Parity：完全不用猜波动率的市场物理铁律</h2>
+        <h2>2. Put-Call Parity：无模型依赖的静态无套利恒等式</h2>
         <p>
-          如果有人问：“同股票、同到期日、同行权价 <code>K=$100</code> 的欧式 Call 和 Put，价格之间有硬关系吗？”很多人以为必须算复杂的波动率模型。
-        </p>
-        <p>
-          其实根本不用！诺贝尔奖得主 Robert Merton 用一个极简的“双胞胎魔术”就证明了：下面两套组合在到期那一天，<strong>无论股价涨成一万还是跌成一分，最终价值一模一样</strong>：
+          同标的、同到期日、同行权价的欧式 Call 与 Put 之间，存在一条完全不依赖波动率假设的价格约束。Robert Merton 用两个到期收益恒等的组合直接给出证明：
         </p>
 
         <div className="compare-grid">
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-primary)' }}>组合 A（保底看涨组合）</strong>
+            <strong style={{ color: 'var(--accent-primary)' }}>组合 A：Call + 折现现金</strong>
             <p style={{ marginTop: '0.45rem', marginBottom: 0, fontSize: '0.9rem' }}>
-              买入 <strong>1 份欧式 Call</strong> + 银行存入现值 <strong>K·e^(−rT)</strong> 现金（其中 <code>r</code> 为年化无风险利率，到期刚好变成 $K 现金）。
+              买入 <strong>1 份欧式 Call</strong>，同时存入现金 <strong>K·e^(−rT)</strong>——按无风险利率 <code>r</code> 计息，到期恰为 <code>$K</code>。
               <br />
-              • 若到期 <code>S_T &gt; K</code>：花 $K 现金行权买股，手里变成 <code>S_T</code>。<br />
-              • 若到期 <code>S_T ≤ K</code>：不买股，手里留着 <code>K</code>。<br />
-              结论：到期恒等于 <strong>max(S_T, K)</strong>。
+              • 若 <code>S_T &gt; K</code>：支付 <code>$K</code> 行权，终值为 <code>S_T</code>。<br />
+              • 若 <code>S_T ≤ K</code>：放弃行权保留现金，终值为 <code>K</code>。<br />
+              到期终值恒等于 <strong>max(S_T, K)</strong>。
             </p>
           </div>
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-positive)' }}>组合 B（买股配保险组合）</strong>
+            <strong style={{ color: 'var(--accent-positive)' }}>组合 B：标的现货 + Put</strong>
             <p style={{ marginTop: '0.45rem', marginBottom: 0, fontSize: '0.9rem' }}>
-              买入 <strong>e^(−qT) 股股票</strong>（其中 <code>q</code> 为连续股息率，分红自动再投资后到期正好滚成整整 1 股 <code>S_T</code>；若不分红 <code>q = 0</code>，就是直接买 1 股）+ 买入 <strong>1 份欧式 Put</strong>。
+              买入 <strong>e^(−qT) 股标的</strong>与 <strong>1 份欧式 Put</strong>——连续股息率 <code>q</code> 再投资后到期恰成 1 股，无分红时直接买 1 股。
               <br />
-              • 若到期 <code>S_T &gt; K</code>：Put 作废，手里留着 <code>S_T</code>。<br />
-              • 若到期 <code>S_T ≤ K</code>：行使 Put 按 $K 卖掉股票，手里变成 <code>K</code>。<br />
-              结论：到期也恒等于 <strong>max(S_T, K)</strong>！
+              • 若 <code>S_T &gt; K</code>：Put 作废，终值为 <code>S_T</code>。<br />
+              • 若 <code>S_T ≤ K</code>：行使 Put 按 <code>$K</code> 卖出，终值为 <code>K</code>。<br />
+              到期终值同样恒等于 <strong>max(S_T, K)</strong>。
             </p>
           </div>
         </div>
 
         <p>
-          既然到期结果 100% 相同，无套利铁律要求它们<strong>今天的建造价格必须相等</strong>：
-          <code>C + K·e^(−rT) = S·e^(−qT) + P</code>，移项就是鼎鼎大名的 <strong>Put-Call Parity</strong>：<code>C − P = S·e^(−qT) − K·e^(−rT)</code>。
+          到期现金流在任何价格下都完全一致，无套利原则要求两者今日建造成本相等：
+          <code>C + K·e^(−rT) = S·e^(−qT) + P</code>，整理即得 <strong>Put-Call Parity</strong>：<code>C − P = S·e^(−qT) − K·e^(−rT)</code>。
         </p>
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手实验：拆解时间价值，亲自捕获一份无风险平价套利</h2>
+        <h2>3. 图解：内在价值/时间价值分解与无套利平价天平</h2>
         <p>
-          在下方模拟器中，左半边让你切换 Call/Put 观察内在价值与时间价值（别忘了点一下右上角<strong>「深度实值欧式 Put 负时间价值」</strong>亲眼验证）；右半边则故意把 Call 报高了 <strong>+$2.50</strong>，请你找出精准的四腿对冲指令把无风险利润锁进兜里！
+          第一张图对比欧式 Call 的平值时间价值峰值与正利率下深实值欧式 Put 的负时间价值区；第二张图拆解看涨-看跌平价的合成复制天平。
         </p>
 
-        <Sim02IntrinsicAndParity />
+        <Fig02IntrinsicAndParity />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 为什么书本上的“无风险套利”，在现实里有时抓不到？</h2>
-        <CalloutBox kind="case" title="真实历史案例：2000 年 3Com/Palm 分拆狂热与逼空期的“借券费悬崖”">
+        <h2>4. 现实摩擦：平价偏离为何有时无法套利？</h2>
+        <CalloutBox kind="case" title="真实历史案例：2000 年 3Com/Palm 分拆与难借股平价偏离">
           <p>
-            2000 年 3 月互联网泡沫巅峰期，3Com 分拆上市子公司 Palm，1 股 3Com 隐含对应 1.5 股 Palm，但市场一度把 Palm 炒到母公司整体市值之上（按理卖空 Palm、买进 3Com 稳赚），却因为 <strong>Palm 融券极度稀缺、年化借券费率飙至数十个百分点且根本借不到券</strong>，导致价差持续数月无法被套利抹平。
+            2000 年 3 月互联网泡沫顶峰，3Com 分拆子公司 Palm 上市，每股 3Com 隐含对应 1.5 股 Palm，但 Palm 市值一度高于母公司整体市值。市场未能迅速抹平价差，核心障碍在于 <strong>Palm 融券极度稀缺，年化借券费率飙升至数十个百分点</strong>，套利盘无法有效卖空。
           </p>
           <p>
-            同一年间在大量难借股票（Hard-to-Borrow）的美股期权上，表面上看 <code>C − P</code> 大幅低于理论平价（Put 贵得离谱、Call 便宜得离谱），但想要“买 Call + 卖 Put + 卖空正股”套利的交易员却全部被挡在门外——因为卖空正股不仅要付天价借券费，监管规则还会冻结卖空所得现金使其无法全额生息。
+            同类摩擦也反复出现在美股难借标的（Hard-to-Borrow）的期权链上：盘面看似 <code>C − P</code> 远低于理论平价，但执行“买 Call + 卖 Put + 卖空正股”的反向套利须承担高额借券费，且卖空所得现金常被冻结而无法全额生息。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="boundary" title="三条必须牢记的平价现实边界">
+        <CalloutBox kind="boundary" title="平价恒等式的三条现实边界">
           <ul>
             <li>
-              <strong>美式提前行权把等式变成不等式：</strong>个股美式期权随时可能被提前指派，平价等式退化为区间 <code>S − K ≤ C_amer − P_amer ≤ S − K·e^(−rT)</code>。
+              <strong>美式提前行权：</strong>个股美式期权存在提前指派可能，等式退化为 Merton 不等式区间 <code>S − K ≤ C_amer − P_amer ≤ S − K·e^(−rT)</code>。
             </li>
             <li>
-              <strong>卖空资金隔离与借券费：</strong>Merton (1971) 脚注 17–18 早就点破，反向套利（卖 Put + 买 Call + 卖空股票）一旦碰到资金冻结或高额借券成本，相当于给股票注入了“隐性负股息”，价差看似存在实则无利可图。
+              <strong>卖空限制与借券费：</strong>Merton（1971）脚注 17–18 指出，反向套利若面临资金冻结或高借券费，相当于引入隐性负股息，表面价差往往无法转化为真实套利。
             </li>
             <li>
-              <strong>加密衍生品的贴水隐含负利率：</strong>在 Deribit 熊市期货贴水（期货价 <code>F</code> 低于现货价 <code>S</code>，隐含利率为负）期间，同 <code>K</code> 下 Put 价格会显著高于按现货直觉估算的水平，这是合理的远期锚定而非免费套利。
+              <strong>期货贴水与负隐含利率：</strong>Deribit 熊市期货贴水时远期价 <code>F</code> 低于现货价 <code>S</code>，同 <code>K</code> 下 Put 相对现货偏贵，属于合理的远期锚定而非定价错误。
             </li>
           </ul>
         </CalloutBox>
@@ -164,78 +162,78 @@ export const lesson02: LessonDefinition = {
     {
       id: 'q1-parity-arb-direction',
       prompt:
-        '某无分红股票现价 S = $100，半年期（T = 0.5）无风险利率 r = 5%，所以 $100 行权价的折现现值 PV(K) = 100 × e^(-0.025) ≈ $97.53。此时市场上同到期、K = $100 的欧式 Call 报价 $8.50，欧式 Put 报价 $4.00（假设零手续费可自由卖空）。你应该怎么无风险套利？',
+        '某无分红股票现价 S = $100，半年期（T = 0.5）无风险利率 r = 5%，行权价 $100 的现值 PV(K) = 100 × e^(-0.025) ≈ $97.53。市场上同到期、K = $100 的欧式 Call 报价 $8.50，欧式 Put 报价 $4.00（假设无摩擦可自由卖空）。应如何构建无风险套利？',
       options: [
-        '市场上 C − P = $4.50，而理论差值 S − PV(K) = $2.47，说明 Call 贵了 $2.03：卖出 Call + 买入 Put + 买入 1 股正股 + 借入 $97.53 现金',
-        '市场上 C − P = $4.50 高于 $2.47，说明 Call 更受欢迎，应该顺势买入 Call + 卖出 Put 追涨',
-        '必须先预测股票未来半年波动率是 20% 还是 35%，才能判断哪边便宜',
-        '买入 Call + 买入 Put 组成跨式组合，等大波动来临',
+        '市场上 C − P = $4.50，而理论差值 S − PV(K) = $2.47，说明 Call 相对高估 $2.03：卖出 Call + 买入 Put + 买入 1 股正股 + 借入 $97.53 现金',
+        '市场上 C − P = $4.50 高于 $2.47，说明 Call 更受市场追捧，应买入 Call + 卖出 Put 顺势追涨',
+        '必须先预测股票未来半年波动率，才能判断哪一腿被低估',
+        '同时买入 Call 与买入 Put 组成跨式组合，等待大幅波动',
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '套利永远是“卖高估的一边、买低估的一边”，顺势买入高估的 Call 会成为接盘侠！',
-        2: 'Put-Call Parity 是模型无关（Model-Free）的硬恒等式，根本不需要知道真实或隐含波动率！',
-        3: '买入双腿跨式暴露了巨额方向与波动率风险，不是无风险平价套利。',
+        1: '套利原则是卖出高估端、买入低估端；追买高估的 Call 只会承受确定性溢价损失。',
+        2: 'Put-Call Parity 是模型无关的无套利恒等式，无需估计波动率。',
+        3: '买入跨式暴露于波动率与时间损耗风险，并非无风险平价套利。',
       },
       intuitionExplanation:
-        '口诀是“拆开比价、卖贵买便宜”：理论平价要求 C − P = $100 − $97.53 = $2.47，但市场上 C − P = $8.50 − $4.00 = $4.50，整整高出 $2.03！于是卖出贵的“Call − Put”（即卖 Call 买 Put），同时买入便宜的“现货 − 现金负债”（买 1 股正股 + 借入 $97.53），到期所有分支完全抵消，期初白赚 +$2.03 无风险现金。',
+        '理论平价要求 C − P = $100 − $97.53 = $2.47，市场实际报价差为 $8.50 − $4.00 = $4.50，高出 $2.03。卖出高估的“Call − Put”（卖 Call 买 Put），同时买入低估的“现货 − 现值负债”（买 1 股 + 借入 $97.53），到期各分支完全抵消，期初锁定 +$2.03 确定收益。',
     },
     {
       id: 'q2-negative-time-value',
       prompt:
-        '无风险利率 r = 8% 时，一只无分红股票跌到 $55，一张还有 1 年才到期的 $100 行权价欧式看跌期权（European Put）市价却只有 $40.20（低于它的即期内在价值 $45.00）。为什么时间价值会变成负数 -$4.80？',
+        '无风险利率 r = 8% 时，某无分红股票跌至 $55，一张 1 年后到期的 $100 行权价欧式看跌期权市价仅 $40.20（低于即期内在价值 $45.00）。为什么时间价值会出现 -$4.80 的负值？',
       options: [
-        '一定是交易所报价软件出了 Bug，期权时间价值在数学上永远不可能小于 0',
-        '因为欧式期权不能提前行权，持有人被迫白等 1 年才拿到 $100 现金，白白损失了 1 年的无风险利息',
-        '因为市场认为股票未来 1 年内绝对不可能再波动了',
-        '因为卖方强制要求买家额外缴纳了 $4.80 利息',
+        '行情系统报价错误，期权时间价值在数学上不可能小于 0',
+        '因为欧式期权不能提前行权，持有人被迫等待 1 年才收到 $100 现金，损失了 1 年无风险利息',
+        '因为市场认为股票未来 1 年内绝对不会再波动',
+        '因为卖方要求买方额外缴纳了 $4.80 利息',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '对于美式期权时间价值确实不能为负（否则立刻行权套利）；但欧式期权不能提前行权，深度实值 Put 在正利率下时间价值完全可以为负！',
-        2: '哪怕股票还有波动率，只要暴跌机会有限而利息损失太大，总价依然会低于 K − S。',
-        3: '期权买家只需付市场价格，没有额外付息，根源在于交割资金的时间贴现。',
+        0: '美式期权时间价值确实不能为负（否则立即行权即可套利），但欧式期权无法提前行权，正利率下深度实值 Put 完全可能出现负时间价值。',
+        2: '即便仍有波动率，只要继续下跌空间有限而资金贴现损失更大，总价仍会低于 K − S。',
+        3: '买方只需支付市价，负时间价值源于延迟收取行权金的折现损耗。',
       },
       intuitionExplanation:
-        '假设股票跌到彻底归零（S = 0），1 年后你能确定拿到 $100，今天这笔钱只值 100·e^(-0.08) ≈ $92.31，绝对卖不到 $100！所以哪怕股价低至 $55，等待到期收取 $100 的折现损耗也压倒了微弱的波动期权溢价，让“期权价 − (K − S)”呈现负数。',
+        '即便股价归零，1 年后确定到手的 $100 今日现值也只有 100·e^(-0.08) ≈ $92.31。当股价跌至 $55 时，延迟收款的利息折现损耗压过了微弱的波动价值，使市价低于 K − S。',
     },
     {
       id: 'q3-hard-to-borrow',
       prompt:
-        '你在某只热门逼空妖股的期权链上，突然发现同一个行权价的“Put 比平价公式算出来的贵了整整 $3”，即 C − P 明显低于 S − PV(K)。你兴冲冲准备“买 Call + 卖 Put + 卖空正股”无风险套利，现实中最可能栽在哪个坑里？',
+        '某热门股票期权链上，同行权价的 C − P 明显低于 S − PV(K)（Put 相对昂贵 $3）。若尝试通过“买 Call + 卖 Put + 卖空正股”执行无风险套利，现实中最常见的障碍是什么？',
       options: [
-        '股票上涨速度太快导致 Call 到期作废',
-        '买 Call 加上卖 Put 无法合成一股多头股票',
-        '现实中很难借到这只妖股去卖空，且高达数十甚至上百百分比的年化借券费与资金冻结会彻底吃光这 $3 价差',
+        '股票上涨过快导致 Call 到期作废',
+        '买 Call 加卖 Put 无法合成 1 股正股多头',
+        '该股票极难融券，高昂的年化借券费与卖空资金冻结会吞噬全部 $3 价差',
         '交易所规定平价公式只适用于标普 500 指数，不适用于个股',
       ],
       correctIndex: 2,
       optionFeedback: {
-        0: '如果不考虑融券限制，买 Call + 卖 Put + 空正股对冲后，股价涨跌两头完全抵消，不怕单边上涨。',
-        1: '“买同 K 欧式 Call + 卖同 K 欧式 Put”的到期收益精确等于 S_T − K，正是合成远期多头。',
-        3: '个股一样适用平价逻辑，只是受到“美式提前行权”和“融券借券摩擦”的现实约束。',
+        0: '在无融券限制前提下，买 Call + 卖 Put + 空正股已完全抵消方向敞口，不惧单边上涨。',
+        1: '买同 K 欧式 Call 加卖同 K 欧式 Put 的到期收益严格等于 S_T − K，即合成远期多头。',
+        3: '平价逻辑同样适用于个股，只是会受到美式提前行权与融券成本的现实约束。',
       },
       intuitionExplanation:
-        'Merton 早在 1971 年就指出，反向平价套利依赖“无摩擦卖空正股并全额拿去生息”。当股票极难借券（Hard-to-Borrow）时，极高的借券费本质上等价于股票空头必须支付的额外持仓成本，迫使市场上 Call 看似打折、Put 看似昂贵——那不是白捡的套利，而是借券费的定价反映！',
+        'Merton（1971）指出反向平价套利依赖无摩擦卖空及卖空资金全额计息。难借股票的高额借券费等价于空头持仓成本，迫使盘面表现为 Put 偏贵、Call 偏便宜，这是融券成本的定价反映而非免费套利。',
     },
     {
       id: 'q4-american-call-early',
       prompt:
-        '你手里有一张无分红股票的美式看涨期权（American Call），行权价 $80，距到期还有 6 个月，目前股价涨到 $120（内在价值 $40），市场报价 $42.50。此时你想获利了结，哪种做法在数学上几乎总是更划算？',
+        '你持有无分红股票的美式看涨期权（K = $80，剩余 6 个月），当前股价涨至 $120（内在价值 $40），期权市价 $42.50。此时若想了结头寸，哪种做法在数学上更优？',
       options: [
-        '直接在交易所按 $42.50 卖出平仓，而不是提前行权去换 $40 的纸面差价',
-        '立刻通知券商提前行权，因为早拿股票早落袋为安',
-        '两种做法得到的钱完全一模一样，随便选哪个都行',
-        '必须立刻提前行权，否则 6 个月后利率上升会让你亏钱',
+        '直接在二级市场按 $42.50 卖出平仓，而不是提前行权换取 $40 差价',
+        '立即通知券商提前行权，提前拿到股票落袋为安',
+        '两种做法得到的现金完全一致，没有区别',
+        '必须立即提前行权，否则 6 个月后利率上升会造成亏损',
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '提前行权你只能拿回 $120 − $80 = $40，等于亲手撕掉了市场还愿意给你付的 $2.50 时间价值（包含利率省息与下跌保险）！',
-        2: '差了整整 $2.50！美式 Call 只要无分红，市场价永远严格高于即时行权内在价值。',
-        3: '恰好相反，利率越高，推迟拿出 $80 现金买股省下的利息越多，Call 越值钱，越不该提前行权。',
+        1: '提前行权只得 $120 − $80 = $40，等于主动放弃市场愿意支付的 $2.50 时间价值。',
+        2: '两者相差 $2.50；无分红美式 Call 的市场继续持有价值严格高于即时行权价值。',
+        3: '利率上升时，推迟支付 $80 行权款省下的利息更多，反而会推高 Call 价格。',
       },
       intuitionExplanation:
-        '记住期权交易的黄金口诀：“无分红的美式 Call 活着永远比死掉值钱”。提前行权等于白白把 $80 提前交给对方损失利息，同时扔掉了“万一半年内股价暴跌回 $60 还能反悔不买”的保险权，所以直接按市场价卖出平仓永远比提前行权多赚一笔时间价值！',
+        '无分红美式 Call 提前行权等于同时放弃两项权益：一是推迟支付 $80 所节省的利息，二是未来 6 个月标的跌破 $80 时的弃权保护。因此直接按市价卖出平仓始终优于提前行权。',
     },
   ],
 };

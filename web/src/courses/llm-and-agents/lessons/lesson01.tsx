@@ -6,106 +6,92 @@ export const lesson01: LessonDefinition = {
   id: 'lesson-01-bpe-tokenization',
   number: 1,
   shortTitle: 'Token 与 BPE 切片盲区',
-  title: '第 1 课：大模型为什么“数不清 strawberry 里有几个 r”？——BPE 分词与 Token 经济学',
+  title: '第 1 课：为什么大模型数不清 "strawberry" 里的 r？——BPE 分词与 Token 经济学',
   tagline:
-    '大语言模型既不按“整句话”阅读，也不按“单个字母”阅读，它看见的是由高频字节合并出的整数编号（Token）——这同时决定了它的拼写盲区与多语种账单。',
+    '在模型输入层里，"strawberry" 并不是十个字母，而是三个整数编号——这道前置工序同时决定了拼写盲区与 API 账单。',
   estimatedMinutes: 14,
   coreTakeaway:
-    'BPE（字节对编码）贪心地把高频相邻字符合并为子词 Token ID，压缩了序列长度，却让模型在嵌入层看不到单词内部拼写；同时词表的语种偏好会直接造成中英文 Token 成本的巨大乘数差异。',
+    'BPE 贪心合并高频相邻符号为子词 ID，在压缩序列长度的同时遮蔽了单词内部拼写；词表语种分布则会直接放大非英语文本的 Token 消耗。',
+  visualMode: 'interactive',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 先拆穿一个直觉误区：模型眼里的文本长什么样？</h2>
+        <h2>1. 文本进入模型前的第一道工序：BPE 分词</h2>
         <p>
-          人类看英文单词 <code>strawberry</code> 时，眼里是一个由 10 个字母按顺序排好的字符串，随手一数就知道里面有 3 个字母 <code>r</code>。
+          英文单词 <code>strawberry</code> 在人眼里是 10 个按序排列的字母，其中包含 3 个 <code>r</code>。但大语言模型并不直接读取原始字符流，文本进入神经网络前必须先经过<strong>分词器（Tokenizer）</strong>切分并查表映射为整数编号。
         </p>
         <p>
-          但大语言模型（LLM）在收到这段文字的第一毫秒，就会先经过一道名叫 <strong>分词器（Tokenizer）</strong> 的预处理大门，把文字切碎并查表翻译成一串整型编号。
+          主流模型普遍采用字节对编码 <strong>BPE</strong>——一种反复将语料中最高频的相邻符号合并为新词块的压缩算法。在常见英文词表下，<code>strawberry</code> 会被合并为 <code>[&quot;str&quot;, &quot;aw&quot;, &quot;berry&quot;]</code> 三个子词。
         </p>
         <p>
-          在常见的 <strong>BPE（Byte-Pair Encoding，字节对编码，一种不断把最常挨在一起的字符合并成新词块的压缩算法）</strong> 词表里，<code>strawberry</code> 往往会被直接合并成 <code>[&quot;str&quot;, &quot;aw&quot;, &quot;berry&quot;]</code> 三个整体 ID。
-        </p>
-        <p>
-          进入神经网络第一层时，模型拿到的只是类似 <code>[#19402, #25711, #31804]</code> 三个抽象编号——字母 <code>r</code> 已经被锁死在整块积木里面，模型根本“摸不到”单个字母！
+          模型输入层实际拿到的只是类似 <code>[#19402, #25711, #31804]</code> 的离散索引，每个索引直接映射为一个整体嵌入向量。字符 <code>r</code> 的位置和数量在进入网络前已被折叠进子词表征中，模型无法直接遍历字母序列，只能依赖预训练统计记忆推断拼写。
         </p>
 
-        <CalloutBox kind="intuition" title="大白话比喻：整块乐高积木 vs 散装乐高颗粒">
+        <CalloutBox kind="intuition" title="为什么不直接按单个字符输入？">
           <p>
-            把常见词根（如 <code>ing</code>、<code>tion</code>、<code>berry</code>）焊死成一整块大积木，拼装一座城堡的速度会快好几倍——这就是大模型用 BPE 缩短上下文长度、省算力的原因。
-          </p>
-          <p>
-            代价是：一旦两块积木在出厂时焊死了，你再让机器人去数“里面一共用了几颗红色小颗粒”，它只能凭训练时背过的模糊印象去猜。
+            子词合并是用<strong>字符级分辨率</strong>换取<strong>序列压缩率</strong>。若放弃合并、退回逐字符输入，序列长度会拉长 3~4 倍，而 Transformer 自注意力的计算量随长度平方增长，单步成本与显存开销都会急剧恶化。
           </p>
         </CalloutBox>
       </section>
 
       <section className="lesson-section">
-        <h2>2. BPE 三步工作流，以及为什么中文账单常常更贵？</h2>
+        <h2>2. BPE 三步合并机制与多语种“字节税”</h2>
         <p>
-          BPE 算法极其简单直白，训练词表时只反复做三件事：
+          词表训练阶段，BPE 只循环执行三个确定性步骤：
         </p>
         <ol>
           <li>
-            <strong>从最细颗粒起步：</strong>把所有文本拆成基础字符或 <strong>UTF-8 字节（UTF-8 Byte，计算机存储多语种文字的最小 8 位编码单位，1 个汉字通常占 3 个字节）</strong>。
+            <strong>初始化最小粒度：</strong>将训练语料拆解为基础字符或 <strong>UTF-8 字节</strong>——即计算机存储多语种文本的 8 位编码单位，1 个汉字通常占 3 字节。
           </li>
           <li>
-            <strong>统计高频搭档：</strong>扫一遍训练语料，找出当前出现次数最多的一对相邻符号（比如 <code>e</code> 和 <code>r</code>）。
+            <strong>统计相邻词频：</strong>扫描语料，找出当前共现次数最高的一对相邻符号（如 <code>e</code> 与 <code>r</code>）。
           </li>
           <li>
-            <strong>贪心合并升级：</strong>把这对最高频搭档合并成新符号 <code>er</code> 写进词表，重复这一步直到词表数量达到上限（例如 37,000 或 50,257 个）。
+            <strong>贪心合并入表：</strong>将该高频符号对合并为新 Token（如 <code>er</code>），循环迭代直至词表规模达到上限（如 37,000 或 50,257）。
           </li>
         </ol>
 
         <div className="compare-grid">
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-primary)' }}>英文高频词的“压缩红利”</strong>
+            <strong style={{ color: 'var(--accent-primary)' }}>英文高频词的压缩红利</strong>
             <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>
-              在英文语料为主的 WebText2（50,257 词表）统计中，平均只需约 <strong>1.4 个 Token 就能代表 1 个英文单词</strong>，每个 Token 约占 4.3 个字符，序列被大幅压缩。
+              在英文主导的 WebText2（50,257 词表）统计中，平均约 <strong>1.4 个 Token 即可表示 1 个英文单词</strong>，每个 Token 覆盖约 4.3 个字符，上下文利用率极高。
             </p>
           </div>
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-warning)' }}>非英语与特殊符号的“字节税”</strong>
+            <strong style={{ color: 'var(--accent-warning)' }}>非英语与随机串的字节税</strong>
             <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>
-              如果词表在训练时少见中文，单个汉字就无法合并成整字 Token，只能退化拆成 2~3 个 UTF-8 字节碎片，API 按 Token 计费时相当于平白多付几倍开销。
+              若训练语料中中文占比偏低，汉字难以获得独立合并规则，只能回退为 2~3 个 UTF-8 字节碎片。相同语义下 Token 总量翻倍，直接推高 API 账单并挤占上下文窗口。
             </p>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手实验室：亲手观察“r”是如何被合并吞并的</h2>
+        <h2>3. 互动模拟：观察字母边界如何被合并吞并</h2>
         <p>
-          下方实验室运行着确定性的 BPE 合并表引擎。你可以先点「从第 0 步播放合并」或拖动「BPE 合并步数 (Merge Rules)」，也能点击右侧切换英文/多语词表策略。
+          当 BPE 逐步执行合并规则时，单词内部的字符边界何时消失？词表语种策略又如何改写中英文的 Token 账单？
         </p>
         <Sim01BpeTokenizer />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 真实翻车现场：2024 “Strawberry” 刷屏事件与跨词表踩坑</h2>
-        <CalloutBox kind="case" title="真实案例：从 LaMDA 137B (2022) 到 2024“Strawberry”全网翻车">
+        <h2>4. 论文实证与评测边界：跨分词器膨胀与 PPL 不可比</h2>
+        <CalloutBox kind="case" title="实证案例：2023 年 Liu 等人跨分词器序列膨胀测试">
           <p>
-            2024 年 8 月，多位用户在测试主流旗舰聊天大模型时发现，它们面对 <code>&quot;How many r&apos;s in strawberry?&quot;</code> 竟然言之凿凿地回答“只有 2 个 r”，引发全网热议——直到后来的推理模型用思维链逐字母拆解才解决。
+            子词折叠不仅让 2022 年 Google <strong>LaMDA 137B</strong> 将 <code>&quot;Friedman&quot;</code> 末字母误判为 <code>&quot;m&quot;</code>，也直接冲击长上下文的工程成本。
           </p>
           <p>
-            这并非新 BUG：早在 2022 年 Google 的思维链研究中，1370 亿参数的 <strong>LaMDA 137B</strong> 就曾在“取名字末字母拼接”测试里，把 <code>&quot;Friedman&quot;</code> 的最后一个字母错认成 <code>&quot;m&quot;</code>。
-          </p>
-          <p>
-            在另一项长上下文对比中，同一批 300 条随机编号键值对（UUID，如 <code>a3f9-4b2c...</code>）：
-          </p>
-          <p>
-            GPT-3.5 / Claude-1.3 的分词器切成 <strong>14,929.4 tokens</strong>，而 LongChat-13B（LLaMA 分词器）却切出了 <strong>21,467.3 tokens</strong>——足足膨胀了 <strong>43.8%</strong>！
+            2023 年 Liu 等人在长上下文评测中，将完全相同的 300 条随机 UUID 键值对输入不同模型：GPT-3.5 / Claude-1.3 的分词器切出 <strong>14,929.4 tokens</strong>，而采用 LLaMA 分词器的 LongChat-13B 切出了 <strong>21,467.3 tokens</strong>——相同输入凭空膨胀了 <strong>43.8%</strong>。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="pitfall" title="常见工程误区：拿不同分词器的“困惑度 (PPL)”直接比高下">
+        <CalloutBox kind="pitfall" title="评测边界：切忌跨分词器直接比较困惑度（PPL）">
           <p>
-            <strong>困惑度（Perplexity，衡量语言模型预测下一个词有多犹豫的指标）</strong> 强烈依赖你按什么粒度切分文本。
+            <strong>困惑度（Perplexity）</strong>衡量语言模型预测下一个 Token 时的不确定性，其数值高度依赖切分粒度。
           </p>
           <p>
-            切得越细（比如按单个字母切），每一步的候选字集就越小、单步预测越不犹豫，但总步数直接翻倍。
-          </p>
-          <p>
-            因此，把 A 分词器按子词算的困惑度（per-subword PPL）和 B 分词器按整词算的困惑度（per-word PPL）直接比大小，是完全无效的伪对比。
+            切分越细，每步候选空间越窄，单步困惑度看似越低，但完成同一句话所需的步数翻倍。直接对比不同词表的 per-token PPL 没有统计意义，必须统一换算为每字节熵（bits-per-byte）或下游任务得分。
           </p>
         </CalloutBox>
       </section>
@@ -155,16 +141,16 @@ export const lesson01: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: 'strawberry 是极为常见的英文高频词，恰恰因为太高频才被 BPE 合并成了整体词根！',
-        2: '即便把 Temperature 降到 0（完全确定性贪心），只要模型在输入层没拿到逐字母切片，依然极易数错。',
-        3: '位置编码作用在 Token 序列上而非字母序列上，单个单词通常只占 1~3 个 Token，远谈不上长度限制。',
+        0: 'strawberry 是常见高频英文词，正因为高频才会被 BPE 合并为整体子词。',
+        2: '即使将 Temperature 设为 0（确定性贪心），输入层缺失单字母序列依然容易数错。',
+        3: '位置编码作用于 Token 序列而非字母序列，单个词通常仅占 1~3 个 Token，不存在长度截断。',
       },
       intuitionExplanation:
-        '大模型不是“眼神不好”，而是它的眼睛只能看见 BPE 焊死后的整块词根积木。如果不通过提示词让它先逐字拆开拼写，它只能凭记忆猜积木里藏了几个 r。',
+        '输入嵌入层查表读入的是子词整体向量，字符边界在分词阶段就已折叠。除非通过提示词显式逐字母展开，或交由代码执行器计数，否则模型只能凭统计记忆估算。',
     },
     {
       id: 'q2-zh-en-cost-multiplier',
-      prompt: '某团队将客服系统从英文迁移到中文后，发现调用同一款早期英文主导大模型时，相同语义的对话账单翻了近一倍多，最直接的原因是？',
+      prompt: '某团队将客服系统从英文迁移到中文后，调用同一款英文主导的大模型时，相同语义的对话账单翻了一倍多。最直接的原因是什么？',
       options: [
         '中文汉字比英文单词更难被注意力机制理解，GPU 算力自动加价',
         '该模型词表缺乏中文整字/词合并规则，把汉字退化拆成了多个 UTF-8 字节 Token，按 Token 计费导致总量暴涨',
@@ -173,16 +159,16 @@ export const lesson01: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: 'API 计费看的是实打实的输入/输出 Token 数量，而不是“理解难度”。',
-        2: '恰恰相反，所有标点和空格都会被切分并计入 Token 数量。',
-        3: '几乎所有现代 LLM 都统一使用 BPE（或 SentencePiece BPE）分词，只是词表里对不同语种的合并覆盖率差异巨大。',
+        0: 'API 计费依据的是实际的输入与输出 Token 总量，而非语种理解难度。',
+        2: '所有标点与空白符都会被切分并计入 Token 数量。',
+        3: '现代 LLM 普遍统一使用字节级或 SentencePiece BPE 分词，差异在于各语种在词表中的合并覆盖率。',
       },
       intuitionExplanation:
-        '1 个常用英文单词可能只要 1 个 Token，而没被充分收入词表的 1 个汉字如果回退到 UTF-8 字节层，就会立刻变成 3 个字节 Token——同样的意思，账单直接乘以好几倍！',
+        '常见英文词通常仅占 1 个 Token，而未收录进词表的汉字回退到 UTF-8 字节层后，1 字就会拆成 3 个 Token，直接放大计费总量与上下文占用。',
     },
     {
       id: 'q3-merge-tradeoff',
-      prompt: '如果在设计分词器时干脆不做任何 BPE 合并（退化为纯逐字符或逐字节切分），会发生什么副作用？',
+      prompt: '如果在设计分词器时放弃 BPE 合并、退化为纯逐字符或逐字节切分，会产生什么主要代价？',
       options: [
         '拼写和数字符任务变准了，但序列长度会暴增数倍，导致 Attention 二次方算力与 KV-Cache 显存急剧膨胀',
         '模型会立刻失去所有多语种生成能力',
@@ -191,30 +177,30 @@ export const lesson01: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '逐字节其实天然支持世界上所有 UTF-8 语言（OOV 为零），只是太长太慢。',
-        2: '恰恰相反，逐字节词表极小（只有约 256 个基础字节），变大的是输入序列长度 L！',
-        3: 'Transformer 自注意力计算成本随序列长度 L 平方增长，序列变长 4 倍意味着 Prefill 注意力算力暴增 16 倍。',
+        1: '逐字节切分天然覆盖所有 UTF-8 语言（零未登录词），代价在于序列过长、推理过慢。',
+        2: '事实相反：逐字节词表极小（基础字节仅 256 个），膨胀的是输入序列长度 L。',
+        3: 'Transformer 自注意力计算量随序列长度 L 平方增长，长度增至 4 倍意味着 Prefill 算力增至 16 倍。',
       },
       intuitionExplanation:
-        '分词器本质上是“序列长度成本”和“字符级颗粒度”之间的经典工程权衡：合并越深，窗口越省钱，但词内部拼写细节就越模糊。',
+        '分词器是序列长度成本与字符级颗粒度之间的工程权衡：合并越充分，上下文越经济，但词内拼写信息越不透明。',
     },
     {
       id: 'q4-ppl-cross-tokenizer',
-      prompt: '两位工程师在争论谁的模型更好：甲模型用 32K 词表跑出 Perplexity = 8.5，乙模型用 128K 词表跑出 Perplexity = 11.2。以下判断最专业的是？',
+      prompt: '甲模型用 32K 词表跑出 Perplexity = 8.5，乙模型用 128K 词表跑出 Perplexity = 11.2。以下判断哪项最严谨？',
       options: [
         '甲模型明显压倒性胜出，因为困惑度越低越好',
         '乙模型一定存在严重过拟合',
-        '词表和分词粒度不同时，per-token 困惑度绝对不能直接横向对比，必须换算到相同文本单位（如 per-byte / per-word）或用下游任务评估',
+        '词表和分词粒度不同时，per-token 困惑度不能直接横向对比，必须换算到相同文本单位（如 per-byte / per-word）或用下游任务评估',
         '128K 词表的困惑度本来就应该乘以 4 才公平',
       ],
       correctIndex: 2,
       optionFeedback: {
-        0: '这是论文和工程评审里最经典的数据对比陷阱！切分颗粒度不同，单步预测难度完全不同。',
-        1: '困惑度数值受词表大小和单步切分粒度主导，与是否过拟合没有这种直接对应关系。',
-        3: '没有“乘以 4”这种粗暴换算，必须按同一基准字节数或每字节预测熵（bits-per-byte）来归一化比较。',
+        0: '这是跨词表评测中最常见的错误：切分粒度不同，单步预测空间完全不同。',
+        1: '困惑度受词表规模与切分步数主导，无法据此直接推断过拟合。',
+        3: '不存在“乘以 4”的线性换算，必须以统一字节数归一化（如 bits-per-byte）来对比。',
       },
       intuitionExplanation:
-        '就好比“猜下一个字母”比“猜下一个完整成语”容易得多——分词越碎、每步越容易猜对，单步 PPL 自然看着更低，但不代表模型真的更聪明。',
+        '词表越小、切得越碎，单步预测的候选空间越窄，per-token PPL 数值自然更低，但这并不代表模型对整段文本的建模能力更强。',
     },
   ],
 };

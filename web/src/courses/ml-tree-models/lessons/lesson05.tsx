@@ -6,30 +6,29 @@ export const lesson05: LessonDefinition = {
   id: 'lesson-05-gbdt-gradient-boosting',
   number: 5,
   shortTitle: 'GBDT 与函数空间梯度下降',
-  title: '第 5 课：GBDT 核心机制——从“错题本接力”到函数空间梯度下降',
-  tagline: '随机森林请 100 位专家同时独立打分取平均；GBDT 则让 100 棵浅树排成纵队，每棵树只专攻前辈留下的“错题残差”，用小步慢学把偏差一寸寸磨平。',
+  title: '第 5 课：GBDT 核心机制——函数空间梯度下降与增量收缩',
+  tagline:
+    '当单棵树不再各自为战，而是沿着损失负梯度串行接力修补残差，小步收缩便成了决定泛化与发散的命门。',
   estimatedMinutes: 18,
   coreTakeaway:
-    'GBDT 的本质是“函数空间里的梯度下降”：每轮先算出当前损失的负梯度（伪残差），用一棵浅回归树拟合它，再按各叶最优步长乘以小学习率 ν 缓慢累加。与随机森林截然相反，GBDT 树数 M 过多必然过拟合；将 ν 压到 0.1 以下能把误差狠砍三分之一，而 ν ≥ 2 会触发数学发散；面对输出标签 y 的极端离群点，默认 L2 损失会惨烈崩盘，必须切到 Huber 或 L1 损失。',
+    'GBDT 将梯度下降推广至函数空间：每轮用浅回归树拟合损失负梯度，再对各叶独立求原始损失最优步长并乘小学习率 ν 累加。与随机森林相反，GBDT 随轮数 M 必过拟合，且 ν ≥ 2 将触发数值发散。',
+  visualMode: 'interactive',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 换一种组队哲学：并行投票（RF）vs 串行“错题本接力”（GBDT）</h2>
+        <h2>1. 从并行降方差到串行降偏差：GBDT 的加性残差接力</h2>
         <p>
-          上一课我们看到，随机森林的拿手绝活是<strong>降方差</strong>——让很多棵又深又复杂的树各自独立预测，再靠平均把随机抖动抵消掉。但如果每棵树本身都很浅、看不清复杂曲线（<strong>高偏差</strong>），并行平均根本帮不上忙。
-        </p>
-        <p>
-          <strong>梯度提升决策树（GBDT, Gradient Boosted Decision Trees）</strong>走了一条完全相反的路线——像备考高三的<strong>错题本接力</strong>：
+          随机森林并行平均多棵深树，专攻降方差；若基学习器受限于浅树而存在系统性欠拟合（高偏差），并行平均无济于事。<strong>梯度提升决策树（GBDT）</strong>采用相反的串行接力路线：
         </p>
         <ol>
           <li>
-            <strong>第 0 轮（最偷懒的基准猜测 F₀）：</strong>一棵树还没种，先给所有样本猜同一个全局常数（比如 L2 回归直接猜所有人平均值）。显然误差很大。
+            <strong>第 0 轮初始化：</strong>先输出使全局损失最小的常数预测 <code>F₀(x)</code>——平方损失下即全体样本均值 <code>ȳ</code>。
           </li>
           <li>
-            <strong>第 1 轮（第一本错题本）：</strong>把每个样本<strong>还差多少没猜准</strong>（<code>残差 = 真实值 y − 当前预测 F₀</code>）抄下来，专门种一棵小小的浅树 <code>h₁(x)</code> 去预测这份错题差值！但别一股脑全加上去，只乘以一个很小的步长（学习率 <code>ν</code>，比如 <code>0.1</code>）轻轻补一笔：<code>F₁(x) = F₀(x) + ν · h₁(x)</code>。
+            <strong>第 1 轮残差修正：</strong>计算当前残余误差 <code>rᵢ = yᵢ − F₀(xᵢ)</code>，训练一棵受限浅树 <code>h₁(x)</code> 拟合该残差，再乘以小学习率 <code>ν</code> 缓慢更新：<code>F₁(x) = F₀(x) + ν · h₁(x)</code>。
           </li>
           <li>
-            <strong>第 2 轮到第 M 轮（接力消错）：</strong>重新核算 <code>F₁</code> 剩下的新错题，再派第 2 棵浅树 <code>h₂(x)</code> 专门修补这些残余错误……如此串行接力 <code>M</code> 轮，成百上千棵小弱树合力拼出极其精细的复杂预测曲线！
+            <strong>第 2 至 M 轮串行迭代：</strong>基于最新累计预测 <code>F_{'{m−1}'}</code> 重新核算残余误差，派下一棵浅树接力修补，由数百棵弱树叠加出精细的非线性边界。
           </li>
         </ol>
 
@@ -37,7 +36,7 @@ export const lesson05: LessonDefinition = {
           <table className="data-table">
             <thead>
               <tr>
-                <th>核心对比维度</th>
+                <th>对比维度</th>
                 <th>Bagging / 随机森林（第 4 课）</th>
                 <th>GBDT 梯度提升树（本课）</th>
               </tr>
@@ -45,8 +44,8 @@ export const lesson05: LessonDefinition = {
             <tbody>
               <tr>
                 <td>建树顺序</td>
-                <td>并行独立（各树互不相识）</td>
-                <td>串行依赖（每棵树专为修正前序误差而生）</td>
+                <td>并行独立</td>
+                <td>串行依赖（每棵树修补前序残余误差）</td>
               </tr>
               <tr>
                 <td>单棵基树形态</td>
@@ -54,19 +53,19 @@ export const lesson05: LessonDefinition = {
                 <td>受限浅树 / 小叶数（高偏差、低方差）</td>
               </tr>
               <tr>
-                <td>首要数学战果</td>
-                <td>通过平均 + 去相关大幅<strong>降方差</strong></td>
-                <td>通过残差接力逐步<strong>降偏差</strong></td>
+                <td>首要数学作用</td>
+                <td>平均 + 去相关大幅<strong>降方差</strong></td>
+                <td>残差接力逐步<strong>降偏差</strong></td>
               </tr>
               <tr>
-                <td>树的数量增多会否过拟合？</td>
-                <td><strong>不会随 B 反弹</strong>，趋于平稳平台</td>
-                <td><strong>一定会过拟合！</strong>必须靠验证集早停选 M</td>
+                <td>增大树数会否过拟合？</td>
+                <td><strong>不随 B 反弹</strong>，收敛至平台</td>
+                <td><strong>必然过拟合</strong>，须靠独立验证集早停</td>
               </tr>
               <tr>
                 <td>最高特征交互阶数</td>
-                <td>深树天然包含高阶交互</td>
-                <td>严格受单树叶数 J 限制：至多 min(J − 1, p) 阶</td>
+                <td>深树天然覆盖高阶交互</td>
+                <td>严格受单树叶数 <code>J</code> 封顶：至多 <code>min(J − 1, p)</code> 阶</td>
               </tr>
             </tbody>
           </table>
@@ -74,29 +73,17 @@ export const lesson05: LessonDefinition = {
       </section>
 
       <section className="lesson-section">
-        <h2>2. Friedman (2001) 的天才一跃：把“拟合残差”升级成“函数空间梯度下降”</h2>
+        <h2>2. Friedman (2001) 核心框架：函数空间梯度下降与逐叶最优步长</h2>
         <p>
-          上面用“真实值减预测值（<code>y − F</code>）”打比方非常顺口，但仔细一想会卡壳：这招只对<strong>平方损失（L2 / MSE）</strong>成立！如果我想用抗异常值的 <strong>L1 绝对损失</strong>、<strong>Huber 损失</strong>，或者做<strong>二分类预测概率（Log-Loss）</strong>，该拿什么当“错题残差”呢？
-        </p>
-        <p>
-          2001 年，斯坦福统计大师 Jerome Friedman 在奠基论文中完成了惊艳一跃：把<strong>梯度下降</strong>想象成蒙眼站在雾蒙蒙的山坡上——脚下哪边往下坡倾斜得最陡，就朝哪边迈一小步。
-        </p>
-        <p>
-          与其只调几个参数，Friedman 直接把<strong>预测函数在 N 个样本上的输出向量</strong> <code>[F(x₁), …, F(x_N)]</code> 当作下山对象！在每一轮 <code>m</code>，对任意平滑可求导的损失函数 <code>L(y, F)</code>，顺着下山最快的方向求一次<strong>负梯度</strong>：
+          直接拟合 <code>y − F</code> 仅适用于平方损失（L2）。线性模型沿参数向量做梯度下降；为了统一处理抗噪回归（L1 / Huber）与二分类概率（Log-Loss），Jerome Friedman（2001）将优化对象直接切换为样本预测值向量 <code>[F(x₁), …, F(x_N)]</code>，在函数空间里将每轮迭代分离为两步：
         </p>
 
-        <CalloutBox kind="intuition" title="大白话翻译：什么是“伪残差（Pseudo-Residuals）”？">
+        <CalloutBox kind="intuition" title="TreeBoost 两步分离机制：伪残差定结构，原始损失定叶权">
           <p className="mono" style={{ fontWeight: 600, margin: '0.35rem 0 0.55rem' }}>
-            伪残差 rᵢ^(m) = − [ ∂L(yᵢ, F(xᵢ)) / ∂F(xᵢ) ]  （在当前累计预测 F_{'{m−1}'} 处求值）
+            伪残差 rᵢ^(m) = − [ ∂L(yᵢ, F(xᵢ)) / ∂F(xᵢ) ]_{'{F = F_{m−1}}'}
           </p>
           <p>
-            别被偏导符号吓到——它其实就是损失地形在每个样本点上的<strong>“最速下坡箭头”</strong>：箭头朝上说明当前预测猜低了，箭头朝下说明猜高了，箭头长度代表有多急着改。恰好在 L2 平方损失 <code>½(y − F)²</code> 下，这个负梯度算出来正好等于 <code>y − F</code>（字面残差）！
-          </p>
-          <p>
-            更妙的是 Friedman 的两步分离设计：第一步，不管外层任务是抗噪回归还是二分类，内层永远只需用最快的 <strong>MSE 回归树</strong>去拟合这批负梯度箭头，划出 <code>J</code> 个叶区域。
-          </p>
-          <p>
-            第二步（TreeBoost 独门秘技）：树分好之后，<strong>在每一片叶子内部单独求解原始损失 L 的精确最优叶权 <code>γ_jm</code></strong>，再乘以学习率 <code>ν</code> 累加进总模型！
+            第一步，计算各样本处当前损失的<strong>负梯度（伪残差）</strong>，指向损失下降最快的方向——在 L2 下恰为 <code>y − F</code>；随后统一用高速 MSE 回归树拟合伪残差，划定 <code>J</code> 个叶区。第二步，在每片叶区内单独求解原始损失 <code>L</code> 的精确最优叶权 <code>γ_jm</code>，再乘以学习率 <code>ν</code> 累加。
           </p>
         </CalloutBox>
 
@@ -106,95 +93,66 @@ export const lesson05: LessonDefinition = {
               <tr>
                 <th>损失函数 L(y, F)</th>
                 <th>第 m 轮负梯度（伪残差 rᵢ）</th>
-                <th>叶节点精确最优步长 γ_jm</th>
-                <th>最终学到的条件目标</th>
+                <th>叶节点最优步长 γ_jm</th>
+                <th>收敛目标</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>L2 平方损失</strong> (LS)</td>
                 <td className="mono">yᵢ − F(xᵢ)</td>
-                <td>叶内残差的<strong>均值</strong></td>
-                <td>条件平均值 E[Y | x]</td>
+                <td>叶内残差<strong>均值</strong></td>
+                <td>条件均值 E[Y | x]</td>
               </tr>
               <tr>
                 <td><strong>L1 绝对损失</strong> (LAD)</td>
                 <td className="mono">sign(yᵢ − F(xᵢ)) ∈ {'{−1, +1}'}</td>
-                <td>叶内残差的<strong>中位数</strong></td>
-                <td>条件正中间值 median(Y | x)</td>
+                <td>叶内残差<strong>中位数</strong></td>
+                <td>条件中位数 median(Y | x)</td>
               </tr>
               <tr>
                 <td><strong>Huber 鲁棒损失</strong> (M)</td>
-                <td>小残差保留 <code>y − F</code>；超出阈值截断为 <code>±δ_m</code></td>
-                <td>以叶内残差中位数为中心的截断一步更新</td>
-                <td>正常区近似均值，离群区按中位数封顶</td>
+                <td>小残差保留 <code>y − F</code>；越界截断为 <code>±δ_m</code></td>
+                <td>以叶内中位数为中心的截断更新</td>
+                <td>正常区近均值，离群区封顶</td>
               </tr>
               <tr>
                 <td><strong>二分类 Log-Loss</strong></td>
-                <td className="mono">yᵢ − pᵢ  （其中 pᵢ = σ(F(xᵢ))）</td>
+                <td className="mono">yᵢ − pᵢ （pᵢ = σ(F(xᵢ))）</td>
                 <td className="mono">Σ(yᵢ − pᵢ) / Σ[pᵢ(1 − pᵢ)]（牛顿步）</td>
-                <td>赔率取对数 log-odds = ln(p / (1 − p))</td>
+                <td>对数几率 ln(p / (1 − p))</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <p style={{ fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>
-          <strong>零基础速懂最后一行：</strong>做二分类时，多棵树相加很容易算出 <code>−0.3</code> 或 <code>1.8</code>，这显然不是合法的 0%–100% 概率。
-        </p>
-        <p style={{ fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>
-          因此 GBDT 先在自由加减的<strong>对数几率（log-odds）</strong>上累加，再套上 <strong>Sigmoid <code>σ(F)</code></strong> 压回 <code>(0, 1)</code> 概率；表里的<strong>牛顿步</strong>就是结合坡度与弯度的一步精准更新。
+          二分类场景下，多棵树在实数轴上累加<strong>对数几率（log-odds）</strong>，再经 Sigmoid <code>σ(F)</code> 映射回 <code>(0, 1)</code> 概率；牛顿步则利用一阶斜率与二阶曲率比值实现高效叶权更新。Friedman 论文使用的半对数几率形式与现代框架的全对数几率牛顿步仅差精确 2 倍系数（<code>w* = 2γ</code>），还原出的预测概率完全一致。
         </p>
 
         <p>
-          顺带揭开一个常被忽略的结构规律：所谓<strong>“二阶交互”</strong>，是指两个特征必须联手才触发变化（比如“收入低 <em>且</em> 负债高”才高风险违约）。
+          按多元函数的 <strong>ANOVA 交互展开</strong> <code>F(x) = Σ fⱼ(xⱼ) + Σ f_jk(xⱼ, x_k) + …</code>，一棵含 <code>J</code> 片叶子的树从根到叶至多切分 <code>J − 1</code> 次；由于 GBDT 是多棵树的线性加和，<strong>整个集成的最高特征交互阶数严格被单树叶数封顶于 <code>min(J − 1, p)</code></strong>。
         </p>
         <p>
-          一棵只有 <code>J</code> 片叶子的树（最多 <code>J − 1</code> 次分裂），从根到叶最多组合 <code>min(J − 1, p)</code> 个特征。因为 GBDT 只是把树加起来，<strong>整个集成的最高变量交互阶数，被单棵树的叶数 J 死死卡住</strong>：
+          决策树桩（<code>J = 2</code>）严格零交互，在 Friedman 100 组含交互仿真中误差偏高 <strong>+23.2%</strong>；实战中 <code>J = 4 ~ 8</code>（浅深度 2~4）通常兼顾低阶交互捕捉与方差控制，避免 <code>J = 21</code> 这类大树拟合虚假高阶噪声交互。
         </p>
-        <ul>
-          <li>
-            <strong>决策树桩（<code>J = 2</code>，即 <code>maxDepth = 1</code>）：</strong>每棵树只切 1 刀，数学上<strong>严格零交互</strong>，无论堆 10,000 棵也只能拟合纯加性主效应 <code>∑ fⱼ(xⱼ)</code>——在 Friedman 的 100 组含交互模拟目标中，<code>J = 2</code> 的误差比最佳树规模暴增 <strong>+23.2%</strong>。
-          </li>
-          <li>
-            <strong>实战甜点（<code>J = 4 ~ 8</code> 或浅深度 <code>2 ~ 4</code>）：</strong>真实表格数据很少存在超过 3 阶的稳定交互，适度浅树既能捕捉二三阶交互，又不会像超大树（如 <code>J = 21</code>）那样因捕捉虚假高阶噪声交互而拉高方差。
-          </li>
-        </ul>
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手步进实验室：亲手按 <code>+1 棵树</code> 看伪残差一步步被吃掉</h2>
+        <h2>3. 互动模拟：步进观察残差消减、Huber 截断与 ν ≥ 2 发散</h2>
         <p>
-          下面是一台完整实现 Friedman (2001) 算法 1–5 的实时步进实验室（支持 L2、L1、Huber、二分类 Log-Loss 与随机子采样）。上下两张图横轴严格逐像素对齐，建议按这 4 个剧本逐一亲手验证：
+          单步累加新树如何吃掉残差？学习率跨过 1 与 2 会怎样从震荡滑向发散，Huber 又如何压住离群梯度？
         </p>
-        <ol>
-          <li>
-            <strong>玩法 1（逐轮拆解接力）：</strong>在默认的「阶梯正弦波 · 标准慢学 (L2, ν=0.20)」下，连续点击 <strong>「+1 棵树」</strong> 或 <strong>「自动播放」</strong>——观察上方橙色虚线 <code>F_{'{m−1}'}</code> 如何加上下方青色新树 <code>ν·h_m(x)</code> 跃迁为蓝实线 <code>F_m(x)</code>，而下方的竖棒残差一轮轮被削矮。
-          </li>
-          <li>
-            <strong>玩法 2（离群点屠杀 L2 vs Huber 救场）：</strong>点击经典实验剧本「<strong>10% 离群尖峰 · L2 崩盘 vs Huber 救场</strong>」，先看几个带红圈的 <code>±5</code> 离群点如何把 L2 蓝线拉扯变形；然后一键把目标损失函数切换成 <strong>「Huber 鲁棒损失」</strong> 或 <strong>「L1 绝对损失」</strong>——盯着下方橙色 <code>±δ</code> 截断线怎么一刀削平极端梯度！
-          </li>
-          <li>
-            <strong>玩法 3（亲眼引爆 ν ≥ 2 数学发散）：</strong>点击「<strong>步长过大发散警报 (ν=2.10 炸裂实验)</strong>」，连点「+1 棵树」见证损失曲线直接冲出天际；再把「学习率 / 收缩率 ν」滑块退回到 <code>1.50</code> 观察残差正负号反复翻转的“过冲震荡”。
-          </li>
-          <li>
-            <strong>玩法 4（捕捉过拟合拐点 &amp; 二分类牛顿步）：</strong>切换「<strong>过拟合拐点实战 (ν=0.80, 深度 d=3)</strong>」，看最下方轨迹图里测试红线如何先降后升（点击「跳到最佳验证轮」一键回撤到谷底）；最后切换「<strong>二分类概率拟合 (Log-Loss 牛顿步)</strong>」，看 Log-Loss 牛顿步如何拼出平滑的 S 型概率曲线。
-          </li>
-        </ol>
-
         <Sim05GbdtStepper />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 为什么“慢慢学（Shrinkage ν ≤ 0.1）”比“大步到位”强出整整一个档次？</h2>
+        <h2>4. Shrinkage 增量收缩律与三大工程边界</h2>
         <p>
-          初次接触 GBDT 的人常有一个直觉疑问：既然第 1 棵树已经算出了当前最优叶权 <code>γ_jm</code>，为什么还要故意乘一个像 <code>0.05</code> 或 <code>0.1</code> 这么小的学习率 <code>ν</code>，把自己辛辛苦苦算出来的步长砍掉 90% 呢？
+          既然单轮已求出叶内最优步长 <code>γ_jm</code>，为何还要乘以很小的学习率 <code>ν</code> 主动削减单步更新？若一步到位（<code>ν = 1.0</code>），前几棵树会激进锁定带有噪声的局部结构，后续很难纠偏；缩小步长迫使模型每轮重新核算全局残差，让不同特征轮流切入修正。
         </p>
         <p>
-          打个雕塑的比方：给一块大理石雕像，如果一锤子（<code>ν = 1.0</code>）狠狠凿下去，稍微敲歪一点就永远补不回来了；而如果每一锤只轻轻削掉一层薄屑（<code>ν = 0.06</code>），虽然多敲几百下，但每敲完一下都能重新端详整体轮廓、换用不同角度的特征切入，刻出来的线条平滑得多！
-        </p>
-        <p>
-          Friedman (2001) 在 <strong>Table 1</strong>（<code>N = 5,000</code> 训练、<code>10,000</code> 验证、10 个特征、11 叶树）里拿出了震撼整个机器学习界的量化证据（表里<strong>二分类 Deviance</strong> 就是把对数损失 Log-Loss 乘以 2 的经典统计写法，越低代表预测概率越准）：
+          Friedman (2001) <strong>Table 1</strong> 在 <code>N = 5,000</code> 训练、<code>10,000</code> 验证、10 特征与 11 叶树设定下给出了量化对照——表中二分类 Deviance 即 <code>2 × Log-Loss</code>：
         </p>
 
         <div className="data-table-wrap">
@@ -202,15 +160,15 @@ export const lesson05: LessonDefinition = {
             <thead>
               <tr>
                 <th>学习率 ν</th>
-                <th className="num">LS 回归误差（最佳轮 M*）</th>
+                <th className="num">LS 回归误差（M*）</th>
                 <th className="num">LAD 回归误差（M*）</th>
                 <th className="num">二分类 Deviance（M*）</th>
-                <th className="num">二分类 0-1 错分率（M*）</th>
+                <th className="num">0-1 错分率（M*）</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td className="mono"><strong>1.00</strong>（不收缩）</td>
+                <td className="mono"><strong>1.00</strong></td>
                 <td className="num">0.48（M* = 15）</td>
                 <td className="num">0.57（M* = 19）</td>
                 <td className="num">0.60（M* = 20）</td>
@@ -255,82 +213,27 @@ export const lesson05: LessonDefinition = {
           </table>
         </div>
 
-        <p>
-          仔细盯住上面这张表，里面藏着三条足以让你少走三年弯路的黄金洞见：
-        </p>
         <ul>
           <li>
-            <strong>洞见 1（降幅 33% 且有边际甜点）：</strong>不收缩（<code>ν = 1.0</code>）时，LS 第 15 轮、Deviance 第 20 轮就过拟合；降到 <code>ν = 0.06</code>，LS 测试误差砍掉 <strong>33%</strong>（0.48→0.32），LAD 砍掉 <strong>39%</strong>（0.57→0.35）。压到 <code>0.03</code> 收益微薄，只多花 2~3 倍算力。
+            <strong>慢学红利与边际甜点：</strong>不收缩时 LS 第 15 轮、Deviance 第 20 轮即开始过拟合；降到 <code>ν = 0.06</code> 将 LS 误差砍掉 <strong>33%</strong>（0.48→0.32）、LAD 砍掉 <strong>39%</strong>（0.57→0.35），压至 <code>0.03</code> 收益微薄却成倍拖慢训练。每轮配合无放回行子采样（<code>subsample &lt; 1.0</code>）则进一步为串行树注入去相关降方差效应。
           </li>
           <li>
-            <strong>洞见 2（必须“每步收缩”，事后缩放无效）：</strong>按 <code>ν = 1.0</code> 训完再统一缩放几乎无效！只有每步收缩能改写残差并诱导多元分裂路径；Friedman Fig. 4–5 显示，<code>ν = 0.1</code> 让三大 Boosting 流派原本高达 15% 的差距几乎归零！
+            <strong>必须每步收缩：</strong>按 <code>ν = 1.0</code> 训完再统一缩放几乎无效，唯独每步收缩能重塑后续残差与树分裂结构；Friedman Fig. 4–5 证实，开启 <code>ν = 0.1</code> 后三大 Boosting 流派原本高达 15% 的性能差距几乎归零。
           </li>
           <li>
-            <strong>洞见 3（校准与准确率背离，第 10 课伏笔）：</strong>看 <code>ν = 1.0</code> 右两列——Deviance 在第 20 轮见底恶化，但 <strong>0-1 错分率仍一路降到第 436 轮</strong>！准确率还在涨绝不代表概率没失真。
+            <strong>校准早于准确率过拟合：</strong><code>ν = 1.0</code> 时 Deviance 第 20 轮见底反弹，但 0-1 错分率仍持续下降至第 436 轮——这一背离将在第 10 课深入拆解。
           </li>
         </ul>
-        <p>
-          此外，每轮拟合弱树前开启<strong>随机行子采样（<code>subsample &lt; 1.0</code>，无放回抽样）</strong>，既能提速，又能像 Bagging 一样给串行残差树注入去相关扰动压低方差——这就是现代 XGBoost 与 LightGBM 标配的“随机梯度提升”。
-        </p>
-      </section>
 
-      <section className="lesson-section">
-        <h2>5. 反洗脑红线：GBDT 过拟合铁律、<code>ν ≥ 2</code> 数学发散与“X 异常值 vs y 异常值”</h2>
-
-        <CalloutBox kind="pitfall" title="反洗脑红线一：“树模型不怕异常值”？千万分清输入 X 异常值 vs 输出 y 异常值！">
+        <CalloutBox kind="boundary" title="核心边界：过拟合必然性、ν ≥ 2 发散与标签离群点">
           <p>
-            无数教程笼统地说“树模型对异常值免疫”，这其实只说对了一半，另一半会直接把你的模型送进火葬场：
-          </p>
-          <ul>
-            <li>
-              <strong>输入特征 X 的异常值（如某用户年收入误录成 999 亿元）：</strong>确实免疫！因为决策树切分只看特征值的<strong>大小排序位置</strong>（具有严格单调变换不变性），把 100 万改成 999 亿根本不改变任何切分点。
-            </li>
-            <li>
-              <strong>输出标签 y 的异常值 / 重尾噪声（如金融暴涨暴跌尖峰、脏标签）：</strong>默认 <strong>L2 平方损失（LS）会灾难性崩盘！</strong>因为平方惩罚把大残差平方级放大，少数几个极端脏点会劫持整棵树的梯度方向。
-            </li>
-          </ul>
-          <p>
-            <strong>Friedman (2001) §6.2 硬核铁证（100 组随机目标函数，SNR = 1:1）：</strong>
-          </p>
-          <ul>
-            <li>
-              <strong>干净正态噪声下：</strong><code>L2 (+0.2% 差于最优，73/100 胜)</code> 与 <code>Huber (+0.9%，27/100 胜)</code> 并驾齐驱，<code>L1 (+7.4%)</code> 略逊。
-            </li>
-            <li>
-              <strong>极端重尾 Slash 噪声下：</strong><code>L2 (LS_TreeBoost)</code> 相对误差暴涨 <strong><code>+364.6%</code>（0/100 胜，平均误差 0.95，仅解释 5% 方差）</strong>彻底崩坏；而 <code>Huber (M_TreeBoost)</code> 仅落后最优 <strong><code>+1.0%</code>（68/100 夺冠）</strong>，<code>L1 (LAD)</code> 也稳守 <code>+4.1%</code>（32/100 胜）！
-            </li>
-          </ul>
-          <p>
-            因此只要数据可能存在标签脏点或重尾尖峰，务必远离裸 L2，果断测试 Huber 或 L1。
-          </p>
-        </CalloutBox>
-
-        <CalloutBox kind="boundary" title="反洗脑红线二：GBDT 树数 M 必然会过拟合，且学习率 ν > 1 过冲、ν ≥ 2 指数爆炸！">
-          <p>
-            <strong>与第 4 课随机森林的本质对立：</strong>ISLP Fig. 8.13 在 <code>Heart</code> 数据上将 Boosting 与 BART 对比——Boosting 训练误差一路贴向 0，但测试误差在几百轮后明显抬头反弹！
+            <strong>1. 树数过多必过拟合：</strong>与随机森林相反，串行接力耗尽真实规律后必然逐轮记忆噪声 <code>εᵢ</code>（ISLP Fig. 8.13），必须采用<strong>小 ν + 足够大上限 M + 独立验证集早停</strong>。
           </p>
           <p>
-            原因在于串行接力吃光真实规律后，便开始精准背诵噪声 <code>εᵢ</code>。工程上必须严守铁律：<strong>“小学习率 ν + 足够大上限 M + 独立验证集早停（Early Stopping）”</strong>。
+            <strong>2. 步长稳定界：</strong>在 L2 下单轮精准拟合残差 <code>r₀</code> 后，新残差满足 <code>r₁ = (1 − ν)·r₀</code> 且 <code>MSE₁ = (1 − ν)²·MSE₀</code>。<code>0 &lt; ν &lt; 1</code> 平滑收敛；<code>1 &lt; ν &lt; 2</code> 正负过冲震荡；<code>ν ≥ 2</code> 使误差按 <code>(1 − ν)² ≥ 1</code> 指数发散——例如 <code>ν = 2.1</code> 单步便把 MSE 放大 1.21 倍。
           </p>
           <p>
-            <strong>学习率越界的精确算术炸弹：</strong>假设某轮 L2 弱树精准拟合了当前残差 <code>r₀</code>，更新一步后的新残差为 <code>r₁ = (1 − ν) · r₀</code>，新均方误差为 <code>MSE₁ = (1 − ν)² · MSE₀</code>：
-          </p>
-          <ul>
-            <li>
-              <code>0 &lt; ν &lt; 1</code>：<code>(1 − ν)² &lt; 1</code>，误差平滑收缩；
-            </li>
-            <li>
-              <code>1 &lt; ν &lt; 2</code>：<code>1 − ν</code> 变负，进入<strong>过冲震荡区</strong>（每一步都矫枉过正，残差符号正负交替甩尾）；
-            </li>
-            <li>
-              <code>ν ≥ 2</code>：<code>(1 − ν)² ≥ 1</code>，每加一棵树误差不降反增！例如模拟器里的 <code>ν = 2.10</code>，单步就把 MSE 放大到 <code>(−1.1)² = 1.21</code> 倍，十几轮直接指数级炸穿屏幕。
-            </li>
-          </ul>
-          <p>
-            <strong>通往下一课的钥匙：</strong>Friedman (2001) 经典 GBDT 在建树分裂时只用了<strong>一阶梯度</strong>，直到算叶权时才对 Log-Loss 借用二阶牛顿步。
-          </p>
-          <p>
-            若把<strong>二阶曲率（Hessian hᵢ）与显式正则项（λ, γ）</strong>直接贯通进每次切分打分，再叠加上直方图分桶、GOSS、EFB 与 Leaf-wise 提速引擎——那就是下一课的 <strong>XGBoost 与 LightGBM 现代架构革命</strong>！
+            <strong>3. 标签离群点与通往下一课：</strong>呼应第 1 课实证——重尾 Slash 噪声下 L2 误差暴涨 <strong>+364.6%</strong>，而 Huber 仅落后最优 +1.0%——面对脏标签务必远离裸 L2。若再将二阶曲率 <code>hᵢ</code> 与显式正则 <code>(λ, γ)</code> 贯通进每次切分打分，即步入下一课的 <strong>XGBoost 与 LightGBM</strong>。
           </p>
         </CalloutBox>
       </section>
@@ -390,7 +293,7 @@ export const lesson05: LessonDefinition = {
     {
       id: 'q1-gbdt-vs-rf-overfit',
       prompt:
-        '同事把第 4 课随机森林的经验直接照搬到 GBDT 上：“既然树越多越稳、不会过拟合，那我们把 GBDT 的学习率设为 ν = 0.8、迭代轮数直接拉到 M = 2,000，也不用留验证集早停了！”这么做大概率会发生什么？',
+        '同事把随机森林的经验直接照搬到 GBDT 上，将学习率设为 ν = 0.8、迭代轮数拉到 M = 2,000，且不留验证集早停。这么做大概率会发生什么？',
       options: [
         '效果极佳，GBDT 和随机森林一样，树越多测试误差越平滑收敛，绝不会反弹',
         '训练误差会迅速逼近 0，但测试误差在几十轮触底后剧烈反弹过拟合——因为 GBDT 串行拟合前序残差，学完真实规律后会把训练噪声逐轮刻进新树',
@@ -399,17 +302,17 @@ export const lesson05: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '这是最致命的概念混淆！随机森林是并行平均降方差（随 B 收敛），GBDT 是串行补残差降偏差（随 M 过拟合，见 ISLP Fig. 8.13 与 Friedman Table 1）。',
-        2: 'ν = 0.8 < 1 时每轮残差还剩至少 20%，模型不会停止，反而会极其激进地追逐残差噪声并在早期过拟合。',
-        3: '更深的树单轮拟合能力更强，只会让 GBDT 更快过拟合噪声，火上浇油！',
+        0: '随机森林靠并行平均降方差，随 B 收敛；GBDT 靠串行补残差降偏差，随 M 必然过拟合。',
+        2: 'ν = 0.8 时每轮仍有未消化的残差，模型不会停止，而是迅速追逐噪声过拟合。',
+        3: '单树越深拟合能力越强，只会加速 GBDT 过拟合。',
       },
       intuitionExplanation:
-        'Bagging/RF 并行平均是“降方差”，增加 B 不会引起反弹；GBDT 串行接力是“降偏差”，树数 M 和学习率 ν 共同决定模型拟合强度。Friedman Table 1 证明高学习率下模型短短十几二十轮就见底过拟合，必须搭配“小 ν + 验证集早停”。',
+        'GBDT 串行拟合前序残差，树数 M 与学习率 ν 共同决定拟合强度，必须配合小 ν 与独立验证集早停。',
     },
     {
       id: 'q2-outliers-x-vs-y',
       prompt:
-        '你接手一份高频交易与物流延误回归数据，发现其中约 5% 的样本存在传感器故障导致的极端“目标值 y 尖峰离群点”（真实值约 10，故障记录成 500）。如果继续使用默认 L2 平方损失训练 GBDT，最准确的预判与改进方案是？',
+        '物流延误回归数据中约 5% 样本存在极端目标值 y 尖峰（真实 10、错录 500）。若继续使用默认 L2 损失训练 GBDT，最准确的预判与改进是？',
       options: [
         '完全不用管，因为树模型对一切异常值（包括 X 和 y）都 100% 免疫',
         '输入 X 异常值确实不影响树切分，但输出 y 的极端尖峰会被 L2 平方损失急剧放大、彻底拉歪梯度与叶均值（Friedman Slash 噪声下误差暴涨 +364.6%）；应切换为 Huber 或 L1 损失',
@@ -418,17 +321,17 @@ export const lesson05: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '千万别被半截口号骗了！决策树按秩次切分只对“输入特征 X”的异常值免疫，对“输出标签 y”的极端离群点，L2 平方损失极其脆弱！',
-        2: 'ν = 2.1 ≥ 2 会直接触发 (1 − ν)² = 1.21 > 1 的指数级数值发散，模型立刻炸毁。',
-        3: '即使在深度为 1 的决策桩里，L2 的叶值仍是残差算术均值，一颗 500 的脏点依然会把整片叶子的均值严重拉偏。',
+        0: '决策树仅对输入 X 的离群点免疫；对输出标签 y 的极端值，L2 平方损失高度脆弱。',
+        2: 'ν = 2.1 ≥ 2 会触发 (1 − ν)² = 1.21 > 1 的指数发散。',
+        3: '即便在深度 1 的决策桩中，L2 叶值仍为算术均值，极端脏点仍会拉偏整叶。',
       },
       intuitionExplanation:
-        '牢记 Friedman (2001) 的生死区分：树切分看排序 ⇒ 免疫输入 X 异常值；L2 梯度等于残差本身、叶值取均值 ⇒ 被输出 y 异常值彻底劫持！切换 Huber（截断超过 ±δ 的梯度）或 L1（只保留 ±1 符号并取中位数）才能稳稳保住主干规律。',
+        '输入 X 按秩次切分具备鲁棒性，但输出 y 在 L2 下梯度无界且叶权取均值；改用 Huber（截断梯度）或 L1（中位数叶权）才能保住主干规律。',
     },
     {
       id: 'q3-shrinkage-and-divergence',
       prompt:
-        '在上面的 GBDT 步进模拟器中，你在 4 点台阶数据上用 L2 损失把学习率调到了 ν = 2.10，结果每按一次「+1 棵树」，训练 MSE 不降反升、一路指数暴涨。背后的数学机理是？',
+        '在 4 点台阶数据上用 L2 损失把学习率调至 ν = 2.10，每新增一棵树训练 MSE 不降反升并指数发散。背后的数学机理是？',
       options: [
         '因为模拟器代码故意写死了 ν > 2 时加随机噪声',
         '因为 L2 损失下弱树完美拟合残差 r₀ 后，新残差变为 (1 − ν)·r₀，新 MSE 变为 (1 − ν)²·MSE₀；当 ν = 2.1 时每步把误差放大为 (−1.1)² = 1.21 倍并反复变号发散',
@@ -437,17 +340,17 @@ export const lesson05: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '没有任何假代码！这是梯度下降步长越过稳定上界的纯粹代数定理。',
-        2: '树依然正常找到了切分阈值和残差均值，只是乘以 ν = 2.1 后加得太猛，直接冲过了目标点并且反超到更远的一侧！',
-        3: '与样本量无关——只要单树能有效拟合残差，ν ≥ 2 在大样本上同样满足过冲放大，必然发散。',
+        0: '这是梯度下降步长越过稳定上界的纯粹代数性质。',
+        2: '树正常完成了分裂与均值拟合，只是步长 2.1 越过目标点并在反方向进一步拉大残差。',
+        3: '只要单树能有效拟合残差，ν ≥ 2 在大样本上同样满足过冲放大。',
       },
       intuitionExplanation:
-        '函数空间梯度下降和普通梯度下降遵守完全相同的步长稳定律：0 < ν < 1 温和收敛，1 < ν < 2 矫枉过正、正负震荡，ν ≥ 2 直接越界发散！而在 0 < ν ≤ 0.1 的“慢学区”，每步增量收缩还会改写后续残差路径，带来额外正则化红利。',
+        '函数空间梯度下降遵守相同的步长稳定界：0 < ν < 1 温和收敛，1 < ν < 2 过冲震荡，ν ≥ 2 指数发散。',
     },
     {
       id: 'q4-deviance-vs-error-and-interaction',
       prompt:
-        '你训练了一个二分类 GBDT 模型用于信贷违约概率定价（必须输出校准准确的违约概率，而不是只猜 0/1 类别）。迭代到第 300 轮时，验证集 0-1 分类准确率还在微微上升，但验证集 Log-Loss (Deviance) 早在第 60 轮就见底并持续恶化。同时业务方确信“收入 × 负债率”存在强二阶交互。你的最佳决策是？',
+        '训练二分类 GBDT 用于违约概率定价：第 300 轮时验证 0-1 准确率仍在微升，但 Log-Loss (Deviance) 早在第 60 轮见底反弹；且业务存在“收入 × 负债率”强二阶交互。最佳决策是？',
       options: [
         '继续训练到第 1,000 轮追逐更高 0-1 准确率，并把所有树设为深度 1（J = 2 决策桩）以防过拟合',
         '盯紧验证集 Log-Loss (Deviance) 在第 60 轮附近早停（或调小学习率 ν 重训）以保住概率校准；同时保持单树叶数 J ≥ 3（深度 ≥ 2），因为 J = 2 决策桩在数学上严格无法表达任何两变量交互',
@@ -456,12 +359,12 @@ export const lesson05: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '踩了两个大坑：① 超过 Deviance 谷底继续训会让预测概率严重过拟合失准（Friedman Table 1 经典现象）；② J = 2 决策桩严格零交互，彻底学不到“收入 × 负债率”交互！',
-        2: 'Log-Loss 正是逼模型老实说出真实概率的“诚实打分尺”（严格适当评分规则），经 Sigmoid 直接给出校准后的概率；L2 回归可能输出小于 0 或大于 1 的非法概率。',
-        3: 'Friedman (2001) §5 明确证伪了这一点：事后全局缩放几乎无效，只有每步增量收缩才能重塑后续每轮残差与树分裂结构。',
+        0: '超过 Deviance 谷底继续训练会令概率过度自信失真；且 J = 2 决策桩严格零交互，学不到双变量交互。',
+        2: 'Log-Loss 经 Sigmoid 直接输出校准概率；L2 回归无法保证输出落在 [0, 1]。',
+        3: 'Friedman (2001) §5 证伪了事后全局缩放——唯有每步增量收缩能重塑后续残差与分裂路径。',
       },
       intuitionExplanation:
-        '这道题串联了 Friedman (2001) 两大精髓：① 0-1 错分率只看符号、Deviance 同时看概率幅值，做概率定价必须以 Log-Loss 早停为准；② 单树叶数 J 锁死集成的最高交互阶数 min(J − 1, p)，要捕捉二阶交互至少需要 J ≥ 3（深度 ≥ 2）。',
+        '概率定价必须以验证集 Log-Loss 早停为准，同时保持单树叶数 J ≥ 3 以跨越决策桩的零交互上限。',
     },
   ],
 };

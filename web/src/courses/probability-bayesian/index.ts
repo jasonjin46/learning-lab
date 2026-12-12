@@ -12,13 +12,13 @@ import { lesson10 } from './lessons/lesson10';
 
 export const probabilityBayesianCourse: CourseDefinition = {
   slug: 'probability-bayesian',
-  title: '概率、贝叶斯与反直觉决策 · 互动实验室',
+  title: '概率、贝叶斯与反直觉决策 · 图解与互动课',
   subtitle:
-    '从“99% 准的体检为何九成是误报”到三门问题、肥尾黑天鹅、前景理论、多臂老虎机与合作演化：用 10 个真实数学引擎重构决策直觉',
+    '从“99% 准的体检为何九成是误报”到三门问题、肥尾黑天鹅、前景理论、多臂老虎机与合作演化：精选 4 个核心互动模拟 + 6 节多维度图解',
   description:
-    '专为零数理门槛学习者打造。用 10 个真实数学引擎驱动的互动实验室，亲手拆穿“99% 准的体检为何九成误报”、三门问题、二战战机与基金幸存者偏差、辛普森反转、肥尾黑天鹅、损失厌恶、多臂老虎机与重复囚徒困境背后的反直觉真相。',
+    '专为零数理门槛学习者打造。采用精选 4 个核心数学互动模拟（基础率假阳性、蒙提霍尔三门协议、肥尾黑天鹅、多臂老虎机探索与利用）+ 6 节多维度图解，系统讲透贝叶斯赔率更新、二战战机与基金幸存者偏差、辛普森反转与因果 DAG、大数定律与均值回归、前景理论四重风险态度及重复囚徒困境的合作演化。',
   audience: '零数理门槛 · 工程/产品/投资与理性决策学习者',
-  accentTag: '概率与决策旗舰课 · 10 课全齐',
+  accentTag: '概率与决策 · 6 图解 + 4 互动',
   level: '101 基础地基',
   category: '概率与决策',
   prerequisites: [],
@@ -192,7 +192,7 @@ export const probabilityBayesianCourse: CourseDefinition = {
       },
     ],
     missingNote:
-      '受版权或专题边界限制未落盘的延伸经典（E. T. Jaynes 2003、Richard McElreath Statistical Rethinking 2e、Kahneman Thinking, Fast and Slow 2011、Taleb 2001/2007、Axelrod 1984 专著版、Sutton & Barto 2e，以及 Tversky & Kahneman 1992 累积前景理论 CPT 参数拟合原文）均已诚实登记于 sources/probability-bayesian/MISSING_SOURCES.md；第 8 课互动参数化演示（α=β=0.88, λ=2.25 等）已在「严谨依据」中显式标明其 1992 文献演进边界与 1979 原文定性区别。',
+      '受版权或专题边界限制未落盘的延伸经典（E. T. Jaynes 2003、Richard McElreath Statistical Rethinking 2e、Kahneman Thinking, Fast and Slow 2011、Taleb 2001/2007、Axelrod 1984 专著版、Sutton & Barto 2e，以及 Tversky & Kahneman 1992 累积前景理论 CPT 参数拟合原文）均已诚实登记于 sources/probability-bayesian/MISSING_SOURCES.md；第 8 课参数化图解演示（α=β=0.88, λ=2.25 等）已在「严谨依据」中显式标明其 1992 文献演进边界与 1979 原文定性区别。',
   },
   lessons: [
     lesson01,

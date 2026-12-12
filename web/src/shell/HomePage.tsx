@@ -31,6 +31,8 @@ import type {
 import {
   exportAcademyBackup,
   getAcademySummary,
+  getCourseChallengeCount,
+  getCourseDiagramCount,
   getCourseProgress,
   parseAndValidateBackup,
 } from './storage';
@@ -76,7 +78,7 @@ export function HomePage({
   const courseTitleMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const c of courses) {
-      map.set(c.slug, c.title.replace(' · 互动实验室', ''));
+      map.set(c.slug, c.title.replace(/ · (?:图解与互动课|图解与互动实验室|互动与图解课|互动实验室)$/, ''));
     }
     return map;
   }, [courses]);
@@ -213,7 +215,7 @@ export function HomePage({
             <span className="brand-mark">研</span>
             <div className="brand-text">
               <span className="brand-title">Learning Lab · 个人互动学院</span>
-              <span className="brand-sub">100% 原著全本通读底稿 × 真实数学互动实验室</span>
+              <span className="brand-sub">100% 原著全本通读底稿 × 专栏图解与精选数学模拟</span>
             </div>
           </div>
 
@@ -287,9 +289,9 @@ export function HomePage({
               <Sparkles size={14} />
               EXPLORABLE QUANT &amp; FIRST-PRINCIPLES ACADEMY
             </div>
-            <h1 className="hero-title">把厚重的原著与论文，变成一拖滑块就顿悟的实验室</h1>
+            <h1 className="hero-title">把厚重的原著与论文，变成直观易懂的专栏图解与互动课程</h1>
             <p className="hero-desc">
-              每一门课都建立在<strong>逐页逐块 100% 通读一手原著与官方规范</strong>的底稿之上——绝不看个大概，绝不用假动画糊弄直觉。正面用通俗大白话与真实数学驱动的模拟器建立手感，随时可展开查阅严谨公式、失效边界与原书页码出处。
+              每一门课都建立在<strong>逐页逐块 100% 通读一手原著与官方规范</strong>的底稿之上。结构、流程与实证对比用清晰图解一眼讲透，非线性与动态机制配纯数学互动模拟器上手验证，随时可展开查阅严谨公式、失效边界与原书页码出处。
             </p>
             <div className="hero-pillars">
               <span className="pillar-chip">
@@ -298,11 +300,11 @@ export function HomePage({
               </span>
               <span className="pillar-chip">
                 <FlaskConical size={15} color="var(--accent-primary)" />
-                纯数学引擎 + Vitest 单测校验
+                图解优先 × 精选真实数学模拟器
               </span>
               <span className="pillar-chip">
                 <BookMarked size={15} color="var(--accent-warning)" />
-                反洗脑设计：每课必讲失效边界与反例
+                每课注明成立前提、失效边界与原书出处
               </span>
             </div>
           </div>
@@ -318,7 +320,7 @@ export function HomePage({
               </span>
             </div>
             <div className="home-stat-tile">
-              <span className="home-stat-label">已通关挑战</span>
+              <span className="home-stat-label">已通互动关卡</span>
               <span className="home-stat-value mono" style={{ color: 'var(--accent-positive)' }}>
                 {summary.completedChallenges} / {summary.totalChallenges}
               </span>
@@ -349,7 +351,7 @@ export function HomePage({
                   <span>继续上次阅读</span>
                 </span>
                 <div className="resume-pinned-title">
-                  {continueTarget.course.title.replace(' · 互动实验室', '')} · 第{' '}
+                  {continueTarget.course.title.replace(/ · (?:图解与互动课|图解与互动实验室|互动与图解课|互动实验室)$/, '')} · 第{' '}
                   {continueTarget.lesson.number} 课《{continueTarget.lesson.shortTitle}》
                 </div>
               </div>
@@ -373,7 +375,7 @@ export function HomePage({
                     <span>推荐起点</span>
                   </span>
                   <div className="resume-pinned-title">
-                    从《{courses[0].title.replace(' · 互动实验室', '')}》第 1 课开始探索
+                    从《{courses[0].title.replace(/ · (?:图解与互动课|图解与互动实验室|互动与图解课|互动实验室)$/, '')}》第 1 课开始探索
                   </div>
                 </div>
                 <button
@@ -397,7 +399,8 @@ export function HomePage({
               <span>书架 · 推荐学习路线与课程</span>
             </h2>
             <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-              共 {courses.length} 门旗舰课程 · {summary.totalLessons} 节互动实验课
+              共 {courses.length} 门旗舰课程 · {summary.totalLessons} 课时（
+              {summary.totalLessons - summary.totalChallenges} 节图解精讲 + {summary.totalChallenges} 节精选互动）
             </span>
           </div>
 
@@ -499,7 +502,12 @@ export function HomePage({
             {filteredCourses.map((course, idx) => {
               const prog = getCourseProgress(storage, course.slug);
               const doneCount = prog.completedLessons.length;
-              const challengeDone = Object.keys(prog.completedChallenges ?? {}).length;
+              const challengeTotal = getCourseChallengeCount(course);
+              const diagramTotal = getCourseDiagramCount(course);
+              const challengeDone = Math.min(
+                Object.keys(prog.completedChallenges ?? {}).length,
+                challengeTotal
+              );
               const totalLessons = course.lessons.length;
               const pct = totalLessons ? Math.round((doneCount / totalLessons) * 100) : 0;
               const mistakeCount = Object.keys(prog.mistakes).length;
@@ -531,7 +539,8 @@ export function HomePage({
                       </span>
                       <span className="badge badge-neutral">
                         <Trophy size={12} color="var(--accent-positive)" />
-                        闯关 {challengeDone}/{totalLessons}
+                        互动 {challengeDone}/{challengeTotal}
+                        {diagramTotal > 0 ? ` · 图解 ${diagramTotal} 课` : ''}
                       </span>
                     </div>
 
@@ -556,7 +565,7 @@ export function HomePage({
                     <div className="progress-block">
                       <div className="progress-label-row">
                         <span>
-                          学习进度：{doneCount}/{totalLessons} 课已完成 · 闯关 {challengeDone}/{totalLessons}
+                          学习进度：{doneCount}/{totalLessons} 课已完成 · 互动关卡 {challengeDone}/{challengeTotal}
                           {mistakeCount > 0 ? ` · 错题 ${mistakeCount} 题` : ''}
                         </span>
                         <span className="mono">{pct}%</span>
@@ -607,7 +616,12 @@ export function HomePage({
             {filteredCourses.map((course) => {
               const prog = getCourseProgress(storage, course.slug);
               const doneCount = prog.completedLessons.length;
-              const challengeDone = Object.keys(prog.completedChallenges ?? {}).length;
+              const challengeTotal = getCourseChallengeCount(course);
+              const diagramTotal = getCourseDiagramCount(course);
+              const challengeDone = Math.min(
+                Object.keys(prog.completedChallenges ?? {}).length,
+                challengeTotal
+              );
               const totalLessons = course.lessons.length;
               const pct = totalLessons ? Math.round((doneCount / totalLessons) * 100) : 0;
               const mistakeCount = Object.keys(prog.mistakes).length;
@@ -636,14 +650,16 @@ export function HomePage({
 
                   <div className="course-stats-row">
                     <div className="course-stat">
-                      <span className="course-stat-val">{totalLessons} 课</span>
-                      <span className="course-stat-lbl">互动实验章节</span>
+                      <span className="course-stat-val">
+                        {diagramTotal > 0 ? `${diagramTotal}图 / ${challengeTotal}互动` : `${totalLessons} 课`}
+                      </span>
+                      <span className="course-stat-lbl">共 {totalLessons} 节课时</span>
                     </div>
                     <div className="course-stat">
                       <span className="course-stat-val">
-                        {challengeDone}/{totalLessons}
+                        {challengeDone}/{challengeTotal}
                       </span>
-                      <span className="course-stat-lbl">已通闯关数</span>
+                      <span className="course-stat-lbl">已通互动关卡</span>
                     </div>
                     <div className="course-stat">
                       <span className="course-stat-val">
@@ -673,7 +689,7 @@ export function HomePage({
                       style={{ flex: 1 }}
                       onClick={() => onOpenCourse(course.slug, resumeLessonId)}
                     >
-                      <span>{doneCount > 0 ? '继续学习' : '进入实验室开始第 1 课'}</span>
+                      <span>{doneCount > 0 ? '继续学习' : '开始第 1 课'}</span>
                       <ArrowRight size={16} />
                     </button>
                     <button

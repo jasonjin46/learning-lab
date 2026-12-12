@@ -9,6 +9,8 @@ import {
   clearMistakeItem,
   exportAcademyBackup,
   getAcademySummary,
+  getCourseChallengeCount,
+  getCourseDiagramCount,
   getCourseProgress,
   isPlainObject,
   loadAcademyState,
@@ -264,9 +266,12 @@ describe('2. storage.ts — Persistence, validation, merge determinism & theme',
       completedLessons: 1,
       totalLessons: COURSES.reduce((acc, c) => acc + c.lessons.length, 0),
       completedChallenges: 1,
-      totalChallenges: COURSES.reduce((acc, c) => acc + c.lessons.length, 0),
+      totalChallenges: COURSES.reduce((acc, c) => acc + getCourseChallengeCount(c), 0),
       totalMistakes: 1,
     });
+    expect(
+      COURSES.reduce((acc, c) => acc + getCourseChallengeCount(c) + getCourseDiagramCount(c), 0),
+    ).toBe(summary.totalLessons);
 
     state = clearMistakeItem(state, 'money-rates-macro', `${secondLesson}::q2`);
     expect(getAcademySummary(state, COURSES).totalMistakes).toBe(0);
@@ -787,11 +792,158 @@ describe('5. Render smoke — All 80 lessons render cleanly via renderToStaticMa
         expect(html, `${course.slug}/${lesson.id} leaked undefined in attribute`).not.toMatch(
           /="undefined"/,
         );
+        expect(['interactive', 'diagram']).toContain(lesson.visualMode);
+        if (lesson.visualMode === 'diagram') {
+          expect(html, `${course.slug}/${lesson.id} diagram lesson missing figure-card`).toContain(
+            'class="figure-card"',
+          );
+          expect(html, `${course.slug}/${lesson.id} diagram lesson missing <svg>`).toContain(
+            '<svg',
+          );
+        } else {
+          expect(html, `${course.slug}/${lesson.id} interactive lesson missing sim-card`).toContain(
+            'class="sim-card"',
+          );
+          expect(
+            html,
+            `${course.slug}/${lesson.id} interactive lesson missing ChallengeCard`,
+          ).toContain('data-challenge-id="');
+        }
 
         renderedCount += 1;
       }
     }
 
     expect(renderedCount).toBe(80);
+    expect(COURSES.reduce((acc, c) => acc + getCourseChallengeCount(c), 0)).toBe(32);
+    expect(COURSES.reduce((acc, c) => acc + getCourseDiagramCount(c), 0)).toBe(48);
+  });
+
+  it('verifies all static SVG figures have zero viewBox clipping, text overlap, or panel border spill', () => {
+    const contextValue: AcademyContextValue = {
+      storage: { version: 1, courses: {} },
+      markChallengeCompleted: () => {},
+    };
+
+    const estTextWidth = (text: string, fs: number): number => {
+      let w = 0;
+      for (const ch of text) {
+        if (/[\u3000-\u9fff\uff00-\uffef]/.test(ch)) w += fs * 1.03;
+        else if (ch === ' ') w += fs * 0.34;
+        else w += fs * 0.61;
+      }
+      return w;
+    };
+
+    const parseTranslate = (attrs: string): [number, number] => {
+      const m = attrs.match(/transform="[^"]*translate\(\s*([-\d.]+)(?:[\s,]+([-\d.]+))?\s*\)/);
+      if (!m) return [0, 0];
+      return [parseFloat(m[1]) || 0, parseFloat(m[2] ?? '0') || 0];
+    };
+
+    const violations: string[] = [];
+    let svgCount = 0;
+
+    for (const course of COURSES) {
+      for (const lesson of course.lessons) {
+        if (lesson.visualMode !== 'diagram') continue;
+        const html = renderToStaticMarkup(
+          createElement(AcademyContext.Provider, { value: contextValue }, lesson.renderBody()),
+        );
+        const figures = [...html.matchAll(/<div class="figure-canvas">([\s\S]*?)<\/div>/g)];
+        figures.forEach((fm, idx) => {
+          const svgM = fm[1].match(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/);
+          if (!svgM) return;
+          svgCount += 1;
+          const vb = svgM[1].match(/viewBox="([\d.\s-]+)"/);
+          if (!vb) return;
+          const [, , vbW, vbH] = vb[1].trim().split(/\s+/).map(Number);
+
+          const tokenRe = /<g\b([^>]*)>|<\/g>|<rect\b([^>]*)\/?>|<text\b([^>]*)>([\s\S]*?)<\/text>/g;
+          const stack: Array<[number, number]> = [[0, 0]];
+          const rects: Array<{ x1: number; x2: number; y1: number; y2: number; w: number }> = [];
+          const texts: Array<{ x1: number; x2: number; y: number; fs: number; txt: string; xAnchor: number }> = [];
+
+          let tm: RegExpExecArray | null;
+          while ((tm = tokenRe.exec(svgM[2])) !== null) {
+            const full = tm[0];
+            const [ox, oy] = stack[stack.length - 1];
+            if (full.startsWith('<g')) {
+              const [dx, dy] = parseTranslate(tm[1] || '');
+              if (!full.endsWith('/>')) stack.push([ox + dx, oy + dy]);
+            } else if (full === '</g>') {
+              if (stack.length > 1) stack.pop();
+            } else if (full.startsWith('<rect')) {
+              const ra = tm[2] || '';
+              const [dx, dy] = parseTranslate(ra);
+              const rx = parseFloat((ra.match(/\bx="([^"]+)"/) || [])[1] || '0');
+              const ry = parseFloat((ra.match(/\by="([^"]+)"/) || [])[1] || '0');
+              const rw = parseFloat((ra.match(/\bwidth="([^"]+)"/) || [])[1] || 'NaN');
+              const rh = parseFloat((ra.match(/\bheight="([^"]+)"/) || [])[1] || 'NaN');
+              if ([rx, ry, rw, rh].every(Number.isFinite) && rw >= 110 && rw < vbW - 10 && rh >= 36) {
+                rects.push({ x1: ox + dx + rx, x2: ox + dx + rx + rw, y1: oy + dy + ry, y2: oy + dy + ry + rh, w: rw });
+              }
+            } else if (full.startsWith('<text')) {
+              const ta = tm[3] || '';
+              const rawTxt = (tm[4] || '')
+                .replace(/<[^>]+>/g, '')
+                .replace(/&amp;/g, '&')
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/&#x27;/g, "'")
+                .trim();
+              if (!rawTxt || /rotate\(/.test(ta)) continue;
+              const [dx, dy] = parseTranslate(ta);
+              const x = ox + dx + parseFloat((ta.match(/\bx="([^"]+)"/) || [])[1] || '0');
+              const y = oy + dy + parseFloat((ta.match(/\by="([^"]+)"/) || [])[1] || '0');
+              const fsm = ta.match(/font-size="([^"]+)"/) || ta.match(/font-size:\s*([\d.]+)/);
+              const fs = fsm ? parseFloat(fsm[1]) : 12;
+              const anch = (ta.match(/text-anchor="([^"]+)"/) || [])[1] || 'start';
+              const w = estTextWidth(rawTxt, fs);
+              let x1 = x;
+              let x2 = x + w;
+              if (anch === 'middle') {
+                x1 = x - w / 2;
+                x2 = x + w / 2;
+              } else if (anch === 'end') {
+                x1 = x - w;
+                x2 = x;
+              }
+              if (x1 < 1 || x2 > vbW - 1 || y < fs * 0.7 || y > vbH - 1) {
+                violations.push(`CLIP ${course.slug}/${lesson.id} FIG#${idx + 1}: "${rawTxt.slice(0, 32)}"`);
+              }
+              texts.push({ x1, x2, y, fs, txt: rawTxt, xAnchor: x });
+            }
+          }
+
+          for (const t of texts) {
+            const containers = rects.filter(
+              (r) => t.xAnchor >= r.x1 + 1 && t.xAnchor <= r.x2 - 1 && t.y - t.fs * 0.4 >= r.y1 && t.y <= r.y2 + 2,
+            );
+            if (containers.length > 0) {
+              containers.sort((a, b) => a.w - b.w);
+              const box = containers[0];
+              if (t.x2 > box.x2 + 4 || t.x1 < box.x1 - 4) {
+                violations.push(`SPILL ${course.slug}/${lesson.id} FIG#${idx + 1}: "${t.txt.slice(0, 32)}"`);
+              }
+            }
+          }
+
+          for (let i = 0; i < texts.length; i++) {
+            for (let j = i + 1; j < texts.length; j++) {
+              const a = texts[i];
+              const b = texts[j];
+              if (Math.abs(a.y - b.y) < Math.max(a.fs, b.fs) * 0.85 && a.x1 < b.x2 - 2 && b.x1 < a.x2 - 2) {
+                violations.push(`OVERLAP ${course.slug}/${lesson.id} FIG#${idx + 1}: "${a.txt.slice(0, 20)}" vs "${b.txt.slice(0, 20)}"`);
+              }
+            }
+          }
+        });
+      }
+    }
+
+    expect(svgCount).toBe(97);
+    expect(violations).toEqual([]);
   });
 });

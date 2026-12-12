@@ -771,11 +771,16 @@ describe('Gate 2 Challenger Regression Suite — options-intuition', () => {
         expect(html, `${lesson.id} leaked undefined in text`).not.toMatch(/>undefined</);
         expect(html, `${lesson.id} leaked undefined in attr`).not.toMatch(/="undefined"/);
 
-        const expectedChallengeId = OPTIONS_CHALLENGE_IDS[idx];
-        expect(
-          html,
-          `${lesson.id} missing data-challenge-id="${expectedChallengeId}"`,
-        ).toContain(`data-challenge-id="${expectedChallengeId}"`);
+        if (lesson.visualMode === 'diagram') {
+          expect(html, `${lesson.id} missing static figure-card`).toContain('class="figure-card"');
+          expect(html, `${lesson.id} missing SVG diagram`).toContain('<svg');
+        } else {
+          const expectedChallengeId = OPTIONS_CHALLENGE_IDS[idx];
+          expect(
+            html,
+            `${lesson.id} missing data-challenge-id="${expectedChallengeId}"`,
+          ).toContain(`data-challenge-id="${expectedChallengeId}"`);
+        }
       });
     });
 

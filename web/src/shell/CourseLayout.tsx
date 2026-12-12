@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { CourseDefinition, CourseProgress, QuizQuestion, ThemeMode } from './types';
+import { getCourseChallengeCount } from './storage';
 import { RigorousBasisPanel } from './RigorousBasisPanel';
 import { QuizSection } from './QuizSection';
 
@@ -62,7 +63,11 @@ export function CourseLayout({
 
   const isCompleted = progress.completedLessons.includes(lesson.id);
   const completedCount = progress.completedLessons.length;
-  const challengeCount = Object.keys(progress.completedChallenges ?? {}).length;
+  const challengeTotal = getCourseChallengeCount(course);
+  const challengeCount = Math.min(
+    Object.keys(progress.completedChallenges ?? {}).length,
+    challengeTotal
+  );
   const pct = Math.round((completedCount / course.lessons.length) * 100);
   const mistakeEntries = Object.entries(progress.mistakes).sort(
     (a, b) => b[1].timestamp - a[1].timestamp
@@ -144,14 +149,16 @@ export function CourseLayout({
             <div className="progress-track">
               <div className="progress-fill" style={{ width: `${pct}%` }} />
             </div>
-            <div className="sidebar-challenge-row">
-              <span className="badge badge-verified" style={{ fontSize: '0.72rem' }}>
-                <Trophy size={12} />
-                <span>
-                  已通关挑战 {challengeCount}/{course.lessons.length}
+            {challengeTotal > 0 && (
+              <div className="sidebar-challenge-row">
+                <span className="badge badge-verified" style={{ fontSize: '0.72rem' }}>
+                  <Trophy size={12} />
+                  <span>
+                    已通互动关卡 {challengeCount}/{challengeTotal}
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -173,6 +180,11 @@ export function CourseLayout({
                   <span className="nav-lesson-title">{item.shortTitle}</span>
                   <span className="nav-lesson-sub">
                     第 {item.number} 课 · 约 {item.estimatedMinutes} 分钟
+                    <span
+                      className={`lesson-mode-pill ${item.visualMode === 'diagram' ? 'diagram' : 'interactive'}`}
+                    >
+                      {item.visualMode === 'diagram' ? '图解' : '互动'}
+                    </span>
                   </span>
                 </span>
               </button>

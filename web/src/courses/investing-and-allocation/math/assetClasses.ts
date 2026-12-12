@@ -214,7 +214,7 @@ export function computeSavingsVsCompoundingSplit(
   }
   let terminalWealth = 0;
   for (let y = 1; y <= T; y += 1) {
-    terminalWealth += Math.pow(1 + realReturn, y - 0.5);
+    terminalWealth += Math.pow(1 + realReturn, y);
   }
   const principal = T;
   if (terminalWealth <= 0) {

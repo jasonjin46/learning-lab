@@ -12,12 +12,13 @@ import { lesson10 } from './lessons/lesson10';
 
 export const financialStatements101Course: CourseDefinition = {
   slug: 'financial-statements-101',
-  title: '看懂财报与公司估值 101 · 互动实验室',
-  subtitle: '从奶茶店三表联动到 DCF 估值与法务排雷：用 10 个纯数学实验室看穿“纸面盈利”背后的真金白银',
+  title: '看懂财报与公司估值 101 · 图解与互动课',
+  subtitle:
+    '从奶茶店三表联动到 DCF 估值与法务排雷：精选 4 个核心互动模拟 + 6 节多维度图解，看清“纸面盈利”背后的真金白银',
   description:
-    '专为零财务基础学习者打造。基于 OpenStax 完整开源教材、NYU Stern Damodaran 完整估值讲义与 U.S. SEC 官方指南等 7 份一手权威文献（100% 逐块通读），通过 10 个纯 TypeScript 会计与估值引擎驱动的交互实验室，亲手推演复式记账与三表咬合、权责发生制 vs 现金流剪刀差、Adjusted EBITDA（管理层美化利润）与股权激励幻术、商誉减值与流动性压力测试、8 种现金流画像与 FCFF/FCFE（企业/股东自由现金流）、杜邦 ROE 与杠杆反转、10 年 DCF（现金流折现）与终值奇异点、PE/PEG/EV-EBITDA（常用估值倍数）陷阱、ROIC vs WACC（资本回报 vs 融资成本）护城河及 Beneish M-Score（8 因子造假雷达）财报排雷实战。',
+    '专为零财务基础学习者打造。基于 OpenStax 完整开源教材、NYU Stern Damodaran 完整估值讲义与 U.S. SEC 官方指南等 7 份一手权威文献（100% 逐块通读），采用精选 4 个纯 TypeScript 核心互动模拟（权责发生制 vs 现金流、杜邦 ROE 杠杆反转、10 年 DCF 与终值奇异点、ROIC vs WACC 护城河）+ 6 节多维度图解，系统讲透复式记账三表勾稽、Adjusted EBITDA 与股权激励失真、商誉减值与债务契约红线、8 种现金流画像与 FCFF/FCFE、相对估值倍数陷阱及 Beneish M-Score 财报排雷。',
   audience: '零财务基础 · 股票/股权研究入门者与理工/工程背景学习者',
-  accentTag: '公司财报与估值 101 · 10 课全齐',
+  accentTag: '财报与估值 101 · 6 图解 + 4 互动',
   level: '101 基础地基',
   category: '财务与估值',
   prerequisites: [],

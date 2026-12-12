@@ -18,6 +18,13 @@ import {
 
 const CHALLENGE_META = OPTIONS_CHALLENGES[8];
 
+function fmtSignedUsd(value: number, decimals = 2): string {
+  const eps = 0.5 * Math.pow(10, -decimals);
+  const sign = value <= -eps ? '-' : '+';
+  const absVal = Math.abs(value) < eps ? 0 : Math.abs(value);
+  return `${sign}$${absVal.toFixed(decimals)}`;
+}
+
 const SCENARIO_LABELS: Record<HedgingScenario, string> = {
   'choppy-high-rv': '剧烈震荡 (高 RV)',
   'calm-low-rv': '风平浪静 (低 RV)',
@@ -368,20 +375,20 @@ export function Sim09DeltaHedgingGame() {
         <div className="sim-metrics-grid">
           <MetricCard
             label={clampedStep < sim.steps.length - 1 ? `第 ${clampedStep} 步累计对冲净盈亏` : '期末对冲净盈亏'}
-            value={`${activeRow.cumulativeHedgedPnl >= 0 ? '+' : ''}$${activeRow.cumulativeHedgedPnl.toFixed(2)}`}
-            hint={`全期终值：${sim.hedgedPnl >= 0 ? '+' : ''}$${sim.hedgedPnl.toFixed(2)}`}
+            value={fmtSignedUsd(activeRow.cumulativeHedgedPnl)}
+            hint={`全期终值：${fmtSignedUsd(sim.hedgedPnl)}`}
             tone={sim.hedgedPnl > 0 ? 'positive' : sim.hedgedPnl < 0 ? 'danger' : 'neutral'}
           />
           <MetricCard
             label={clampedStep < sim.steps.length - 1 ? `第 ${clampedStep} 步裸持未对冲盈亏` : '期末裸持未对冲盈亏'}
-            value={`${activeRow.cumulativeUnhedgedPnl >= 0 ? '+' : ''}$${activeRow.cumulativeUnhedgedPnl.toFixed(2)}`}
-            hint={`全期终值：${sim.unhedgedPnl >= 0 ? '+' : ''}$${sim.unhedgedPnl.toFixed(2)}`}
+            value={fmtSignedUsd(activeRow.cumulativeUnhedgedPnl)}
+            hint={`全期终值：${fmtSignedUsd(sim.unhedgedPnl)}`}
             tone={sim.unhedgedPnl >= 0 ? 'neutral' : 'warning'}
           />
           <MetricCard
             label="连续理论方差价差收益"
-            value={`${sim.theoreticalVarPnl >= 0 ? '+' : ''}$${sim.theoreticalVarPnl.toFixed(2)}`}
-            hint={`Gamma +$${sim.totalGammaPnl.toFixed(2)} · Theta $${sim.totalThetaDecay.toFixed(2)}`}
+            value={fmtSignedUsd(sim.theoreticalVarPnl)}
+            hint={`Gamma ${fmtSignedUsd(sim.totalGammaPnl)} · Theta ${fmtSignedUsd(sim.totalThetaDecay)}`}
             tone={sim.theoreticalVarPnl > 0 ? 'positive' : 'warning'}
           />
           <MetricCard
@@ -466,7 +473,7 @@ export function Sim09DeltaHedgingGame() {
                   },
                 ]}
                 xLabels={(idx) => `t=${idx}`}
-                yFormat={(v) => `${v >= 0 ? '+' : ''}$${v.toFixed(1)}`}
+                yFormat={(v) => fmtSignedUsd(v, 1)}
                 ariaLabel="动态对冲、不对冲与理论方差累计盈亏曲线对比"
               />
               <div className="chart-legend">
@@ -535,7 +542,7 @@ export function Sim09DeltaHedgingGame() {
                     <td className="num" style={{ padding: '0.42rem 0.42rem' }}>{row.thetaDecay >= 0 ? '+' : ''}{row.thetaDecay.toFixed(3)}</td>
                     <td className="num" style={{ padding: '0.42rem 0.42rem' }}>-${row.feeCost.toFixed(3)}</td>
                     <td className="num" style={{ padding: '0.42rem 0.42rem', fontWeight: 700 }}>
-                      {row.cumulativeHedgedPnl >= 0 ? '+' : ''}${row.cumulativeHedgedPnl.toFixed(2)}
+                      {fmtSignedUsd(row.cumulativeHedgedPnl)}
                     </td>
                   </tr>
                 ))}

@@ -1,57 +1,32 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim04BaggingForest } from '../components/Sim04BaggingForest';
+import { Fig04BaggingForest } from '../components/Fig04BaggingForest';
 
 export const lesson04: LessonDefinition = {
   id: 'lesson-04-bagging-random-forest',
   number: 4,
   shortTitle: 'Bagging、OOB 与随机森林',
-  title: '第 4 课：Bagging、OOB 与随机森林——为什么“集体投票”必须先拆散盲从？',
-  tagline: '把 100 个复读机凑在一起开会表决，结论不会比 1 个人更准——只有先随机蒙住每个评委的一部分线索，群体智慧才能真正击穿方差地板。',
+  title: '第 4 课：Bagging、OOB 与随机森林——去相关如何击穿方差地板？',
+  tagline:
+    '从自助抽样覆盖率 63.2% 到相关集成方差恒等式 ρ·σ²：理解随机森林为何必须屏蔽强主导特征，以及“树多不反弹”与 Boston 反例的真实边界。',
   estimatedMinutes: 16,
   coreTakeaway:
-    'Bagging 通过有放回自助抽样（每棵树看约 63.2% 唯一样本、留下 36.8% 袋外 OOB 做免费体检）并行平均多棵深树以坍缩方差；但树间高度正相关会把方差死锁在硬地板 ρ·σ²（树间雷同度 × 单树方差）上，随机森林在每次切分随机只看 m 个特征，正是为了打断主导特征垄断、拉低 ρ。同时请牢记：树多不反弹 ≠ 随机森林不会过拟合，特征少而精时（如 ISLP Boston 房价）盲目缩小 m 反而会惨败给纯 Bagging。',
+    'Bagging 通过自助抽样平均深树降方差（约 36.8% 袋外样本提供免费 OOB 评估），但树间相关性 ρ 将方差锁死在 ρ·σ²；随机森林每节点仅抽 m 个特征以拉低 ρ，但低维强信号下盲目压小 m 反会引入高偏差而败给纯 Bagging。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 从“单棵神树”到“自助抽样”：为什么总有 36.8% 的样本被留在袋子外面？</h2>
+        <h2>1. 自助抽样与 OOB：为什么每棵树天然留出 36.8% 袋外样本？</h2>
         <p>
-          上一课我们拆解了一棵决策树（CART）是怎么一步步贪心切分的。它最大的痛点并不是“看不懂复杂规律”，而是
-          <strong>脾气太不稳定（方差极高）</strong>：把同一份训练数据随机劈成两半，各自种一棵深树，长出来的树形结构可能面目全非。
+          单棵未剪枝深树偏差低但方差极高。若拥有 <code>B</code> 份独立训练集各自建树再取平均，方差会降至 <code>σ² / B</code>。现实中只有一份含 <code>n</code> 条记录的训练集，<strong>装袋法（Bagging, Bootstrap Aggregating）</strong>通过<strong>有放回自助抽样（Bootstrap）</strong>模拟多份数据集：为第 <code>b</code> 棵树从原始数据中有放回抽取 <code>n</code> 次构成训练集，未被抽中的样本称为<strong>袋外样本（Out-of-Bag, OOB）</strong>。
         </p>
-        <p>
-          统计学家给出的第一剂解药很直觉：找 <code>B = 100</code> 个专家各自独立判断再<strong>平均</strong>（回归）或<strong>投票</strong>（分类）！若 <code>B</code> 个判断独立且方差为 <code>σ²</code>，平均方差直接降至 <code>σ² / B</code>。
-        </p>
-        <p>
-          但现实里你手里只有<strong>一份</strong>包含 <code>n</code> 条数据的训练集，上哪儿凭空变出 100
-          份全新数据去喂给 100 棵树？这就引出了统计学最巧妙的“薅自己头发飞上天”技巧——
-          <strong>自助抽样（Bootstrap）与装袋法（Bagging, Bootstrap Aggregating）</strong>：
-        </p>
-        <ul>
-          <li>
-            把 <code>n</code> 条训练样本想象成 <code>n</code> 张写着考题的抽认卡，装进一个黑布袋。
-          </li>
-          <li>
-            为了训练第 <code>b</code> 棵树，你从袋子里随机摸出 1 张抄下来，然后<strong>立刻放回袋子摇匀</strong>，重复抽满{' '}
-            <code>n</code> 次。
-          </li>
-          <li>
-            因为每次都放回，有些卡片会被重复抽到 2~3 次，而另一些卡片干脆<strong>一次都没被摸到</strong>——这些被漏掉的样本，就叫
-            <strong>袋外样本（Out-of-Bag, OOB）</strong>。
-          </li>
-        </ul>
 
-        <CalloutBox kind="intuition" title="大白话算一笔账：为什么每棵树天然只用 ~63.2%，剩下 ~36.8%？">
+        <CalloutBox kind="intuition" title="OOB 覆盖率极限：约三分之二训练，三分之一体检">
           <p>
-            某张特定卡片在单次抽取中<strong>没被摸到</strong>的概率是 <code>1 − 1/n</code>；连续独立抽{' '}
-            <code>n</code> 次依然一次都没摸到它的概率，就是 <code>(1 − 1/n)ⁿ</code>。当样本量 <code>n</code>{' '}
-            稍微大一点，这个数字会飞快锁死在自然常数倒数 <code>1/e ≈ 36.79%</code>（约三分之一）！
+            任一指定样本在单次抽取中未被抽中的概率为 <code>1 − 1/n</code>；独立抽满 <code>n</code> 次仍未命中的精确概率为 <code>(1 − 1/n)ⁿ</code>，随 <code>n</code> 增大迅速收敛至 <code>1/e ≈ 36.79%</code>。
           </p>
           <p>
-            于是每棵树平均只见过 <strong>63.2%</strong> 唯一样本，每条样本平均有 <strong>B / 3</strong> 棵树没见过它。
-          </p>
-          <p>
-            请这些“没背过题的树”现场打分汇总，就白捡了一份等价于<strong>留一法交叉验证（LOOCV）</strong>的免费<strong>袋外误差（OOB Error）</strong>，无需额外切验证集！
+            每棵树平均覆盖约 <strong>63.2%</strong> 唯一样本，每条样本则平均落在约 <strong>B / 3</strong> 棵树的袋外。汇总这些“未见过该样本”的树进行预测，即得无需额外切分验证集的<strong>袋外误差（OOB Error）</strong>，大 B 时实质等价于留一法交叉验证（LOOCV）。
           </p>
         </CalloutBox>
 
@@ -59,36 +34,36 @@ export const lesson04: LessonDefinition = {
           <table className="data-table">
             <thead>
               <tr>
-                <th>训练集样本量 n</th>
-                <th className="num">单样本成为 OOB 的精确概率 (1−1/n)ⁿ</th>
-                <th className="num">平均袋内唯一覆盖率 1−(1−1/n)ⁿ</th>
-                <th>直觉参考</th>
+                <th>样本量 n</th>
+                <th className="num">单样本成为 OOB 概率 (1−1/n)ⁿ</th>
+                <th className="num">袋内唯一覆盖率 1−(1−1/n)ⁿ</th>
+                <th>收敛说明</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>极小样本 n = 10</td>
+                <td>n = 10</td>
                 <td className="num">34.87%</td>
                 <td className="num">65.13%</td>
-                <td>已经非常接近 1/3</td>
+                <td>极小样本已逼近 1/3</td>
               </tr>
               <tr>
-                <td>中小样本 n = 100</td>
+                <td>n = 100</td>
                 <td className="num">36.60%</td>
                 <td className="num">63.40%</td>
-                <td>和理论极限仅差 0.19%</td>
+                <td>距理论极限仅差 0.19%</td>
               </tr>
               <tr>
-                <td>中等样本 n = 1,000</td>
+                <td>n = 1,000</td>
                 <td className="num">36.77%</td>
                 <td className="num">63.23%</td>
-                <td>几乎与极限无法区分</td>
+                <td>几乎与极限重合</td>
               </tr>
               <tr>
-                <td>大样本极限 n → ∞</td>
+                <td>n → ∞</td>
                 <td className="num">36.79% (e⁻¹)</td>
                 <td className="num">63.21% (1 − e⁻¹)</td>
-                <td>经典“三分之二训练 / 三分之一袋外”口诀</td>
+                <td>经典 2/3 训练、1/3 袋外基准</td>
               </tr>
             </tbody>
           </table>
@@ -96,49 +71,30 @@ export const lesson04: LessonDefinition = {
       </section>
 
       <section className="lesson-section">
-        <h2>2. 为什么纯 Bagging 会撞上 <code>ρ·σ²</code> 硬地板？随机森林的真正动机</h2>
+        <h2>2. 相关集成的硬地板 <code>ρ·σ²</code> 与随机森林去相关机制</h2>
         <p>
-          如果 Bagging 已经这么厉害，为什么后来还需要<strong>随机森林（Random Forest）</strong>？问题出在上面那句悄悄埋下的前提——
-          <strong>“如果 100 个专家彼此独立”</strong>。
-        </p>
-        <p>
-          遗憾的是，Bagging 的 100 棵树从<strong>同一份原始数据</strong>反复抽样，并不独立！若数据里有一个<strong>超级主导强特征</strong>（如“学区均价”），几乎每棵树第一刀都会抢着用它切分。
-        </p>
-        <p>
-          这就像 100 个评委开会前都读了同一份头版头条——看似 100 人投票，实则像 <strong>100 个复读机</strong>，预测误差高度正相关（<code>ρ</code> 很大，<code>ρ = 0</code> 才表示完全独立）。
-        </p>
-        <p>
-          把相关系数 <code>ρ</code> 带回高中方差公式，你会得到整门集成树课程里最值得背下来的一条<strong>硬核恒等式</strong>：
+          Bagging 的全部 <code>B</code> 棵树源自同一原始数据集，彼此并不独立。只要数据中存在少数极强主导特征，几乎每棵树的顶层都会选择同一特征切分，导致树间预测误差呈高度正相关（相关系数 <code>ρ</code> 偏高）。将成对相关性代入均值方差公式，即得集成学习的方差地板恒等式：
         </p>
 
-        <CalloutBox kind="intuition" title="核心公式：相关集成的方差地板定理">
+        <CalloutBox kind="intuition" title="核心恒等式：相关集成的方差地板">
           <p className="mono" style={{ fontWeight: 600, margin: '0.35rem 0 0.6rem' }}>
-            集成方差 Var(平均 B 棵树) = ρ · σ² + ((1 − ρ) / B) · σ²
+            Var(平均 B 棵树) = ρ · σ² + ((1 − ρ) / B) · σ²
           </p>
           <p>
-            把公式拆成两截看，瞬间顿悟：
+            两行代数即可看清推导：展开 <code>Var((1/B) Σ f_b)</code> 共得 <code>B²</code> 项协方差——其中 <code>B</code> 个对角方差项之和为 <code>B·σ²</code>，其余 <code>B(B − 1)</code> 个成对协方差项之和为 <code>B(B − 1)·ρ·σ²</code>，整体除以 <code>B²</code> 即化简为上式：
           </p>
           <ul>
             <li>
-              <strong>后半截 <code>((1 − ρ) / B) · σ²</code>：</strong>分母上有树的数量 <code>B</code>
-              ，只要你多加树（<code>B → ∞</code>），这一项就会乖乖趋近于 <code>0</code>。
+              <strong>随机平均项 <code>((1 − ρ) / B) · σ²</code>：</strong>随树数 <code>B → ∞</code> 单调趋近 <code>0</code>。
             </li>
             <li>
-              <strong>前半截 <code>ρ · σ²</code>：</strong>里面<strong>根本没有 <code>B</code></strong>
-              ！它是一块水泥浇死的硬地板——哪怕你把 Bagging 堆到 10 万棵树，只要两棵树之间的相关性{' '}
-              <code>ρ = 0.70</code>，总方差永远压缩不到单棵树的 70% 以下！
+              <strong>相关性硬地板 <code>ρ · σ²</code>：</strong>与树数 <code>B</code> 无关。若树间相关性 <code>ρ = 0.70</code>，即便堆砌十万棵树，总方差也永远无法压低至单树方差的 70% 以下。
             </li>
           </ul>
         </CalloutBox>
 
         <p>
-          怎么砸穿这块 <code>ρ · σ²</code> 硬地板？随机森林的做法简单到令人拍案叫绝：在<strong>每一个节点准备分裂时</strong>，不再把全部{' '}
-          <code>p</code> 个特征摊在桌面上任挑，而是<strong>临时随机盲抽 <code>m</code> 个候选特征</strong>（工程默认通常是回归{' '}
-          <code>m ≈ p / 3</code>、分类 <code>m ≈ √p</code>），强行规定这一刀只能从这 <code>m</code> 个里选！
-        </p>
-        <p>
-          算一下就知道有多狠：平均有 <code>(p − m) / p</code> 的切分干脆把那个“超级霸屏特征”蒙住了眼睛，逼着决策树去挖掘其他原本没机会登台的次强特征与替补线索。结果每棵树长得各具特色，树间相关性{' '}
-          <code>ρ</code> 应声骤降，一锤砸穿了纯 Bagging 的方差地板！
+          <strong>随机森林（Random Forest）</strong>的突破极为简洁：在<strong>每次节点分裂时</strong>仅从全部 <code>p</code> 个特征中随机抽取 <code>m</code> 个候选特征（典型默认：回归 <code>m ≈ p / 3</code>，分类 <code>m ≈ √p</code>）。平均有 <code>(p − m) / p</code> 比例的切分会屏蔽强主导特征，迫使树挖掘次强与替代线索，从而压低树间相关性 <code>ρ</code>、下移方差地板。同时缩小 <code>m</code> 会略微抬高单棵树的偏差，因此本质上构成了“单树偏差 vs 树间相关性”的精细权衡。
         </p>
 
         <div className="data-table-wrap">
@@ -146,20 +102,20 @@ export const lesson04: LessonDefinition = {
             <thead>
               <tr>
                 <th>模型结构</th>
-                <th>单棵树形态</th>
-                <th>每次分裂看的候选特征</th>
+                <th>单树形态</th>
+                <th>每节点候选特征</th>
                 <th>树间相关性 ρ</th>
-                <th>集成方差极限 (B → ∞)</th>
-                <th>增大树数 B 会否过拟合？</th>
+                <th>方差极限 (B → ∞)</th>
+                <th>增 B 会否反弹过拟合？</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>单棵未剪枝深树</td>
-                <td>深树（低偏差、极高方差）</td>
+                <td>低偏差、极高方差</td>
                 <td>全部 p 个</td>
-                <td>—（仅 1 棵）</td>
-                <td>σ²（毫无保护）</td>
+                <td>—</td>
+                <td>σ²</td>
                 <td>—</td>
               </tr>
               <tr>
@@ -167,16 +123,16 @@ export const lesson04: LessonDefinition = {
                 <td>B 棵深树并行平均</td>
                 <td>全部 p 个 (m = p)</td>
                 <td>偏高（强特征垄断）</td>
-                <td>卡死在较高的 ρ_bag · σ²</td>
-                <td>不会随 B 反弹，趋于平稳</td>
+                <td>较高的 ρ_bag · σ²</td>
+                <td>否，趋于平稳平台</td>
               </tr>
               <tr>
                 <td>随机森林 (RF)</td>
                 <td>B 棵深树并行平均</td>
-                <td>每节点随机 m &lt; p 个</td>
-                <td>显著降低 (ρ_rf &lt; ρ_bag)</td>
-                <td>压低至更低的 ρ_rf · σ²</td>
-                <td>不会随 B 反弹，趋于平稳</td>
+                <td>每节点随机 m &lt; p</td>
+                <td>显著压低</td>
+                <td>更低的 ρ_rf · σ²</td>
+                <td>否，趋于平稳平台</td>
               </tr>
             </tbody>
           </table>
@@ -184,88 +140,45 @@ export const lesson04: LessonDefinition = {
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手实验室：亲眼看多特征去相关、方差地板与投票反转</h2>
+        <h2>3. 架构与曲线图解：Bootstrap 抽样、随机子空间与方差地板</h2>
         <p>
-          下面的模拟器由真实的多特征 CART 决策树与 Bootstrap 引擎实时计算（绝无假曲线）。建议按这 3 步把直觉彻底锁死：
+          以下两张图拆解有放回抽样与每节点特征屏蔽的并行结构，并以精确曲线对比高相关 Bagging 与去相关随机森林的方差下界。
         </p>
-        <ol>
-          <li>
-            <strong>第一步（见证去相关降地板）：</strong>默认从退化的纯 Bagging 起步（<code>m = p = 16</code>、<code>B = 15</code>）。把树数量拉到 <code>40~60</code>、把 <code>m</code> 调至 <code>4~6</code>，看蓝线（随机森林）大幅甩开橙线（Bagging），相关性 <code>ρ̂</code> 骤降并代入下方公式台！
-          </li>
-          <li>
-            <strong>第二步（亲手触发两大反例）：</strong>把数据场景切换为「少而精核心特征 (p=6 · Boston 类反例)」（会自动把{' '}
-            <code>m</code> 设为 <code>2</code>，也可拉到 <code>1</code>）——亲眼看随机森林被纯 Bagging 反杀！接着试着把「单棵树最大深度 maxDepth」拖到{' '}
-            <code>2</code>，感受为什么平均再多浅树也救不了高偏差。
-          </li>
-          <li>
-            <strong>第三步（玩转投票反转器）：</strong>查看底部的「ISLP 习题 5 分类聚合反转器」，拖动判定阈值 <code>τ</code>，亲眼验证
-            6 票支持正类的硬投票为什么会和 <code>0.45</code> 的平均概率打出完全相反的结论。
-          </li>
-        </ol>
-
-        <Sim04BaggingForest />
+        <Fig04BaggingForest />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 反洗脑重灾区：戳破关于随机森林的三大流行迷思</h2>
-        <p>
-          因为随机森林开箱即用、表现稳健，市面上流传着不少以偏概全的“神化口号”。真正用好树模型，必须牢记以下三条一手教材反复强调的边界：
-        </p>
+        <h2>4. 边界与实证反例：理清随机森林的三项误读</h2>
 
-        <CalloutBox kind="pitfall" title="反洗脑红线一：“随机森林树越多越不会过拟合”——请千万别把这句话读歪了！">
+        <CalloutBox kind="case" title="实证案例：ISLP Boston 房价实验——随机森林（20.04）败给纯 Bagging（14.63）">
           <p>
-            教材说“增大树数 <code>B</code> 不会导致 Bagging/RF 过拟合”，精确含义<strong>仅仅是指</strong>：因各树并行独立，随机平均项 <code>((1 − ρ) / B) · σ²</code> 会随 <code>B</code> 增大平稳衰减到 <code>0</code>。
-          </p>
-          <p>
-            因此测试误差不会像第 5 课 GBDT 那样抬头反弹（ISLP <code>Boston</code> 中 <code>B = 100 → 500</code> 时 MSE 从 <code>14.63</code> 稳停在 <code>14.61</code>）。
-          </p>
-          <p>
-            但这<strong>绝不等于</strong>“随机森林永远不会过拟合”，更不等于误差能降到 0：
+            随机森林并非在任何数据集上都优于纯 Bagging，<code>m</code> 的最优取值取决于信号分布结构：
           </p>
           <ul>
             <li>
-              每棵未剪枝深树本身都在死记硬背训练噪声，平均之后依然保留了 <code>ρ · σ²</code> 的残余方差和不可约噪声下界{' '}
-              <code>Var(ε)</code>；在极低信噪比（有用信号很弱、杂音很吵）的强噪声表格上，不限制单树深度或叶子最小样本数，随机森林依然会过拟合！
+              <strong>高维强冗余（<code>Khan</code> 基因集，<code>p = 500</code>，ISLP Fig. 8.10）：</strong><code>m = √p ≈ 22</code> 大幅胜过 <code>m = p/2</code> 与纯 Bagging。
             </li>
             <li>
-              <strong>OOB 的有限样本与结构边界：</strong>ISLP <code>Heart</code>（Fig. 8.8）中 OOB 略低于测试集纯属有限样本偶然波动（“by chance”）；若存在时间自相关或实体聚类，随机 Bootstrap 会跨袋泄密（见第 8 课）。
+              <strong>低维强集中（<code>Boston</code> 房价，<code>p = 12</code>）：</strong>单棵剪枝树测试 MSE 为 <strong>28.07</strong>，纯 Bagging（<code>m = 12</code>）降至 <strong>14.63</strong>（<code>B=500</code> 稳于 <code>14.61</code>），而设 <code>m = 6</code> 的随机森林反而恶化至 <strong>20.04</strong>。
             </li>
           </ul>
+          <p>
+            根源在于 <code>Boston</code> 中仅 <code>lstat</code>（0.369）与 <code>rm</code>（0.334）两列就承载了超 70% 的信号。强行把候选特征减半虽压低了 <code>ρ</code>，却令大量关键分裂抽不到核心变量，注入了更大的单树偏差。因此 <code>m</code> 必须视作超参数经验证集选定。
+          </p>
         </CalloutBox>
 
-        <CalloutBox kind="case" title="真实反例二：ISLP Boston 房价惨案——随机森林（20.04）竟大败给纯 Bagging（14.63）！">
-          <p>
-            很多人背诵“随机森林一定比 Bagging 强”，但斯坦福教材 ISLP 第 8 章实验亲手给出了响亮打脸：
-          </p>
+        <CalloutBox kind="boundary" title="三项关键使用边界：不随 B 反弹 ≠ 不会过拟合">
           <ul>
             <li>
-              在拥有 <code>p = 500</code> 个高度相关基因特征的 <code>Khan</code> 数据集上（ISLP Fig. 8.10），随机森林（
-              <code>m = √p ≈ 22</code>）的确大幅碾压 <code>m = p/2</code> 与纯 Bagging（<code>m = p</code>）。
+              <strong>“增 B 不过拟合”的精确含义：</strong>仅指测试误差随 <code>B</code> 增大平稳收敛到平台，不会像第 5 课 GBDT 那样抬头反弹；但深树记忆噪声形成的残余方差 <code>ρ · σ²</code> 与不可约下界 <code>Var(ε)</code> 永不归零。低信噪比下不控深或叶样本下限仍会过拟合；此外有限样本下 OOB 存在随机波动——ISLP <code>Heart</code> Fig. 8.8 中 OOB 略低于测试误差纯属偶然，而时间序列与实体聚类数据更会直接破坏 OOB 的独立前提（第 8 课详述）。
             </li>
             <li>
-              但在仅有 <code>p = 12</code> 个特征的 <code>Boston</code> 房价数据上：单棵剪枝树测试 MSE 为{' '}
-              <strong>28.07</strong>，纯 Bagging（<code>m = 12</code>）暴降至 <strong>14.63</strong>，而设{' '}
-              <code>m = 6</code> 的随机森林测试 MSE 竟然飙回 <strong>20.04</strong>，大幅惨败！
+              <strong>硬投票 vs 平均概率结论反转（ISLP Ch.8 Ex.5）：</strong>10 棵树预测正类概率为 <code>[0.10, 0.15, 0.20, 0.20, 0.55, 0.60, 0.60, 0.65, 0.70, 0.75]</code>——多数硬投票（6/10 &gt; 0.5）判正类，而平均概率仅为 <code>0.45 &lt; 0.5</code> 判负类。硬投票丢弃了置信度幅值，风控与定价决策应优先聚合平均概率。
+            </li>
+            <li>
+              <strong>降方差器的结构分工：</strong>随机森林依赖深树保证低偏差、再靠平均降方差；若单树受限过浅导致高偏差欠拟合，并行平均无法修复，必须转向下一课的 GBDT 串行纠偏。
             </li>
           </ul>
-          <p>
-            原因一针见血：<code>Boston</code> 中 <code>lstat</code>（0.369）与 <code>rm</code>（0.334）两列扛走超 70% 信号。
-          </p>
-          <p>
-            把候选特征砍半让一半节点抽不到核心变量，虽然降低了 <code>ρ</code>，却注入巨大<strong>额外偏差（Bias）</strong>！因此 <code>m</code> 必须靠验证集调优，切忌盲背默认公式。
-          </p>
-        </CalloutBox>
-
-        <CalloutBox kind="boundary" title="反例三：ISLP 第 8 章习题 5 投票反转 & “降方差器”的能力边界">
-          <p>
-            <strong>分类聚合反转（ISLP Ch.8 Ex.5）：</strong>10 棵树正类概率为 <code>0.10, 0.15, 0.20, 0.20, 0.55, 0.60, 0.60, 0.65, 0.70, 0.75</code>。
-          </p>
-          <p>
-            按<strong>多数硬投票</strong>（&gt;0.5）有 6 票判正类（1）；按<strong>平均概率</strong>仅 <code>0.45 &lt; 0.5</code> 判负类（0）！硬投票丢掉了置信度轻重，业务决策应优先聚合平均概率。
-          </p>
-          <p>
-            <strong>分工边界（预告第 5 课）：</strong>Bagging/RF 是<strong>“降方差器”</strong>，依赖深树低偏差。若瓶颈是浅树欠拟合（高偏差），平均一万棵浅树也救不回来——必须换用下一课的 <strong>GBDT 串行残差接力</strong>。
-          </p>
         </CalloutBox>
       </section>
     </>
@@ -333,17 +246,17 @@ export const lesson04: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '纯 Bagging 误差卡死不是因为 B 过大反弹过拟合，而是受限于相关集成方差硬地板 ρ·σ²！',
-        2: '不对！Bagging 和随机森林同样采用 Bootstrap 抽样，每棵树都覆盖约 63.2% 的唯一训练样本、留下约 36.8% 做 OOB。',
-        3: '恰恰相反！随机森林依赖未剪枝的深树保持低偏差，深度为 1 的树桩会造成严重高偏差欠拟合。',
+        0: '纯 Bagging 误差停滞并非因 B 增大反弹过拟合，而是受限于相关集成方差地板 ρ·σ²。',
+        2: 'Bagging 与随机森林采用相同的 Bootstrap 抽样，均覆盖约 63.2% 唯一样本、留出约 36.8% 做 OOB。',
+        3: '随机森林依赖深树保持低偏差，决策树桩会引入严重高偏差。',
       },
       intuitionExplanation:
-        '根据相关集成方差公式 Var = ρ·σ² + ((1−ρ)/B)·σ²，增加树数 B 只能消除后一项；面对强主导特征，Bagging 的树高度雷同（ρ 很大），堆 2,000 棵树也击不穿 ρ·σ² 硬地板。随机森林在每次节点切分屏蔽 (p−m)/p 比例的特征，迫使树挖掘替补信号，从根源拉低 ρ。',
+        '在 Var = ρ·σ² + ((1−ρ)/B)·σ² 中，增大 B 仅消去第二项；随机森林通过每节点随机屏蔽特征降低树间相关性 ρ，从而实质下移硬地板 ρ·σ²。',
     },
     {
       id: 'q2-rf-no-overfit-myth',
       prompt:
-        '团队里有同事自信地说：“教科书都写着随机森林树越多越不会过拟合，所以我们不用管噪声、也不用调 max_depth 或 max_features，直接开 5,000 棵无限深随机森林，测试误差就能无限逼近 0！”哪一项反驳最精准？',
+        '同事认为“随机森林树越多越不会过拟合，直接开 5,000 棵无限深树就能让测试误差逼近 0”。最精准的反驳是？',
       options: [
         '说得不对，只要树数 B 超过 500，随机森林的方差就会按 B 线性爆炸',
         '不随 B 反弹仅指随机抽样平均项 ((1−ρ)/B)·σ² 趋于 0 而测试误差收敛到平稳平台；单树拟合噪声导致的残余地板 ρ·σ² 与不可约噪声 Var(ε) 永远不会归零',
@@ -352,17 +265,17 @@ export const lesson04: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '并行平均多棵独立自助树不会让方差随 B 爆炸，测试误差会趋于平稳而非线性飙升。',
-        2: '不随 B 反弹是并行平均结构的性质，和是否用 L1 损失无关。',
-        3: '违背了统计学习铁律：任何模型的期望测试 MSE 都永远无法突破不可约噪声下界 Var(ε)，且相关树还存在 ρ·σ² 地板。',
+        0: '并行平均独立自助树不会令方差随 B 爆炸，误差会平稳收敛。',
+        2: '随 B 平稳收敛是并行平均结构的性质，与损失函数无关。',
+        3: '任何模型都无法在测试集上突破不可约下界 Var(ε)，且相关树还存在 ρ·σ² 残余方差。',
       },
       intuitionExplanation:
-        '“B 越大不会引起随机森林过拟合”准确含义是：测试误差随 B 增大平稳收敛到平台，不会像 Boosting 那样抬头回升。但它绝不是“免过拟合金牌”或“零误差神器”——高噪声下深树依然在记忆噪声，相关地板 ρ·σ² 与不可约误差 Var(ε) 都会牢牢托住测试误差底线。',
+        '“不随 B 过拟合”仅意味着测试误差趋于平台而非像 Boosting 那样抬头反弹；单树记忆噪声的残余方差与不可约噪声下界始终存在。',
     },
     {
       id: 'q3-boston-counterexample',
       prompt:
-        '你在一个只有 10 个特征的房价数据集上建模，已知其中 2 个核心特征贡献了超过 75% 的真实预测信号。你把纯 Bagging（m = 10）改成激进的随机森林（m = 2），结果测试 MSE 反而从 14.6 暴涨到 20.0！最可能发生了什么？',
+        '在仅有 10 个特征、其中 2 列承载超 75% 信号的房价数据上，将纯 Bagging（m = 10）改为随机森林（m = 2），测试 MSE 反从 14.6 升至 20.0。最可能的原因是？',
       options: [
         '样本量太少导致 Bootstrap 漏掉了 90% 的训练数据',
         'm = 2 导致大量节点分裂压根抽不到那 2 个核心特征，虽然降低了树间相关性 ρ，但给单棵树注入了过大的偏差（ISLP Boston 经典反例）',
@@ -371,17 +284,17 @@ export const lesson04: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: 'Bootstrap 留出比例只取决于样本量 n，约 36.8%，与候选特征数 m 无关。',
-        2: '随机森林完全支持回归（默认 m ≈ p/3）与分类（默认 m ≈ √p）。',
-        3: 'OOB 只是评估误差的副产品，开关 OOB 根本不会改变树本身的训练结果。',
+        0: 'Bootstrap 袋外比例仅取决于样本量 n（约 36.8%），与 m 无关。',
+        2: '随机森林同样适用于回归任务。',
+        3: 'OOB 仅为评估副产品，不影响模型训练。',
       },
       intuitionExplanation:
-        '这正是 ISLP Boston 房价实验（Bagging 14.63 vs RF m=6 20.04）的经典警示：缩小 m 是一把双刃剑——一方面降相关性 ρ（降方差），另一方面会频繁屏蔽关键特征（增偏差）。在特征总数不多且信号高度集中的数据集上，激进缩小 m 会得不偿失，必须把 m 当作超参数来验证！',
+        '缩小 m 在降相关性 ρ 的同时会屏蔽核心特征、推高单树偏差；低维强信号集中场景下需经验证集调优 m，不可盲套默认公式。',
     },
     {
       id: 'q4-vote-vs-prob',
       prompt:
-        '在医疗高风险筛查中，10 棵随机森林树对一位患者输出患病概率为：[0.10, 0.15, 0.20, 0.20, 0.55, 0.60, 0.60, 0.65, 0.70, 0.75]（ISLP 第 8 章习题 5）。关于两种聚合方式，以下哪项判断正确？',
+        '10 棵随机森林树对某患者输出患病概率：[0.10, 0.15, 0.20, 0.20, 0.55, 0.60, 0.60, 0.65, 0.70, 0.75]（ISLP Ch.8 Ex.5）。哪项判断正确？',
       options: [
         '两种方法一定给出相同结果，因为超过半数的树都大于 0.5',
         '多数硬投票（6/10 > 0.5）判为正类，而平均概率法（均值 0.45 < 0.5）判为负类；平均概率保留了各棵树的置信度强弱信息，更适合配合业务风险阈值决策',
@@ -390,12 +303,12 @@ export const lesson04: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '算一笔总账：10 个数相加是 4.50，平均值只有 0.45 < 0.5，直接和多数投票的“6/10 正类”打架！',
-        2: '注意不要只看后 6 棵树！把 10 个数全加起来除以 10：(0.10+0.15+0.20+0.20+0.55+0.60+0.60+0.65+0.70+0.75)/10 = 0.45。',
-        3: '即使树数量再多，只要各树概率分布偏斜不对称（如一边微弱过线、另一边极度笃定），硬投票与平均概率仍会给出相反判决。',
+        0: '10 个概率之和为 4.50，均值为 0.45 < 0.5，与多数硬投票结论相反。',
+        2: '需对全部 10 棵树取均值（4.50 / 10 = 0.45），不可只算大于 0.5 的 6 棵。',
+        3: '只要概率分布不对称，增加树数也无法消除硬投票与平均概率的分歧。',
       },
       intuitionExplanation:
-        '硬投票把“0.55（几乎在猜）”和“0.10（九成把握是负类）”都粗暴折算成等重的 1 票，丢失了关键置信度信息；平均概率完整保留了每棵树的把握程度（均值 0.45），且支持后续根据漏诊/误诊代价灵活调整判定阈值 τ。',
+        '硬投票将 0.55 与 0.10 折算为等权 1 票而丢弃置信度强弱；平均概率保留完整幅度信息，并支持按非对称代价设定业务阈值。',
     },
   ],
 };

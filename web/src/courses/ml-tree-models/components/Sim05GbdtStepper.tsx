@@ -446,18 +446,27 @@ export function Sim05GbdtStepper() {
       },
     ];
 
-    const verticalGuides: VerticalGuide[] = [
-      {
-        xIndex: stepperResult.bestTestStep,
-        label: `最佳测试 m*=${stepperResult.bestTestStep}`,
-        color: 'var(--accent-positive)',
-      },
-      {
-        xIndex: safeStep,
-        label: `当前 m=${safeStep}`,
-        color: 'var(--accent-warning)',
-      },
-    ];
+    const verticalGuides: VerticalGuide[] =
+      safeStep === stepperResult.bestTestStep
+        ? [
+            {
+              xIndex: safeStep,
+              label: `当前 m = 最佳 m* = ${safeStep}`,
+              color: 'var(--accent-positive)',
+            },
+          ]
+        : [
+            {
+              xIndex: stepperResult.bestTestStep,
+              label: `最佳测试 m*=${stepperResult.bestTestStep}`,
+              color: 'var(--accent-positive)',
+            },
+            {
+              xIndex: safeStep,
+              label: `当前 m=${safeStep}`,
+              color: 'var(--accent-warning)',
+            },
+          ];
 
     return { series, verticalGuides };
   }, [stepperResult, safeStep, learningRate]);

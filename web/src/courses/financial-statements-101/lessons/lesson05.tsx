@@ -1,26 +1,27 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim05CashFlowFcf } from '../components/Sim05CashFlowFcf';
+import { Fig05CashFlowFcf } from '../components/Fig05CashFlowFcf';
 
 export const lesson05: LessonDefinition = {
   id: 'lesson-05-cash-flow-fcf',
   number: 5,
   shortTitle: '现金流画像与 FCF',
-  title: '第 5 课：现金流量表与自由现金流 FCF——企业生命周期 8 种画像与准则幻觉',
+  title: '第 5 课：现金流量表与自由现金流 FCF——企业生命周期画像与准则差异',
   tagline:
-    '净利润可以靠会计估计修饰，现金流量表上的（CFO, CFI, CFF）三个正负号却把一家公司处于“青春期、印钞期还是濒死变卖家产期”暴露无遗。',
+    '净利润受会计估计影响，而经营、投资、筹资三段现金流的正负组合直接刻画了企业所处的生命周期与资金来源。',
   estimatedMinutes: 17,
   coreTakeaway:
-    '经营（CFO）、投资（CFI）、筹资（CFF）三段现金流的 8 种正负号组合精准刻画企业生命周期；企业自由现金流 FCFF 与股权自由现金流 FCFE 有着严格的代数等价桥梁，切忌把“砍掉维保投资”或 IFRS（IAS 7）重分类制造的假 FCF 当作真金白银。',
+    '（CFO, CFI, CFF）的 8 种符号组合对应不同的企业成长与偿债阶段；企业自由现金流 FCFF 与股权自由现金流 FCFE 存在严格的代数转换桥梁，分析时须警惕削减维保开支与 IFRS（IAS 7）利息重分类制造的失真。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 把企业当成一个人：三段现金流的正负号就是它的“体检 X 光片”</h2>
+        <h2>1. 三段现金流的八种生命周期组合</h2>
         <p>
-          现金流量表把公司银行卡里一年进出的所有真金白银分成三大板块：<strong>经营活动（CFO）</strong>靠主业卖货赚的钱；<strong>投资活动（CFI）</strong>买厂房设备或变卖资产的钱；<strong>筹资活动（CFF）</strong>找银行借钱、发股票或还债分红的钱。
+          现金流量表将全年现金收支划分为三大板块：<strong>经营活动（CFO）</strong>记录主业收现，<strong>投资活动（CFI）</strong>记录资本开支与资产处置，<strong>筹资活动（CFF）</strong>记录举债、发股、还债与分红。
         </p>
         <p>
-          每一段只有“净流入（+）”或“净流出（-）”两种可能，合起来一共 <code>2 × 2 × 2 = 8</code> 种组合——记住下面这 4 种最经典的生命周期画像，扫一眼就能给任何公司定性：
+          三段各有净流入（+）或净流出（-）两种状态，共构成 <code>2³ = 8</code> 种组合。以下四类画像覆盖了绝大多数上市公司的典型阶段：
         </p>
 
         <div className="data-table-wrap">
@@ -28,35 +29,35 @@ export const lesson05: LessonDefinition = {
             <thead>
               <tr>
                 <th>(CFO, CFI, CFF)</th>
-                <th>企业生命周期画像</th>
-                <th>大白话解读</th>
-                <th>核心排雷重点</th>
+                <th>生命周期阶段</th>
+                <th>资金流向特征</th>
+                <th>核心核查点</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td className="mono"><strong>(+, -, -)</strong></td>
-                <td><strong>成熟现金牛（Cash Cow）</strong></td>
-                <td>主业猛赚现金，投点钱维护产能，剩下的拿去还债、分红、回购</td>
-                <td>查是否靠砍掉维护性 CapEx 伪装高 FCF</td>
+                <td><strong>成熟现金牛</strong></td>
+                <td>主业稳定产现，适度投入维护产能，余款用于还债、分红或回购</td>
+                <td>核查是否靠削减维护性 CapEx 虚增 FCF</td>
               </tr>
               <tr>
                 <td className="mono"><strong>(+, -, +)</strong></td>
-                <td><strong>高速扩张成长期</strong></td>
-                <td>主业已经赚钱，但建新厂并购胃口更大，还得外部借钱/募资补缺口</td>
-                <td>盯紧 ROIC &gt; WACC，别越扩越亏</td>
+                <td><strong>扩张成长期</strong></td>
+                <td>主业已正向造血，但扩产与并购需求更大，仍须外部融资补足</td>
+                <td>核查新增资本回报 ROIC 是否高于 WACC</td>
               </tr>
               <tr>
                 <td className="mono"><strong>(-, -, +)</strong></td>
-                <td><strong>初创烧钱建设期</strong></td>
-                <td>主业还没盈利、同时砸钱建基础设施，全靠融资输血续命</td>
-                <td>一旦融资窗口关闭，现金还能烧几个月？</td>
+                <td><strong>初创投入期</strong></td>
+                <td>主业尚未盈利且持续资本开支，现金流依赖外部股权或债权输血</td>
+                <td>测算融资窗口收紧时的现金跑道月数</td>
               </tr>
               <tr>
                 <td className="mono"><strong>(-, +, +) / (-, +, -)</strong></td>
                 <td><strong>困境续命 / 清算缩表</strong></td>
-                <td>主业持续失血，被迫贱卖资产或子公司（CFI&gt;0）来凑钱借新还旧或被债主划走还债</td>
-                <td>极高危信号：资产卖光之日就是违约之时</td>
+                <td>主业持续失血，被迫变卖资产或子公司（CFI &gt; 0）维持运转或还债</td>
+                <td>高危信号：可售资产耗尽即面临违约</td>
               </tr>
             </tbody>
           </table>
@@ -64,12 +65,9 @@ export const lesson05: LessonDefinition = {
       </section>
 
       <section className="lesson-section">
-        <h2>2. 自由现金流到底“自由”在哪？分清 FCFF 与 FCFE 两条精确公式</h2>
+        <h2>2. 分清自由现金流的两个口径：FCFF 与 FCFE</h2>
         <p>
-          很多人听过“自由现金流 FCF = CFO − CapEx”，但一做正式估值模型就搞混：这算出来的到底属于<strong>全体资本提供者（债主 + 股东）</strong>，还是只属于<strong>股东自己</strong>？
-        </p>
-        <p>
-          看清 US GAAP 下的关键细节：<strong>GAAP 已经提前把“税后现金利息”从 CFO 里扣掉了！</strong>因此两条严谨口径必须严格区分：
+          实务中常把 <code>CFO − CapEx</code> 统称为自由现金流，但在正式估值时必须明确现金流归属全体资本提供者还是仅归属股东。关键在于 <strong>US GAAP 已将税后现金利息提前计入 CFO 扣减</strong>，因此两条公式严格区分：
         </p>
         <div className="compare-grid">
           <div className="compare-card">
@@ -83,12 +81,12 @@ export const lesson05: LessonDefinition = {
               &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;≡ CFO + Interest(1 − t) − CapEx
             </p>
             <p style={{ fontSize: '0.83rem', marginBottom: 0 }}>
-              只有当公司完全无债（<code>Interest = 0</code>）时，<code>CFO − CapEx</code> 才刚好等于 <code>FCFF</code>；估值时搭配企业综合融资成本 <strong>WACC</strong>（第 7 课详拆）。
+              仅当公司无有息负债（<code>Interest = 0</code>）时，<code>CFO − CapEx</code> 才等于 <code>FCFF</code>；估值时须匹配综合资本成本 <strong>WACC</strong>（第 7 课）。
             </p>
           </div>
           <div className="compare-card">
             <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-primary)' }}>
-              ② 股权自由现金流 FCFE（归股东自己）
+              ② 股权自由现金流 FCFE（归股东）
             </h4>
             <p className="mono" style={{ fontSize: '0.8rem', marginBottom: '0.4rem' }}>
               FCFE = FCFF − Interest(1 − t) + NetBorrowing
@@ -97,56 +95,42 @@ export const lesson05: LessonDefinition = {
               &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;≡ CFO − CapEx + NetBorrowing
             </p>
             <p style={{ fontSize: '0.83rem', marginBottom: 0 }}>
-              付完债主利息、买完必要设备、加上净借新还旧后真正能拿去分红回购的钱；估值时搭配股东要求回报率 <strong>kₑ</strong>（第 7 课详拆）。
+              扣除债务利息与资本开支、加计净新增借款后可供分红与回购的现金；估值时须匹配股权成本 <strong>kₑ</strong>（第 7 课）。
             </p>
           </div>
         </div>
-      </section>
-
-      <section className="lesson-section">
-        <h2>3. 动手实验室：8 种生命周期切换 + 抓出“砍维保借钱分红”的伪现金牛</h2>
         <p>
-          在下面实验室里，点击顶部 8 张画像卡片可以一秒体会不同生命阶段企业的现金流结构；默认载入的是一家靠停掉设备维护、偷偷借债发高股息的“伪现金牛”：
+          此外，对于依靠连续收购替代研发的企业，并购支出记在 CFI 而非传统 CapEx，直接套用 <code>CFO − CapEx</code> 会系统性高估真实自由现金流。
         </p>
-        <ol>
-          <li>
-            <strong>观察双路径 0 误差校验：</strong>在「8 种画像与 FCFF/FCFE 诊断」标签拖动任何滑块，底部都会同步展示从 <code>EBIT(1-t)</code> 和从 <code>CFO</code> 两条路算出的 FCFF，两者代数误差严格为 <code>0</code>。
-          </li>
-          <li>
-            <strong>切换「GAAP vs IFRS (IAS 7) &amp; 雷曼案」标签：</strong>一键切换 US GAAP 与国际会计准则，亲眼看 <code>World-Wide Co.</code> 怎么仅靠挪动利息位置把表观 FCF 拉高 <code>+14%</code>！
-          </li>
-        </ol>
-
-        <Sim05CashFlowFcf />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 真实案例与准则边界：雷曼的假稳健、思科的 38 倍再投资与 IAS 7 魔术</h2>
+        <h2>3. 图解八种现金流画像与 FCF 跨准则口径桥接</h2>
+        <p>
+          以下两张图解完整呈现八类生命周期符号矩阵，并拆解 US GAAP 与 IFRS 利息重分类如何改变表观自由现金流。
+        </p>
 
-        <CalloutBox kind="case" title="2005–2007 雷曼兄弟：利润涨、现金多，为什么 2008 年还是破产？">
+        <Fig05CashFlowFcf />
+      </section>
+
+      <section className="lesson-section">
+        <h2>4. 真实案例与国际准则重分类边界</h2>
+
+        <CalloutBox kind="case" title="真实案例：2005–2007 雷曼兄弟盈利增长背后的持续经营失血">
           <p>
-            OpenStax《Financial Accounting》专门剖析了<strong>雷曼兄弟（Lehman Brothers）</strong>倒台前的财报：2005 至 2007 年雷曼净利润从 <strong>31 亿美元（$3.1B）稳健涨至 41 亿美元（$4.1B）</strong>，2007 年末账上现金看似高达 <strong>72 亿美元（$7.2B）</strong>。
+            2005 至 2007 年，<strong>雷曼兄弟（Lehman Brothers）</strong>账面净利润从 <strong>31 亿美元</strong>稳步增至 <strong>41 亿美元</strong>，2007 年末账面现金余额看似高达 <strong>72 亿美元</strong>。
           </p>
           <p>
-            但翻开现金流量表却是触目惊心的警报：雷曼的<strong>经营现金流与自由现金流连续多年巨额为负</strong>！新增现金全靠拿债券抵押向市场借的短期回购融资（Repo，并非股票回购）撑着，2008 年融资窗口一关当场倒闭。
-          </p>
-          <p>
-            同样要注意“广义再投资”盲区：<strong>思科（Cisco）</strong>现金流量表表面净 CapEx 只有 <strong>9,800 万美元（$98M）</strong>（$584M − $486M）。
-          </p>
-          <p>
-            但 Damodaran 加上研发资本化净增量与换股/现金并购支出（+$2,516M）后，思科真实净再投资高达 <strong>37.23 亿美元（$3,723M，表面数字的 38 倍！）</strong>。
+            但现金流量表早已发出明确警报：雷曼的<strong>经营现金流与自由现金流连续多年巨额为负</strong>。账面新增现金完全依靠以债券抵押的短期回购融资（Repo）滚动维系，2008 年市场融资窗口关闭后迅速破产。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="boundary" title="跨国必踩陷阱：国际准则 IAS 7 合法把 FCF 变胖 +14%">
+        <CalloutBox kind="boundary" title="跨准则边界：IFRS（IAS 7）利息重分类如何推高表观 FCF">
           <p>
-            对比美股与非美公司 FCF 时，务必检查附注里的利息分类！美国通用会计准则（<strong>US GAAP</strong>）死死把支付利息、收到利息与股息全锁在经营现金流 <code>CFO</code> 中。
+            跨国对比自由现金流前须核对利息归类。<strong>US GAAP</strong> 强制将支付利息、收到利息与股息全部计入经营现金流 <code>CFO</code>。
           </p>
           <p>
-            而国际会计准则第 7 号《现金流量表》准则（<strong>IFRS / IAS 7</strong>）允许公司把“支付利息”归入筹资 <code>CFF</code>、把“收到利息与股息”归入投资 <code>CFI</code>。
-          </p>
-          <p>
-            在教材 <code>World-Wide Co.</code> 案例中，一分钱现金也没多赚，仅凭 IFRS 挪动科目位置，表观 FCF 就从 <strong>$1.50M 暴增 14% 至 $1.71M</strong>！
+            而国际准则 <strong>IFRS（IAS 7）</strong>允许企业将支付利息划入筹资现金流 <code>CFF</code>、将收到的利息与股息划入投资现金流 <code>CFI</code>。在教材 <code>World-Wide Co.</code> 算例中，企业实际现金流分文未变，仅靠重分类就让表观 FCF 从 <strong>$1.50M 上升 14% 至 $1.71M</strong>。
           </p>
         </CalloutBox>
       </section>
@@ -199,78 +183,78 @@ export const lesson05: LessonDefinition = {
     {
       id: 'q1-lifecycle-distress',
       prompt:
-        '你打开一家传统制造上市公司的现金流量表，看到三行符号分别是：CFO = -3 亿元、CFI = +5 亿元（靠卖厂房和子公司）、CFF = -1.5 亿元（被银行划走还贷）。这家公司大概率处于什么状态？',
+        '某制造公司现金流量表显示：CFO = -3 亿元、CFI = +5 亿元（出售厂房与子公司）、CFF = -1.5 亿元（偿还贷款）。该公司最可能处于什么阶段？',
       options: [
-        '健康成熟现金牛，正在大举分红回馈股东',
-        '高速成长期独角兽，正在积极扩建产能',
-        '极高危的“清算偿债缩表期”——主业持续失血，只能被迫贱卖核心资产给债主还债',
-        '正在囤积战争现金储备准备发起跨国并购',
+        '成熟现金牛阶段，正大举回馈股东',
+        '高速成长期，正积极扩建产能',
+        '高危的清算缩表期——主业持续失血，被迫变卖核心资产偿还债务',
+        '现金储备积累期，准备发起跨国并购',
       ],
       correctIndex: 2,
       optionFeedback: {
-        0: '成熟现金牛是 (+, -, -)：主业自己赚钱、适度投资扩产、有余力还债分红。这家公司主业在赔钱，CFI 正数全是卖祖产得来的！',
-        1: '高速成长期是 (+, -, +) 或 (-, -, +)，投资现金流应该是负数（买地建厂），而不是靠卖厂凑钱。',
-        3: '囤现备战期通常三项都是正号 (+, +, +)，且主业造血 CFO > 0。',
+        0: '成熟现金牛应呈现 (+, -, -)，主业稳定产现而非依赖出售资产。',
+        1: '成长期通常表现为 (+, -, +) 或 (-, -, +)，投资现金流为负而非正。',
+        3: '现金积累期通常主业造血 CFO > 0，并非主业持续流出。',
       },
       intuitionExplanation:
-        '记住三段现金流口诀：CFI > 0 不是“投资赚钱了”，往往是“变卖固定资产或股权回血”！一旦主业 CFO < 0 又在靠卖资产还债（(-, +, -)），说明公司已经走进变卖家当度日的末期。',
+        'CFI > 0 往往来自处置固定资产或股权；当主业 CFO < 0 且依赖变卖资产偿债时，即呈现 (-, +, -) 的缩表末期特征。',
     },
     {
       id: 'q2-fcff-vs-cfo-capex',
       prompt:
-        '某美股公司（遵循 US GAAP）今年经营现金流 CFO = $1,000 万，资本开支 CapEx = $300 万，当期实际支付现金利息 $80 万（公司有效税率 25%）。请问该公司严格意义上的“企业自由现金流 FCFF”是多少？',
+        '某美股公司（遵循 US GAAP）经营现金流 CFO = $1,000 万，CapEx = $300 万，当期支付现金利息 $80 万（有效税率 25%）。严格口径下的企业自由现金流 FCFF 是多少？',
       options: [
-        '$700 万，因为永远等于 CFO − CapEx',
-        '$760 万——因为 US GAAP 的 CFO 已经提前扣掉了税后利息 $60 万 [80×(1-25%)]，计算归属全体股债投资人的 FCFF 必须加回这 $60 万',
-        '$620 万，还要再扣一次 $80 万利息',
-        '$1,000 万，计算 FCFF 不需要扣减 CapEx',
+        '$700 万，因为 FCFF 恒等于 CFO − CapEx',
+        '$760 万——US GAAP 的 CFO 已扣除税后利息 $60 万 [80×(1-25%)]，计算全体资本共享的 FCFF 须加回这 $60 万',
+        '$620 万，还需再扣一次 $80 万利息',
+        '$1,000 万，FCFF 无需扣减 CapEx',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '只有在公司“零负债、零利息”时，CFO − CapEx 才刚好等于 FCFF！有债公司在 US GAAP 下把税后利息扣在 CFO 里了，而 FCFF 是付利息之前的全体资本现金流。',
-        2: '再扣一次就等于把利息扣了两遍！',
-        3: '自由现金流必须扣除维持和扩张业务所需的 CapEx，否则就混淆了 CFO 和 FCF。',
+        0: '仅当企业零负债、零利息时，CFO − CapEx 才等于 FCFF；有息债务下须加回税后利息。',
+        2: '再扣一次会导致利息被重复扣减。',
+        3: '自由现金流必须扣除维持和扩张所需的资本开支 CapEx。',
       },
       intuitionExplanation:
-        '切勿把“CFO − CapEx”无条件当成万能公式！在 US GAAP 下，CFO − CapEx 其实是无新借债时的“股权现金流（已付完债主利息）”；要算出全公司共有的 FCFF 拿去配 WACC，必须把税后利息 $60 万加回来（$1,000 − $300 + $60 = $760 万）。',
+        'US GAAP 下的 CFO − CapEx 反映无新举债时的股权层面现金流；还原归属债主与股东共同的 FCFF 时，须加回税后利息 $60 万，得 $760 万。',
     },
     {
       id: 'q3-ias7-ifrs-illusion',
       prompt:
-        '你对比两家业务一模一样的高负债化工巨头：美国 A 公司按 US GAAP 编制报表，欧洲 B 公司按 IFRS（IAS 7）将全部巨额利息支出归入了筹资现金流 CFF。如果你直接用未经调整的“CFO − CapEx”比谁更赚钱，会发生什么偏差？',
+        '对比经营完全相同的两家高负债化工公司：美国 A 公司遵循 US GAAP，欧洲 B 公司按 IFRS（IAS 7）将全部利息支出归入筹资现金流 CFF。直接比较未经调整的“CFO − CapEx”会产生什么偏差？',
       options: [
-        '美国 A 公司的表面 FCF 会显得比欧洲 B 公司更高',
-        '欧洲 B 公司的表面 CFO 和 FCF 会凭空比 A 公司高出一大截（如 World-Wide Co. 案例平白高出 +14%），哪怕两家公司实际赚的现金分毫未差',
-        '两者完全不受影响，因为利息支出不涉及现金流动',
-        '欧洲 B 公司的净利润也会跟着同步暴涨 14%',
+        '美国 A 公司的表面 FCF 显得高于欧洲 B 公司',
+        '欧洲 B 公司的表面 CFO 与 FCF 会显著高于 A 公司（如 World-Wide Co. 高出 14%），而两者实际创造的现金完全相同',
+        '两者毫无差异，因为利息支出不涉及现金流动',
+        '欧洲 B 公司的净利润同步上升 14%',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '恰恰相反！美国 GAAP 强制把利息支出锁死在 CFO 里扣减，所以 A 公司的 CFO 看起来更小、更保守。',
-        2: '现金利息是实打实的现金流出，只是在三段现金流之间“搬了家”。',
-        3: 'IAS 7 只是现金流量表内部分类，不影响利润表上的净利润，也不改变总现金变动。',
+        0: '方向相反：US GAAP 强制把利息支出锁在 CFO 中扣减，因此 A 公司表面 CFO 更低。',
+        2: '现金利息属于真实资金流出，只是在三段现金流之间的归类不同。',
+        3: 'IAS 7 仅改变现金流量表内部归类，不影响净利润与总现金变动。',
       },
       intuitionExplanation:
-        '这就是为什么专业分析师做跨国同业对比时，从不盲信软件直接拉出来的“FCF”榜单——IFRS 允许把利息支出搬进 CFF，一秒钟就能让经营现金流和表面 FCF 显得漂亮得多，却没多赚一分钱！',
+        '跨国对比自由现金流前须统一利息分类口径，否则 IFRS 下归入 CFF 的利息支出会让表观 CFO 与 FCF 系统性虚高。',
     },
     {
       id: 'q4-fake-cash-cow-capex',
       prompt:
-        '新任 CEO 上任后大砍工厂设备更新维护开支（把 CapEx 从每年必需的 8,000 万压到 2,000 万），同时借入 4,000 万新债，用来维持每年 1.1 亿的高额分红与回购，对外宣称自己是“高股息现金牛”。最贴切的排雷结论是？',
+        '某公司管理层将年度设备维护 CapEx 从必需的 8,000 万压低至 2,000 万，同时净增 4,000 万新债，以维持 1.1 亿元分红与回购。最恰当的诊断是什么？',
       options: [
-        '确实是管理有方的真现金牛，帮股东省下了 6,000 万开支',
-        '这是典型的“伪现金牛”陷阱：一边吃设备老化老本透支未来产能（CapEx < 维护底线），一边偷偷借债发分红，不可持续',
-        '只要账上还有银行现金能把 1.1 亿分红发出去，就说明公司非常健康',
-        '只要 CFF 是负数，就能证明分红全由主业盈利覆盖',
+        '高效的现金牛，为股东节约了 6,000 万开支',
+        '不可持续的伪现金牛：既透支了设备维保底座（CapEx 低于维护底线），又依赖借债支撑分红',
+        '只要账面现金足够发出 1.1 亿元分红，即证明财务稳健',
+        '只要 CFF 为负，即证明分红完全来自主业造血',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '省掉必需的机器保养费就像为了今年多存钱而十年不给汽车换机油，短期好看，后面等着引擎报废大修吧！',
-        2: '借新债发分红短期确实能发出钱，但这等价于拿未来的债务买今天的虚假高股息率。',
-        3: '判断分红是否可持续，必须比较“真实 FCFF（含足额维护 CapEx）”是否 ≥ “分红 + 回购总额”。',
+        0: '削减必需的维护性资本开支只是透支未来产能，后续将面临设备老化与更大规模的更新支出。',
+        2: '举债维持高派息等于用未来偿债义务换取当期股息率，缺乏可持续性。',
+        3: '判断派息可持续性须核查包含足额维护 CapEx 后的真实 FCFF 是否覆盖分红与回购总额。',
       },
       intuitionExplanation:
-        '遇到异常高股息或突然飙升的自由现金流，先问一句“CapEx 跌破折旧与历史维护水平了吗？净借款增加发分红了吗？”——这两问能帮你躲开绝大多数消费与传统工业股的高股息价值陷阱。',
+        '面对异常飙升的 FCF 或高股息率，须同步核对 CapEx 是否跌破折旧与历史维保水平，以及是否出现净举债派息。',
     },
   ],
 };

@@ -12,12 +12,12 @@ import { lesson10 } from './lessons/lesson10';
 
 export const moneyRatesMacroCourse: CourseDefinition = {
   slug: 'money-rates-macro',
-  title: '货币、利率与经济机器 · 互动实验室',
-  subtitle: '从商业银行“放贷造钱”到国债利率暴跌与美元潮汐：用 10 个真实数学实验室打通金融宏观底层地基',
+  title: '货币、利率与经济机器 · 图解与互动课',
+  subtitle: '从商业银行“放贷造钱”到国债利率暴跌与美元潮汐：精选 4 个核心互动模拟 + 6 节多维度图解，打通金融宏观底层地基',
   description:
-    '专为零金融基础学习者打造。基于英格兰银行、美联储与 OpenStax 完整官方一手文献，不靠口号与宏大叙事——通过 10 个纯 TypeScript 会计恒等式与金融数学引擎驱动的交互实验室，亲手推演银行记账造币、30 年复利通胀与名义税负吞噬、利率折现万有引力、美联储政策利率走廊、2023 硅谷银行国债暴亏崩盘、收益率曲线倒挂（Probit 概率）衰退预警、债务通缩陷阱、利率 vs 增速（r vs g）国债雪球、新兴市场外债汇率错配与家庭资产负债表抗震体检。',
+    '专为零金融基础学习者打造。基于英格兰银行、美联储与 OpenStax 完整官方一手文献，不靠口号与宏大叙事——以精选 4 个纯 TypeScript 金融数学互动模拟（通胀费雪与名义税负、利率折现万有引力、2023 硅谷银行久期凸性爆雷、收益率曲线 Probit 衰退预警）配合 6 节多维度结构与数据图解（放贷创币与 1/rr 奇点、充裕准备金走廊、信用去杠杆双闭环、r vs g 债务雪球、不可能三角与外债错配、宏观四象限与家庭三层防线），系统建立宏观与利率直觉。',
   audience: '零金融基础 · 投资入门者与理工/工程背景学习者',
-  accentTag: '金融地基旗舰课 · 10 课全齐',
+  accentTag: '金融地基 · 6 图解 + 4 互动',
   level: '101 基础地基',
   category: '宏观与货币',
   prerequisites: [],
@@ -120,10 +120,10 @@ export const moneyRatesMacroCourse: CourseDefinition = {
       aliases: ['DSR', 'Debt Service Ratio', '偿债率'],
     },
     {
-      term: '漂亮去杠杆 vs 债务通缩死锁',
+      term: '名义增长软着陆（去杠杆均衡） vs 债务通缩死锁',
       summary: '全社会硬缩表还债销毁货币会压垮名义收入，令 D/Y 锁死；温和名义增长跑赢债务才是出路。',
       lessonId: 'lesson-07-credit-cycle',
-      aliases: ['去杠杆', '债务通缩', '逆周期资本缓冲 CCyB'],
+      aliases: ['去杠杆', '债务通缩', '名义增长软着陆', '逆周期资本缓冲 CCyB'],
     },
     {
       term: 'r vs g 财政债务雪球',

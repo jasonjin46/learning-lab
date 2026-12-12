@@ -1,7 +1,7 @@
 {
   "name": "Learning Lab · 个人互动学院",
   "short_name": "Learning Lab",
-  "description": "100% 原著通读底稿 × 真实数学互动实验室",
+  "description": "100% 原著通读底稿 × 专栏图解与精选数学互动课程",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

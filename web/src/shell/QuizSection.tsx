@@ -31,7 +31,7 @@ export function QuizSection({
             <span>本课直觉检验（{questions.length} 道情景判断）</span>
           </h2>
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-            不考死记硬背公式——用刚玩完模拟器的直觉做判断，答错自动记入错题本并给出直觉级解释。
+            不考死记硬背公式——结合本课图解与核心机制做情景判断，答错自动记入错题本并给出原理解析。
           </p>
         </div>
         <div className="badge badge-info mono">

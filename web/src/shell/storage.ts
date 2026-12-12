@@ -452,6 +452,14 @@ export function subscribeAcademyStorage(listener: () => void): () => void {
   };
 }
 
+export function getCourseChallengeCount(course: CourseDefinition): number {
+  return course.lessons.filter((l) => l.visualMode !== 'diagram').length;
+}
+
+export function getCourseDiagramCount(course: CourseDefinition): number {
+  return course.lessons.filter((l) => l.visualMode === 'diagram').length;
+}
+
 export function getAcademySummary(
   state: AcademyStorageState,
   courses: CourseDefinition[]
@@ -471,14 +479,16 @@ export function getAcademySummary(
   for (const course of courses) {
     const prog = getCourseProgress(state, course.slug);
     const lessonIds = new Set(course.lessons.map((l) => l.id));
+    const courseChallengeTotal = getCourseChallengeCount(course);
     totalLessons += course.lessons.length;
-    totalChallenges += course.lessons.length;
+    totalChallenges += courseChallengeTotal;
     for (const doneId of prog.completedLessons) {
       if (lessonIds.has(doneId)) {
         completedLessons += 1;
       }
     }
-    completedChallenges += Object.keys(prog.completedChallenges ?? {}).length;
+    const rawDone = Object.keys(prog.completedChallenges ?? {}).length;
+    completedChallenges += Math.min(rawDone, courseChallengeTotal);
     totalMistakes += Object.keys(prog.mistakes ?? {}).length;
   }
 

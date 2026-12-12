@@ -6,93 +6,79 @@ export const lesson04: LessonDefinition = {
   id: 'lesson-04-decoding-sampling',
   number: 4,
   shortTitle: '自回归解码与采样控制',
-  title: '第 4 课：大模型为什么会胡说八道，或者变成复读机？——Temperature、Top-K 与 Top-P 采样控制',
+  title: '第 4 课：幻觉与复读从何而来？——Temperature、Top-K 与 Top-P 解码控制',
   tagline:
-    '神经网络算到最后其实从不直接“吐出一个字”，它算出的是一张覆盖全词表的打分表——决定最终说真话、胡编还是卡死复读的，是解码器里的采样三剑客。',
+    '神经网络输出层并不直接吐字，而是给出全词表的原始打分（Logits）——最终是精准作答、长尾编造还是循环复读，由解码采样管道决定。',
   estimatedMinutes: 15,
   coreTakeaway:
-    'Temperature 通过缩放 Logits 改变分布陡峭度，Top-K 与 Top-P 则负责截断低概率幻觉尾巴并重新归一化；纯贪心（T≈0）在事实 QA 中最稳健，但在多步 Agent 交互中极易死循环，需按场景权衡。',
+    'Temperature 缩放分布熵，Top-K 与 Top-P 截断低概率长尾并重归一化；纯贪心（T≈0）在单轮事实提取中稳健，但在闭环交互中易锁定死循环，需按场景配置。',
+  visualMode: 'interactive',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 模型其实在“掷骰子”：从 Logits 打分表到下一个 Token</h2>
+        <h2>1. 从 Logits 打分表到下一个 Token：四步采样管道</h2>
         <p>
-          大模型每生成 1 个字（Token），本质上都是执行一次条件概率预测：根据你前面的提问和它已经吐出的上半句，在 5 万~10 万个词表候选中挑出下一个词。
+          自回归模型每生成一个 Token，都是在给定前文条件下预测全词表（5 万~10 万候选）的概率分布。网络最后一层的原始输出叫作 <strong>Logits</strong>——例如事实值 <code>18.4%</code> 得 6.2 分，而错误数字 <code>31.5%</code> 得 1.4 分。
         </p>
         <p>
-          在真正选词之前，模型最后一层的输出是一串未经归一化的原始实数打分，叫作 <strong>Logits（对数几率原始分）</strong>——比如正确答案 <code>18.4%</code> 拿了 6.2 分，而胡编数字 <code>31.5%</code> 拿了 1.4 分。
-        </p>
-        <p>
-          接下来由 <strong>解码采样管道（Decoding Pipeline）</strong> 按顺序走四步，才决定屏幕上蹦出哪一个字：
+          <strong>解码采样管道（Decoding Pipeline）</strong>按顺序执行四步变换，将 Logits 转化为最终输出的 Token：
         </p>
         <ol>
           <li>
-            <strong>Temperature 温度缩放：</strong>把每个原始分先除以温度 <code>T</code>，再送进 Softmax 变成概率。<code>T &lt; 1</code> 会拉大贫富差距，让第一名一家独大；<code>T &gt; 1</code> 则劫富济贫，把原本不起眼的胡编词抬上牌桌。
+            <strong>Temperature 温度缩放：</strong>先将每个 Logit 除以温度 <code>T</code> 再过 Softmax。<code>T &lt; 1</code> 放大头部分差、压低分布熵；<code>T &gt; 1</code> 拉平分差，把低分长尾候选抬入采样区。
           </li>
           <li>
-            <strong>Top-K 硬截断：</strong>只留下概率最高的前 <code>K</code> 个词，其余一刀砍掉。
+            <strong>Top-K 固定截断：</strong>仅保留概率最高的 <code>K</code> 个候选，其余清零。
           </li>
           <li>
-            <strong>Top-P（Nucleus 核采样）动态截断：</strong>按概率从高到低累加，一旦总和达到阈值 <code>P</code>（比如 0.90），把剩下占最后 10% 的长尾废话全部清零。
+            <strong>Top-P（Nucleus 核采样）动态截断：</strong>按概率降序累加，首次达到阈值 <code>P</code>（如 0.90）即截断剩余长尾。
           </li>
           <li>
-            <strong>重归一化抽样：</strong>把幸存者的概率等比例放大使其总和重新回到 100%，再按这个概率分布抽取 1 个 Token，拼回上下文继续算下一个字！
+            <strong>重归一化抽样：</strong>将幸存候选概率等比例缩放回总和 100%，按此分布抽取 1 个 Token 并拼回上下文。
           </li>
         </ol>
       </section>
 
       <section className="lesson-section">
-        <h2>2. Top-K 为什么比不上 Top-P 聪明？以及为什么“T=0”也有致命伤？</h2>
+        <h2>2. Top-P 的动态适应性与 T=0 贪心的隐藏代价</h2>
         <div className="compare-grid">
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-primary)' }}>Top-K（固定名额）vs Top-P（动态核心圈）</strong>
-            <p style={{ marginTop: '0.45rem', marginBottom: '0.35rem' }}>
-              如果上下文是 <code>1 + 1 =</code>，正确答案几乎 99.9% 集中在前 1 个词；此时 Top-K=50 仍会让 49 个乱码词混进抽奖池！
-            </p>
-            <p style={{ marginBottom: 0 }}>
-              而 Top-P=0.9 在分布集中时会自动只留 1 个词，在发散造句（如“今天天气真__”）时自动扩到十几个合法形容词。
+            <strong style={{ color: 'var(--accent-primary)' }}>Top-K（固定名额）vs Top-P（动态核心）</strong>
+            <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>
+              面对确定性极强的前缀（如 <code>1 + 1 =</code>），首位候选占据 99.9% 概率；此时 Top-K=50 仍会放入 49 个无关词。Top-P=0.9 则在分布集中时自动收缩为 1 个词，在开放续写时再弹性扩展候选集。
             </p>
           </div>
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-warning)' }}>完全确定性的陷阱：Greedy（T≈0）不是万能解</strong>
-            <p style={{ marginTop: '0.45rem', marginBottom: '0.35rem' }}>
-              把 <code>T</code> 降到 0（每步永远无脑选最大概率，即 <strong>Greedy Decoding 贪心解码</strong>）在单轮事实提取里很稳。
-            </p>
-            <p style={{ marginBottom: 0 }}>
-              但一旦放进长文本或多轮 Agent 试错，只要某一步出错，贪心就会在原地反复吐出一模一样的废话或错误命令。
+            <strong style={{ color: 'var(--accent-warning)' }}>Greedy（T≈0）的确定性陷阱</strong>
+            <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>
+              每步恒选最大概率即 <strong>Greedy Decoding（贪心解码）</strong>，在单轮事实抽取中极为稳健。但在多步 Agent 交互里，一旦环境反馈模糊，相同前缀会锁定同一错误动作，诱发死循环。
             </p>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手实验室：砍掉高温长尾幻觉，避开死板复读机</h2>
+        <h2>3. 互动模拟：平衡事实准确率与表达弹性</h2>
         <p>
-          下方实验室精确运行着 <code>Logits → /T → Softmax → Top-K → Top-P → 重归一化</code> 的全套算法。试着调低温度并配合截断，让准确事实稳超 85%，同时留住一点合法的表达弹性！
+          如何组合温度缩放与尾部截断，在把事实准确率推高到 85% 以上的同时，仍保留适度的表达弹性？
         </p>
         <Sim04DecodingSampling />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 真实研究实证：从 Beam Search 失效到 CoT-SC 刻意升温 T=0.7</h2>
-        <CalloutBox kind="case" title="真实案例：RAG / ReAct / CoT-SC 中的解码策略反转 (2020–2023)">
+        <h2>4. 论文实证与校准边界：从 Beam Search 失效到 T=0.7 多路投票</h2>
+        <CalloutBox kind="case" title="实证案例：2020–2023 年 RAG 与 ReAct / CoT-SC 的解码策略反转">
           <p>
-            在 2020 年 Lewis 等人的经典 RAG 论文中，研究者测试了机器翻译常用的 <strong>Beam Search（束搜索，在多条候选序列中找总概率最高句子的算法）</strong>，结果发现开放域短答案问答开 Beam Search 根本不如直接贪心解码，反而在长篇知识生成里有用。
+            2020 年 Lewis 等人在 RAG 论文中发现，机器翻译常用的 <strong>Beam Search（束搜索）</strong>在开放域短答案问答上并无收益，不如直接贪心解码。
           </p>
           <p>
-            更戏剧性的反转出现在 2022–2023 年的 ReAct 与思维链实验中：在知识问答与交互环境里，ReAct 一旦遇到工具返回模糊或空结果，<strong>贪心解码（T=0）就会反复输出完全相同的错误指令陷入死循环</strong>。
-          </p>
-          <p>
-            于是研究者转而在 HotpotQA 上改用 <strong><code>Temperature = 0.7</code> 采样 21 条独立推理路径</strong>再做多数投票（CoT-SC 思维链自洽投票，第 8 课详拆），准确率直接从贪心思维链的 <strong>29.4</strong> 跃升至 <strong>33.4</strong>！
+            而到了 2022–2023 年 Yao 等人的 ReAct 实验中，局势再次反转：在工具返回模糊或空结果的交互任务里，<code>T = 0</code> 贪心解码频繁原地重复同一失败指令。在 HotpotQA 上改用 <strong><code>Temperature = 0.7</code> 采样 21 条独立推理轨迹</strong>并执行多数投票（CoT-SC，第 8 课详述），准确率从贪心基线的 <strong>29.4</strong> 提升至 <strong>33.4</strong>。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="intuition" title="反直觉彩蛋：为什么训练时故意加“标签平滑”让概率更散，翻译反而更好？">
+        <CalloutBox kind="intuition" title="校准边界：训练期标签平滑为何“恶化 PPL 却提升翻译”？">
           <p>
-            2017 年 Transformer 原论文在训练期引入了 <strong>Label Smoothing（<code>ε = 0.1</code>，故意不让模型对标准答案给到 100% 绝对自信）</strong>。
-          </p>
-          <p>
-            这让模型预测的困惑度（PPL）反而从 <strong>4.67 变差到了 4.92</strong>，但实际英德翻译质量（BLEU）却从 <strong>25.3 提升到了 25.8</strong>——防止模型在早期过于傲慢自信，在真实解码时更有容错空间。
+            2017 年 Transformer 原论文在训练时加入 <strong>Label Smoothing</strong>——以 <code>ε = 0.1</code> 抑制模型对目标词给出 100% 绝对置信度。结果开发集困惑度从 <strong>4.67 升至 4.92</strong>，但 WMT14 英德翻译却从 <strong>25.3 提至 25.8 BLEU</strong>。过分尖锐的概率分布并不等同于更佳的生成质量，分布校准同样关键。
           </p>
         </CalloutBox>
       </section>
@@ -140,16 +126,16 @@ export const lesson04: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '这是 Temperature 降低（T → 0）时的效应，升高 T 恰恰相反，是把差距缩小、把分布摊平！',
-        2: 'Temperature 只做缩放运算 z_i / T，词表长度和参数量纹丝不动。',
-        3: 'Temperature 对算力耗时几乎毫无影响，它只改变每步采样的概率分布形状。',
+        0: '这是降低温度（T → 0）的效应；升高 T 会压缩分差、摊平分布。',
+        2: 'Temperature 仅执行 z_i / T 缩放，词表大小与参数量保持不变。',
+        3: 'Temperature 对推理延迟几乎无影响，只改变采样概率分布的陡峭度。',
       },
       intuitionExplanation:
-        '除以很大的 T（比如 1.8），就像把奥运短跑 100 米选手和路人的成绩差全都缩小，再一起送进 Softmax 指数函数——原本只有 0.1% 机会上场的长尾幻觉词瞬间变成百分之好几的常客！',
+        '除以较大的 T（如 1.8）会压缩各候选的 Logit 差距，经 Softmax 指数变换后，原本微不足道的长尾噪声词会获得可观的抽中概率。',
     },
     {
       id: 'q2-topp-vs-topk',
-      prompt: '同样为了砍掉长尾胡言乱语，为什么生产环境更推崇把 Top-P（如 0.9）作为动态主防线，而不是单纯依赖固定 Top-K（如 K=50）？',
+      prompt: '同样用于切除长尾幻觉，为什么生产环境更常以 Top-P（如 0.9）为主防线，而非单纯依赖固定 Top-K（如 K=50）？',
       options: [
         '因为 Top-K 算法在 GPU 上算起来太慢',
         '因为当模型非常确定答案时（比如 "1+1="），Top-K=50 仍会强行留住 49 个无关词；而 Top-P 能根据当前分布陡峭度自动把候选池缩成 1~2 个词',
@@ -158,16 +144,16 @@ export const lesson04: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: 'Top-K 排序在 GPU 上极快，真正的问题出在“固定人数”无法适应上下文不确定性的剧烈波动。',
-        2: '分词发生在输入端，解码采样发生在输出端，两者互不替代。',
-        3: '任何合规概率截断后都必须重新归一化，保证幸存词元概率和严格等于 100%。',
+        0: 'Top-K 排序在 GPU 上开销极小，缺陷在于固定候选数无法适应不同语境的熵变。',
+        2: '分词在输入端执行，解码采样在输出端执行，互不替代。',
+        3: '概率截断后必须重归一化，幸存候选概率之和严格等于 100%。',
       },
       intuitionExplanation:
-        'Top-K 像死板的“每次考试固定录取前 50 名”，哪怕第 2 名开始全是交白卷的胡说词也得录进来；Top-P 则是“只录取分数线累计占总分前 90% 的核心学霸圈”，人少精悍、人多不漏。',
+        'Top-K 在分布极度集中时仍硬性保留固定数量的低质候选；Top-P 按累积概率质量动态收放候选池，同时适应确定性与发散性语境。',
     },
     {
       id: 'q3-greedy-react-loop',
-      prompt: '某工程团队写了一个调用搜索引擎的 Agent，为了追求“稳定不胡说”把所有步骤强制锁死为 Greedy（T=0, Top-K=1）。上线后频繁出现死循环复读同一句失败命令，原因最可能是？',
+      prompt: '某团队将调用搜索引擎的 Agent 全部锁死为 Greedy（T=0, Top-K=1），上线后却频繁复读同一条失败指令。最可能的原因是？',
       options: [
         'T=0 时模型每次面对完全相同的历史报错上下文，算出的最大概率动作永远一模一样，无法跳出局部重复陷阱',
         'T=0 导致搜索引擎返回了空字符串',
@@ -176,16 +162,16 @@ export const lesson04: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '搜索返回为空是外部环境状态，关键是面对“工具无结果”的同样上下文时，确定性贪心策略没有随机探索余地，只能原封不动重复上一步！',
-        2: '因果掩码是模型前向计算的硬结构，与采样温度完全无关。',
-        3: 'Label Smoothing 是预训练阶段的正则技巧，与线上解码死循环不是一回事。',
+        1: '搜索返回为空属于外部环境状态；问题在于面对相同前缀时，确定性贪心缺乏探索余地，只能复现上一步错误动作。',
+        2: '因果掩码是网络前向计算的结构约束，与采样温度无关。',
+        3: 'Label Smoothing 是训练期正则手段，与线上解码循环无关。',
       },
       intuitionExplanation:
-        '在确定性机器上输入一模一样的历史，Greedy 永远吐出一模一样的输出。这就是为什么文献里一再提醒：在闭环交互和 Self-Consistency 多路推理中，保留一点温和温度（如 T=0.6~0.7）或加入状态机熔断至关重要！',
+        '在确定性 argmax 解码下，相同前缀必然输出相同动作。因此在闭环交互或多路推理中，需要适度温度（如 T=0.6~0.7）或状态机熔断打破锁定。',
     },
     {
       id: 'q4-factual-api-config',
-      prompt: '你正在开发一个面向财务总监的“财报数字精准抽取 API”，既要极力杜绝捏造不存在的百分比数字，又希望偶尔在同义表述间有一丝极克制的备选余地。以下哪组参数最合理？',
+      prompt: '开发面向财务分析的“财报数字精准抽取 API”，既要压制捏造数字的长尾风险，又希望在同义措辞间保留极克制的弹性。哪组参数最合适？',
       options: [
         'Temperature = 1.8, Top-K = 50, Top-P = 1.0',
         'Temperature = 0.0, Top-K = 1, Top-P = 0.1',
@@ -194,12 +180,12 @@ export const lesson04: LessonDefinition = {
       ],
       correctIndex: 2,
       optionFeedback: {
-        0: 'T=1.8 且未截断会把长尾捏造数值的概率急剧拉高，财务场景直接爆雷。',
-        1: '这组已经退化为绝对贪心（候选仅 1 个、信息熵为 0），完全失去了任何同义表达弹性。',
-        3: 'T=2.5 极度发散，适合写天马行空的诗，绝不能用来抽财报数字！',
+        0: 'T=1.8 且未截断会显著抬高长尾捏造数值的概率，不适用于财务抽取。',
+        1: '该配置退化为完全贪心（熵为 0），已无任何同义表达弹性。',
+        3: 'T=2.5 分布高度发散，无法保障财务数字的准确性。',
       },
       intuitionExplanation:
-        '低温度（0.35–0.60）先压紧高分词优势，再用 Top-P（~0.85）和较小的 Top-K 把右侧可能胡编乱造的数字长尾彻底物理切除，精准又不僵化。',
+        '较低温度（0.35–0.60）强化头部高置信候选，配合 Top-P（约 0.85）与较小 Top-K 物理切除低概率尾部，在准确与克制弹性间取得平衡。',
     },
   ],
 };

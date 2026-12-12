@@ -1,41 +1,37 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim06XgbLgbCore } from '../components/Sim06XgbLgbCore';
+import { Fig06XgbLgbCore } from '../components/Fig06XgbLgbCore';
 
 export const lesson06: LessonDefinition = {
   id: 'lesson-06-xgboost-lightgbm-core',
   number: 6,
   shortTitle: 'XGBoost 与 LightGBM 核心',
-  title: '第 6 课：XGBoost 与 LightGBM 凭什么统治表格赛场？——二阶牛顿步、直方图、GOSS、EFB 与 Leaf-wise',
-  tagline: '把“错题本接力”开成高铁的秘密：用二阶曲率精准刹车、用直方图作差砍半算力，再靠 GOSS 与 EFB 在亿级稀疏表格里杀出重围——同时拆穿流传最广的算法神话。',
+  title: '第 6 课：XGBoost 与 LightGBM 核心架构——二阶牛顿步、直方图、GOSS、EFB 与 Leaf-wise',
+  tagline:
+    '从二阶海森曲率与显式正则，到直方图作差、Leaf-wise、GOSS 与 EFB 的加速边界——厘清两代梯度提升框架的核心机制与历史归属。',
   estimatedMinutes: 20,
   coreTakeaway:
-    'XGBoost 把二阶弯度（海森曲率 h_i）与显式结构刹车 (λ, γ) 贯通进每一次分裂打分（w* = −G/(H+λ)）；LightGBM 并非“发明”了直方图或按叶优先分裂（Leaf-wise），它真正的两项原创算法是大梯度保留采样 GOSS（必须乘 (1−a)/b 才能无偏）与互斥特征捆绑 EFB（稀疏高维提速 5–8 倍，但稠密表格仅 1.07x）。Leaf-wise 在同等叶数下训练降损更快，代价是在小样本低信噪比下极易长出非对称针刺深枝。',
+    'XGBoost 将二阶曲率 h_i 与显式结构正则 (λ, γ) 贯通进每次分裂打分（w* = −G/(H+λ)）；LightGBM 真正的两项原创算法是 GOSS（须乘 (1−a)/b 保持无偏）与 EFB（稀疏高维提速 5–8 倍，稠密表格仅 1.07x）。Leaf-wise 在同等叶数下训练降损更快，但在小样本低信噪比下易长出非对称深枝。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 从一阶“摸黑下坡”到二阶“带刹车的牛顿步”：XGBoost 的核心跃升</h2>
+        <h2>1. 从一阶坡度到二阶正则牛顿步：XGBoost 的核心跃升</h2>
         <p>
-          上一课的 Friedman (2001) 经典 GBDT 已经非常强大，但它在「建树找切分点」时有一个小小的遗憾：它只看一阶导数（坡度朝哪边斜），却不看二阶导数（弯道有多急），而且目标函数里没有给树结构装显式刹车。
-        </p>
-        <p>
-          想象你在山路夜骑下坡：<strong>一阶梯度 <code>g_i</code></strong> 告诉你“坡朝哪边倾斜、有多陡”；而<strong>二阶海森曲率 <code>h_i</code></strong> 告诉你“前面弯道有多急、一脚油门下去会不会飞出悬崖”。
-        </p>
-        <p>
-          Tianqi Chen &amp; Carlos Guestrin (2016) 的 <strong>XGBoost</strong> 在每一轮把任意平滑碗状（凸二阶可微）损失曲线，在当前点附近用一条二次抛物线精准贴合（<strong>二阶泰勒展开</strong>），并把两个“结构刹车”焊死进目标函数里：
+          Friedman (2001) 经典 GBDT 建树分裂时仅利用一阶梯度，未纳入二阶曲率，也未在目标函数中显式惩罚树结构复杂度。2016 年 Chen &amp; Guestrin 提出的 <strong>XGBoost</strong> 对任意二阶可微凸损失在当前预测点做<strong>二阶泰勒展开</strong>——同时利用一阶导数 <code>g_i</code>（下降方向与陡度）与二阶海森曲率 <code>h_i</code>（局部弯曲度），并直接引入两项结构正则：
         </p>
         <ul>
           <li>
-            <strong>刹车一：叶权重 L2 正则 <code>λ</code>（<code>reg_lambda</code>）</strong>——把样本稀少的孤立叶权向 0 温柔拉回，防止一两张异常错题把整片叶子拽飞；
+            <strong>叶权重 L2 正则 <code>λ</code>（<code>reg_lambda</code>）：</strong>压缩样本稀少叶子的极端输出，抑制单点噪声影响。
           </li>
           <li>
-            <strong>刹车二：新增叶子过路费 <code>γ</code>（<code>gamma</code>）</strong>——每多劈出一片新叶子，必须交 <code>γ</code> 的复杂度税；如果分裂带来的收益连过路费都赚不回，干脆不劈！
+            <strong>叶数复杂度惩罚 <code>γ</code>（<code>gamma</code>）：</strong>每新增一片叶子收取固定成本 <code>γ</code>，分裂净收益低于门槛则直接停止分裂。
           </li>
         </ul>
 
-        <CalloutBox kind="intuition" title="大白话速懂 XGBoost 三大闭式公式（记住“斜率除以曲率加刹车”）">
+        <CalloutBox kind="intuition" title="XGBoost 闭式最优叶权与分裂增益公式">
           <p>
-            把落进同一片叶子里的所有样本一阶导数加起来叫 <code>G</code>，二阶导数加起来叫 <code>H</code>，那么最优叶权和分裂增益根本不用数值迭代，直接一行小学除法秒算：
+            记落入同一叶子的样本一阶导之和为 <code>G</code>、二阶导之和为 <code>H</code>，最优叶权与分裂增益可直接以闭式代数求得：
           </p>
           <p className="mono" style={{ fontWeight: 600, margin: '0.45rem 0 0.55rem' }}>
             最优叶权 w* = −G / (H + λ)
@@ -43,148 +39,100 @@ export const lesson06: LessonDefinition = {
             分裂增益 Gain = 0.5 × [ G_L²/(H_L+λ) + G_R²/(H_R+λ) − (G_L+G_R)²/(H_L+H_R+λ) ] − γ
           </p>
           <p>
-            顺手算一个秒懂 <code>λ</code> 威力的迷你算例：设 4 个样本梯度 <code>g = [-2, -1, +1, +2]</code>、曲率 <code>h = [1, 1, 1, 1]</code>，左右平分得 <code>G_L = -3, H_L = 2</code> 与 <code>G_R = +3, H_R = 2</code>：
-          </p>
-          <p>
-            不加正则（<code>λ=0, γ=0</code>）时叶权为 <code>±1.50</code>、增益 <code>4.50</code>；把 <code>λ</code> 调到 <code>1</code>，叶权缩至 <code>±1.00</code>、增益降为 <code>3.00</code>；再设 <code>γ=0.5</code>，净增益变为 <code>2.50</code>（注意牛顿伪目标是 <strong><code>−g_i / h_i</code></strong>，原论文 p.4 此处有正负号笔误）。
+            以 4 样本算例检验 <code>λ</code> 与 <code>γ</code> 的作用：设 <code>g = [-2, -1, +1, +2]</code>、<code>h = [1, 1, 1, 1]</code>，左右平分得 <code>G_L = -3, H_L = 2</code> 与 <code>G_R = +3, H_R = 2</code>。无正则（<code>λ=0, γ=0</code>）时叶权为 <code>±1.50</code>、增益 <code>4.50</code>；设 <code>λ=1</code> 后叶权缩至 <code>±1.00</code>、增益降至 <code>3.00</code>；再设 <code>γ=0.5</code>，净增益为 <code>2.50</code>。按 <code>h_i</code> 配方后，该目标等价于以牛顿伪目标 <strong><code>−g_i / h_i</code></strong> 为响应的加权岭回归——原论文 p.4 此处漏写负号，须留意勘误。
           </p>
         </CalloutBox>
 
         <p>
-          除了二阶公式，XGBoost 在系统工程上还做了三项杀手级提速：
+          在系统工程层面，XGBoost 同时配套了三项关键优化：
         </p>
         <ul>
           <li>
-            <strong>加权分位数草图（Weighted Quantile Sketch）：</strong>给每个样本按二阶弯度 <code>h_i</code> 加权重来选候选切分点，把算力集中在模型最拿不准的样本上；
+            <strong>加权分位数草图（Weighted Quantile Sketch）：</strong>以二阶曲率 <code>h_i</code> 为权重选取候选切分点，将分辨率集中于预测不确定性最高的样本区间。
           </li>
           <li>
-            <strong>稀疏感知分裂（Sparsity-Aware）：</strong>遇到缺失值或海量 0 值时，干脆先跳过它们、最后自动学一条“默认往左还是往右走”的捷径（在 Allstate 稀疏集上提速超 <strong>50 倍</strong>）；
+            <strong>稀疏感知分裂（Sparsity-Aware）：</strong>跳过缺失值与零值，在非零集合上评估分裂并自动习得缺失值的默认左右分支——在 Allstate 稀疏集上提速超 <strong>50 倍</strong>。
           </li>
           <li>
-            <strong>列块预排序：</strong>提前把每列特征排好序装进刚好契合电脑高速缓存（CPU Cache）的小数据块里（每块大小 <code>B = 2^16 = 65,536</code>），避免每轮重复排序。
+            <strong>列块预排序与缓存感知：</strong>提前按列排序并切分为契合 CPU 缓存的列块（每块 <code>B = 2^16 = 65,536</code>），免去每轮重复排序。
           </li>
         </ul>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 先破除流传最广的历史误区，再拆透 LightGBM 四大引擎</h2>
+        <h2>2. LightGBM 四大引擎与历史归属澄清</h2>
         <p>
-          当表格数据膨胀到千万行、上千维时，哪怕经过预排序加速，每轮依然要扫描全量数据与特征（计算复杂度 <code>O(#data × #features)</code>），内存与耗时双双告急。
-        </p>
-        <p>
-          2017 年微软团队的 <strong>LightGBM（Ke et al., NeurIPS 2017）</strong> 横空出世，在五大基准上跑出最高 <strong>15–21 倍</strong>加速。但在吹捧它之前，先给两句常见“伪科普”泼盆冷水：
+          当样本量跃升至千万行、上千维时，预排序算法每轮仍需扫描全量数据与特征（复杂度 <code>O(#data × #features)</code>）。2017 年微软提出的 <strong>LightGBM（Ke et al., NeurIPS 2017）</strong>在五大基准上实现最高 <strong>15–21 倍</strong>加速。在拆解其引擎前，先厘清一项常见历史误读：
         </p>
 
-        <CalloutBox kind="boundary" title="防洗脑澄清：直方图和 Leaf-wise 都不是 LightGBM 发明的！">
-          <p>
-            很多二手博客写“LightGBM 首创了直方图算法和 Leaf-wise 生长”。<strong>这完全违背一手文献事实：</strong>
-          </p>
+        <CalloutBox kind="boundary" title="一手文献澄清：直方图与 Leaf-wise 并非 LightGBM 首创">
           <ul>
             <li>
-              <strong>直方图分桶加速</strong>早有先例（CLOUDS 1998、McRank 2007、pGBRT 2011、XGBoost <code>hist</code>），LightGBM 原论文明确把直方图归功于前人工作；
+              <strong>直方图分桶</strong>早有先例（CLOUDS 1998、McRank 2007、pGBRT 2011、XGBoost <code>hist</code>），原论文明确将其归功于前人工作。
             </li>
             <li>
-              <strong>Leaf-wise（Best-first）最大增益优先分裂</strong>同样源自前人研究（Haijian Shi 2007，微软官方 <code>Features.rst</code> 直接给出引文）；
+              <strong>Leaf-wise（Best-first）最大增益优先分裂</strong>同样源自前人研究——微软官方 <code>Features.rst</code> 直接给出了 Haijian Shi (2007) 引文。
             </li>
             <li>
-              Ke et al. (2017) 真正的<strong>两项原创核心算法贡献</strong>是 <strong>GOSS（基于梯度的单边采样）</strong> 与 <strong>EFB（互斥特征捆绑）</strong>，并将其与直方图、作差加速、Leaf-wise 及原生类别特征最优二分深度融合。
+              Ke et al. (2017) 真正的<strong>两项原创核心算法</strong>是 <strong>GOSS（基于梯度的单边采样）</strong>与 <strong>EFB（互斥特征捆绑）</strong>，并将其与直方图作差、Leaf-wise 及原生类别最优二分深度融合。
             </li>
           </ul>
         </CalloutBox>
 
-        <h3>引擎一：直方图分桶（Histogram）+ 直方图作差砍半（Histogram Subtraction）</h3>
+        <h3>引擎一：直方图分桶（Histogram）与直方图作差（Histogram Subtraction）</h3>
         <p>
-          与其在几百万个带小数点的数字里逐一排序找切分点，不如训练前把每个连续特征装进最多 <code>max_bin = 255</code> 个有序小水桶里——因为 <code>0..255</code> 恰好能塞进 <strong>1 字节无符号整数（<code>uint8_t</code>）</strong>，相比 8 字节浮点数，内存直接省下约 <strong>8 倍</strong>！
+          训练前将连续特征离散进至多 <code>max_bin = 255</code> 个有序分桶，每个桶号恰好占 <strong>1 字节无符号整数（<code>uint8_t</code>）</strong>，相对 8 字节浮点节省约 <strong>8 倍</strong>内存。每次分裂扫描复杂度从样本量降至桶数 <code>O(#bins × #features)</code>，离散化还顺带过滤了微小浮点抖动。
         </p>
         <p>
-          每次找分裂只需扫完最多 255 个桶（<code>O(#bins × #features)</code>），而且适度分桶过滤了微小浮点抖动，意外自带轻微正则化效果。
-        </p>
-        <p>
-          更妙的是<strong>直方图作差恒等式</strong>：父节点分裂成一大一小两个子节点时，满足 <code>H_大儿子 = H_父节点 − H_小儿子</code>！算法只需扫描<strong>样本较少的小儿子</strong>，大儿子直方图靠 255 次减法瞬间得出——零样本扫描，速度再砍半！
+          进一步利用可加性恒等式 <code>H_大儿子 = H_父节点 − H_小儿子</code>：节点分裂时仅扫描样本较少的一侧构建直方图，样本较多的一侧经 255 次逐桶相减精确得出，零误差将扫描算力再砍一半。
         </p>
 
-        <h3>引擎二：Leaf-wise（挑最痛的疮挖）vs Level-wise（按层齐步走）</h3>
+        <h3>引擎二：Leaf-wise（最优叶优先）vs Level-wise（按层生长）</h3>
         <p>
-          传统树（如早期 XGBoost 默认）采用 <strong>Level-wise</strong>：像修梯田一样，把第 1 层所有叶子劈完，再把第 2 层所有叶子一起劈完——哪怕左边那片叶子已经很干净、再劈几乎没增益，也要白花预算去劈。
-        </p>
-        <p>
-          LightGBM 默认采用 <strong>Leaf-wise（最优叶优先）</strong>：不管层级，直接在当前全部叶子里挑出<strong>分裂增益最大</strong>的那一片一分为二。
-        </p>
-        <p>
-          好处显而易见：<strong>相同叶数预算下，Leaf-wise 几乎总能获得更低的训练损失</strong>；代价则是它会把分裂名额砸向局部高误差区，长出极深、极不对称的“细长针枝”——小样本或高噪声时瞬间过拟合！
+          传统 <strong>Level-wise</strong> 逐层同步分裂同层所有叶子，哪怕某些叶子增益微弱也会消耗预算。<strong>Leaf-wise</strong> 则在当前全部叶子中直接挑选分裂增益最大的一片一分为二。同等叶数下，Leaf-wise 通常获得更低的训练损失，但代价是容易在局部高误差区长出极深不对称针枝，小样本或低信噪比下极易过拟合。
         </p>
 
-        <h3>引擎三：GOSS 单边采样——记住“必须乘 (1−a)/b”与 Theorem 3.2 边界</h3>
+        <h3>引擎三：GOSS 单边采样与无偏重加权系数 <code>(1 − a) / b</code></h3>
         <p>
-          在 GBDT 里，一阶梯度绝对值 <code>|g_i|</code> 大的样本还没学好（信息金矿）；<code>|g_i|</code> 接近 0 的样本已经学得滚瓜烂熟。
+          一阶梯度绝对值 <code>|g_i|</code> 大的样本欠拟合、信息量高；<code>|g_i|</code> 趋近 0 的样本已基本拟合充分。GOSS 按 <code>|g_i|</code> 降序全量保留前 <code>a</code> 大梯度样本（<strong>集合 A</strong>），并从剩余小梯度池中随机抽取占全量 <code>b</code> 的样本（<code>|B| = b·n</code>，<code>a + b ≤ 1</code>）。
         </p>
         <p>
-          GOSS 按 <code>|g_i|</code> 降序保留前 <code>a</code> 大梯度样本（<strong>集合 A</strong>），再从其余小梯度池随机抽占全量 <code>b</code> 的样本（<code>|B| = b·n</code>，要求 <code>a + b ≤ 1</code>）。
-        </p>
-        <p>
-          但这里藏着一个生死关键：<strong>绝对不能直接把抽出来的集合 A 和 B 直接算分裂增益！</strong>因为你扔掉了绝大部分小梯度样本，如果直接算，小梯度区域的话语权被严重腰斩，数据分布彻底变形！你必须在计算方差增益时，把集合 B 的梯度和乘以<strong>无偏放大系数 <code>(1 − a) / b</code></strong>：
-        </p>
-        <p>
-          举例（下文模拟器可直接点出）：<code>n = 10</code>、大梯度 <code>a = 0.2</code>（2 个 <code>±5</code>）、小梯度 <code>b = 0.4</code>（4 个 <code>±0.5</code>），放大系数 <code>(1−0.2)/0.4 = 2.0</code>。重加权精确复原全量增益 <strong><code>1.9600</code></strong>；忘记乘 <code>2.0</code> 则瞬间塌陷到 <strong><code>1.4400</code></strong>（低估 <code>−26.5%</code>）！
+          关键在于计算方差增益时，<strong>必须将集合 B 的梯度和乘以无偏放大系数 <code>(1 − a) / b</code></strong>，以补偿被丢弃小梯度样本的分布权重。以 <code>n = 10</code>、<code>a = 0.2</code>（2 个 <code>±5</code>）、<code>b = 0.4</code>（4 个 <code>±0.5</code>）为例，乘以放大系数 <code>2.0</code> 可精确复原全量增益 <strong><code>1.9600</code></strong>；漏乘则塌陷至 <strong><code>1.4400</code></strong>（系统性低估 <code>−26.5%</code>）。
         </p>
 
-        <CalloutBox kind="case" title="GOSS 的真实加速比与 Theorem 3.2 失效边界（打破无损神话）">
+        <CalloutBox kind="case" title="实证案例：2017 年 Ke et al. Table 2 实测 GOSS 提速与 Theorem 3.2 边界">
           <p>
-            <strong>1. 为什么只抽 20% 样本，实测却只快了 ~2 倍而不是 5 倍？</strong>
-            论文 Table 2 实测 GOSS 提速仅 <code>1.23x–2.54x</code>（作者诚实称为 “nearly 2x”），因为每一轮 Boosting 依然必须在 <strong>100% 全量数据</strong>上重新算一遍预测值和梯度，省掉的只是建树找分裂的那一半耗时。
+            <strong>次线性提速（约 2 倍）：</strong>即使仅用 20% 样本建树，论文 Table 2 实测 GOSS 仅提速 <strong><code>1.23x–2.54x</code></strong>（作者明确称为 nearly 2x），因为每轮 Boosting 仍须在 100% 全量样本上重新计算预测与梯度。
           </p>
           <p>
-            <strong>2. 什么时候 GOSS 会比普通随机采样更差？（Theorem 3.2 边界）</strong>
-            GOSS 误差以 <code>O(1/√n)</code> 收敛有两个硬前提：左右子节点不能太偏斜（<code>n_l, n_r ≥ O(√n)</code>），且大梯度远大于小梯度（长尾分布）。
+            <strong>Theorem 3.2 失效边界：</strong>GOSS 误差按 <code>O(1/√n)</code> 收敛依赖大样本平衡分裂（<code>n_l, n_r ≥ O(√n)</code>）及梯度呈显著长尾。在小样本表格、极偏斜深叶或梯度分布均匀无长尾时，GOSS 理论误差界反而不如普通均匀随机采样。
           </p>
           <p>
-            在<strong>小样本表格</strong>、<strong>极端偏斜深叶</strong>或<strong>所有样本梯度差不多大（无长尾）</strong>时，GOSS 理论误差界反而劣于普通均匀随机采样！
-          </p>
-          <p>
-            <strong>3. LightGBM 4.x 实盘参数迁移提醒：</strong>
-            早期教程常写 <code>boosting=goss</code>，但在 <strong>LightGBM 4.x</strong> 中该写法已被废弃；正确开启方式是设置 <code>data_sample_strategy=goss</code>（同时可搭配 <code>top_rate</code> 与 <code>other_rate</code>，且与普通 <code>bagging</code> 互斥）。
+            <strong>LightGBM 4.x 参数迁移：</strong>旧版 <code>boosting=goss</code> 已被废弃，现行版本须通过 <code>data_sample_strategy=goss</code> 启用——可配 <code>top_rate</code> 与 <code>other_rate</code>，且与普通 <code>bagging</code> 互斥。
           </p>
         </CalloutBox>
 
-        <h3>引擎四：EFB 互斥特征捆绑 &amp; 原生类别特征 Fisher 最优二分</h3>
+        <h3>引擎四：EFB 互斥特征捆绑与 Fisher 原生类别二分</h3>
         <p>
-          在广告点击日志或 <strong>One-Hot 独热编码</strong>的高维稀疏表里，几百列特征往往<strong>互斥</strong>（同一行几乎不同时非零）。EFB 把“最少包打包”近似成经典图着色贪心问题，再为同包特征分配<strong>互不重叠的桶号偏置（Offset）</strong>。
+          面对 One-Hot 编码等高维稀疏矩阵，大量特征列几乎<strong>互斥</strong>（同行不同时非零）。EFB 将最少捆绑归约为图着色贪心问题，并为同包特征分配互不重叠的桶号偏置——例如特征 A 占 <code>[0, 10)</code>、特征 B 占 <code>[0, 20)</code>，将 B 的非零值统一加 <code>+10</code> 合并进 <code>[0, 30)</code>，实现 100% 无损压缩。
         </p>
         <p>
-          例如特征 A 占桶 <code>[0, 10)</code>、特征 B 占 <code>[0, 20)</code>，把 B 的非零值统一加 <code>+10</code> 后塞进 <code>[0, 30)</code>，两列秒变一列且 100% 无损可逆解码！
-        </p>
-        <p>
-          但务必牢记论文 Table 2 的<strong>防洗脑反例</strong>：EFB 在稀疏集（Allstate / KDD10 / KDD12）提速 <strong><code>5.15x–8.55x</code></strong>，但在<strong>稠密集 LETOR（136 列全非零）</strong>上耗时只从 <code>0.49s</code> 降到 <code>0.46s</code>（仅 <strong><code>1.07x</code></strong>）——硬调冲突 <code>K</code> 只会覆写原值！
-        </p>
-        <p>
-          遇到多类别特征也别手动 One-Hot（<code>k</code> 个类别硬枚举多达 <code>2^(k−1)−1</code> 种切分）。LightGBM 利用 <strong>Fisher (1958) 定理</strong>按 <code>sum_gradient / (sum_hessian + cat_l2)</code> 排序切一刀，计算量降至 <code>O(k log k)</code>（官方称比 One-Hot 最高快 <strong>8 倍</strong>）。
+          但 EFB 高度依赖稀疏度：论文 Table 2 显示其在稀疏集（Allstate / KDD10 / KDD12）提速 <strong><code>5.15x–8.55x</code></strong>，而在<strong>稠密集 LETOR（136 列全非零）</strong>上耗时仅从 <code>0.49s</code> 降至 <code>0.46s</code>（仅 <strong><code>1.07x</code></strong>），强行放宽冲突数 <code>K</code> 只会引发不可逆值覆写。针对 <code>k</code> 类别的高基数离散列，直接枚举存在 <code>2^(k−1)−1</code> 种划分；LightGBM 基于 <strong>Fisher (1958) 定理</strong>按 <code>sum_gradient / (sum_hessian + cat_l2)</code> 排序后单刀切分，将复杂度压至 <code>O(k log k)</code>，官方实测相比 One-Hot 最高提速 <strong>8 倍</strong>。
         </p>
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手实验：亲眼拆开 XGBoost 与 LightGBM 的发动机舱</h2>
+        <h2>3. 核心架构图解：直方图作差、树生长策略与 GOSS / EFB</h2>
         <p>
-          下面这个双分页实验室由纯 TypeScript 算法引擎实时运算，没有任何假动画。建议你按这 3 步把核心直觉一次性吃透：
+          以下三张图依次对照预排序与直方图作差的扫描复杂度、按层与按叶生长的结构红线，以及 GOSS 重加权与 EFB 稀疏捆绑的适用边界。
         </p>
-        <ol>
-          <li>
-            <strong>第一步（分页 1 · 树生长与深枝）：</strong>保持「非对称深枝对照」，把「同步分裂步进」从 <code>0</code> 拖到 <code>7</code>，对比同叶数下两棵树的深度与目标函数曲线；再点「深度封顶 max_depth=3」验证限深后依然是 Leaf-wise！
-          </li>
-          <li>
-            <strong>第二步（直方图作差砍半）：</strong>点击「直方图分桶 + 作差砍半扫描」，观察下方三联桶图怎样只扫小儿子、零扫描减出大儿子，以及累计扫描次数的真实降幅。
-          </li>
-          <li>
-            <strong>第三步（分页 2 · GOSS 与 EFB）：</strong>在 GOSS 台核对「教科书精确算例 (1.96 vs 1.44)」及无长尾边界；再到 EFB 台对比「稀疏互斥双特征」与「稠密金融因子矩阵 (LETOR)」（调大 <code>K</code> 触发冲突覆写）。
-          </li>
-        </ol>
-
-        <Sim06XgbLgbCore />
+        <Fig06XgbLgbCore />
       </section>
 
       <section className="lesson-section">
-        <h2>4. XGBoost vs LightGBM 参数“罗塞塔石碑”与跨框架避坑</h2>
+        <h2>4. XGBoost vs LightGBM 参数对照与三项实证反例</h2>
         <p>
-          真实工程中，你经常要在 XGBoost 和 LightGBM 之间对照实验。最容易翻车的不是算法原理，而是<strong>两个框架给同一个数学概念起了不同名字，甚至默认值截然相反</strong>！下面这张对照表建议直接收藏：
+          跨框架对照实验时，最常见的失误是忽略同一数学概念在两套引擎中的命名差异与截然相反的默认值：
         </p>
 
         <div className="data-table-wrap">
@@ -194,7 +142,7 @@ export const lesson06: LessonDefinition = {
                 <th>控制维度</th>
                 <th>XGBoost 参数名（默认）</th>
                 <th>LightGBM 主参数名（默认）</th>
-                <th>核心避坑提示</th>
+                <th>工程避坑要点</th>
               </tr>
             </thead>
             <tbody>
@@ -202,37 +150,37 @@ export const lesson06: LessonDefinition = {
                 <td>树结构容量</td>
                 <td><code>max_depth</code>（6，Level-wise 主控）</td>
                 <td><code>num_leaves</code>（<strong>31</strong>）+ <code>max_depth</code>（<strong>-1 不限</strong>）</td>
-                <td>绝不可机械设 <code>num_leaves = 2^max_depth</code>！</td>
+                <td>不可机械设为 <code>num_leaves = 2^max_depth</code></td>
               </tr>
               <tr>
                 <td>叶权 L2 正则 <code>λ</code></td>
                 <td><code>reg_lambda</code>（<strong>默认 1.0</strong>）</td>
-                <td><code>lambda_l2</code>（<strong>默认 0.0！关闭</strong>）</td>
-                <td>迁移到 LightGBM 小样本时务必手动调大！</td>
+                <td><code>lambda_l2</code>（<strong>默认 0.0，关闭</strong>）</td>
+                <td>迁移至 LightGBM 小样本时须主动调大</td>
               </tr>
               <tr>
                 <td>叶权 L1 正则</td>
                 <td><code>reg_alpha</code>（0.0）</td>
                 <td><code>lambda_l1</code>（0.0）</td>
-                <td>像收“固定手续费”一样，把微弱叶权直接压成精确的 0（软阈值截断）</td>
+                <td>软阈值截断，可将微弱叶权压至精确 0</td>
               </tr>
               <tr>
                 <td>最小分裂增益 <code>γ</code></td>
                 <td><code>gamma</code> / <code>min_split_loss</code>（0.0）</td>
                 <td><code>min_gain_to_split</code>（0.0）</td>
-                <td>收益不抵过路费直接预剪枝停劈</td>
+                <td>收益低于门槛即预剪枝停劈</td>
               </tr>
               <tr>
-                <td>叶节点二阶导下限</td>
+                <td>叶内二阶导下限</td>
                 <td><code>min_child_weight</code>（1.0）</td>
                 <td><code>min_sum_hessian_in_leaf</code>（<strong>1e-3</strong>）</td>
-                <td>二分类下即 Σp(1−p)（概率越近 50% 越大）；另配 <code>min_data_in_leaf=20</code></td>
+                <td>二分类对应 Σp(1−p)；另配 <code>min_data_in_leaf=20</code></td>
               </tr>
               <tr>
                 <td>按树列采样</td>
                 <td><code>colsample_bytree</code>（1.0）</td>
                 <td><code>feature_fraction</code>（1.0）</td>
-                <td>高维提速抗过拟合，但低维稠密可能掉点</td>
+                <td>高维提速抗过拟合，低维稠密可能掉点</td>
               </tr>
               <tr>
                 <td>按节点列采样</td>
@@ -243,29 +191,29 @@ export const lesson06: LessonDefinition = {
               <tr>
                 <td>无放回行采样</td>
                 <td><code>subsample</code>（1.0）</td>
-                <td><code>bagging_fraction</code>（1.0）+ <code>bagging_freq</code>（<strong>0！</strong>）</td>
-                <td><strong>头号暗坑</strong>：<code>bagging_freq=0</code> 让行采样完全空转！</td>
+                <td><code>bagging_fraction</code>（1.0）+ <code>bagging_freq</code>（<strong>0</strong>）</td>
+                <td><code>bagging_freq=0</code> 会令行采样静默空转</td>
               </tr>
               <tr>
                 <td>步长学习率</td>
                 <td><code>eta</code> / <code>learning_rate</code>（0.3）</td>
                 <td><code>learning_rate</code>（0.1）</td>
-                <td>小步慢学 + 独立验证集早停（第 7 课详拆）</td>
+                <td>小步慢学 + 独立验证集早停（第 7 课详述）</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <CalloutBox kind="pitfall" title="三个常被忽略的硬核反例：列采样掉点、粗分桶掉点与 L1 曲率为零">
+        <CalloutBox kind="pitfall" title="三项常被忽视的实证反例">
           <ul>
             <li>
-              <strong>列采样并非永远更好（Higgs-1M 反例）：</strong>XGBoost Table 3 vs 4 显示，高维 Yahoo! LTRC（700 维）用 <code>colsample=0.5</code> 提速 40% 且微升；但低维稠密 <strong>Higgs-1M（28 维）</strong>上 <code>colsample=0.5</code> 反让测试 AUC 从 <strong><code>0.8304</code> 跌到 <code>0.8245</code></strong>！
+              <strong>列采样并非普遍增益（Higgs-1M 反例）：</strong>XGBoost Table 3–4 表明，高维 Yahoo! LTRC（700 维）设 <code>colsample=0.5</code> 提速 40% 且指标微升；但在低维稠密 <strong>Higgs-1M（28 维）</strong>上，<code>colsample=0.5</code> 反而使测试 AUC 从 <strong><code>0.8304</code> 跌至 <code>0.8245</code></strong>。
             </li>
             <li>
-              <strong>粗糙分桶的精度代价（Higgs-10M 反例）：</strong>XGBoost 论文 Fig. 3 证实，若全局分位数分桶太粗（<code>global eps=0.3</code>），测试 AUC 会直接暴跌超过 <strong><code>0.02</code></strong>（<code>~0.800</code> vs 精确切分 <code>~0.823</code>），且无加权分位会把大量桶浪费在低曲率（<code>h_i ≈ 0</code>）样本上。
+              <strong>过粗分桶的精度代价（Higgs-10M 反例）：</strong>XGBoost Fig. 3 证实，全局分位数分桶过粗（<code>global eps=0.3</code>）会令测试 AUC 暴跌逾 <strong><code>0.02</code></strong>（<code>~0.800</code> vs 精确切分 <code>~0.823</code>），且无加权分位会把大量分桶浪费在低曲率（<code>h_i ≈ 0</code>）样本上。
             </li>
             <li>
-              <strong>L1 绝对损失无法直接套用牛顿比值：</strong>二阶最优公式 <code>−G/(H+λ)</code> 严格依赖凸且二阶可微（<code>H + λ &gt; 0</code>）。纯 L1（MAE）损失几乎处处二阶导 <code>h_i ≡ 0</code>，此时框架必须退回常曲率代理并改用叶内中位数更新叶值！
+              <strong>纯 L1 损失无法套用二阶牛顿比值：</strong>公式 <code>−G/(H+λ)</code> 依赖局部严格凸（<code>H + λ &gt; 0</code>）。纯 L1（MAE）几乎处处二阶导 <code>h_i ≡ 0</code>，框架必须改用常曲率代理并配叶内中位数更新叶权。
             </li>
           </ul>
         </CalloutBox>
@@ -311,7 +259,7 @@ export const lesson06: LessonDefinition = {
       assumptions: '一阶方差增益设定（近似常数 Hessian）；样本量 n 足够大且左右分裂子集均满足平衡下界 n_l, n_r ≥ O(√n)；梯度分布存在明显长尾（大梯度显著高于小梯度）。',
       boundaries:
         '在小样本、深层不平衡叶子或梯度分布均匀（α_a ≈ 1）时，GOSS 理论误差界反而不如普通均匀随机采样；且因每轮仍需在全量 100% 样本上计算预测与梯度，论文 Table 2 实测仅带来 ~1.23x–2.54x 次线性提速（约 2x）。另在 LightGBM 4.x 中需用 data_sample_strategy=goss 启用（旧版 boosting=goss 已废弃）。',
-      citations: ['[Doc04-LightGBM, p.3–5, 7–8, Eq. 1–2, Alg. 2, Thm. 3.2, Table 2]', '[Doc07-LGBM-Params, L298–L306]'],
+      citations: ['[Doc04-LightGBM, p.3–5, 7–8, Eq. 1–2, Alg. 2, Thm. 3.2, Table 2]', '[Doc07-LGBM-Params, L194–L203, L545–L555]'],
     },
     {
       title: 'EFB 互斥特征捆绑的稀疏提速边界与原生类别特征 Fisher 最优二分',
@@ -343,17 +291,17 @@ export const lesson06: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '符号和方向都反了！公式带负号 w* = −G/(H+λ)，且 λ 在分母上是把权值向 0 收缩而非放大；L1 一阶导有界（±1），真正出问题的是二阶导几乎处处为 0。',
-        2: 'λ 同时进入叶权分母 w* = −G/(H+λ) 和分裂增益分母，正是靠拉大分母对小 H 叶子实施强力收缩。',
-        3: '像收固定手续费一样把弱叶权硬截断归零的是 L1 正则（reg_alpha / lambda_l1）的软阈值特性；L2 正则只是平滑按比例缩小，从 +6/2 = +3.0 收缩为 +6/(2+4) = +1.0。',
+        1: '公式带负号 w* = −G/(H+λ)，且 λ 在分母中是将叶权向 0 收缩；L1 失效源于二阶导几乎处处为 0。',
+        2: 'λ 同时进入叶权分母 w* = −G/(H+λ) 与分裂增益分母，对小 H 叶子施加更强收缩。',
+        3: '把弱叶权硬截断归零的是 L1 正则（reg_alpha / lambda_l1）；L2 仅按比例平滑缩减，此处从 +3.0 缩至 +1.0。',
       },
       intuitionExplanation:
-        '把数字代进 w* = −G / (H + λ)：λ = 0 时为 −(−6)/2 = +3.0；λ = 4 时变为 −(−6)/(2+4) = +1.0，可见 L2 对样本少（H 小）的叶子刹车力度极大！同时该闭式解要求损失函数凸且有正曲率，纯 L1 损失几乎处处二阶导为 0，因此框架必须改用常曲率代理配合叶内中位数。',
+        '代入 w* = −G/(H+λ)：λ=0 得 +3.0，λ=4 得 +1.0，样本越少（H 越小）收缩越强；该公式要求局部严格凸（正曲率），故纯 L1 须改用常曲率代理配中位数更新。',
     },
     {
       id: 'q2-lgbm-history-subtraction',
       prompt:
-        '面试官问你：“LightGBM 跑得比早期 XGBoost 快那么多，是不是因为微软团队发明了直方图算法和 Leaf-wise 生长，而且直方图作差是靠近似丢数据省算力的？”下列哪项回答最严谨准确？',
+        '有人认为 LightGBM 发明了直方图与 Leaf-wise，且直方图作差是靠丢弃部分数据换速度。下列哪项纠正最准确？',
       options: [
         '完全正确：直方图、Leaf-wise、GOSS 和 EFB 全部都是 Ke et al. (2017) 首次提出，直方图作差牺牲精度换 2 倍速度',
         '不对：直方图和 Leaf-wise 均源自前人工作，LightGBM 真正的两项原创算法是 GOSS 和 EFB；且直方图作差 H_large = H_parent − H_small 是精确恒等式，只扫小儿子就能零误差减出大儿子',
@@ -362,17 +310,17 @@ export const lesson06: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '这是中文博客最常见的双料误区：原论文明确将直方图和 Leaf-wise 归功于前人，且直方图作差是精确加减恒等式，并不丢数据。',
-        2: '直方图同样早于 XGBoost（CLOUDS 1998、McRank 2007 等），且 LightGBM 默认是最多 255 桶（uint8），并非二值化。',
-        3: '只要保存了父节点直方图，无论按层还是按叶分裂，父节点样本永远严格等于左右子样本并集，作差恒等式始终精确成立。',
+        0: '原论文明确将直方图与 Leaf-wise 归功于前人，且直方图作差是精确加减恒等式，不损失精度。',
+        2: '直方图早于 XGBoost（CLOUDS 1998、McRank 2007），且 LightGBM 默认至多 255 桶（uint8）。',
+        3: '父节点样本恒等于左右子样本并集，无论按层还是按叶生长，作差恒等式都精确成立。',
       },
       intuitionExplanation:
-        '直方图里每个桶存的是梯度和、海森和与样本数，满足严格可加性：父节点减去小儿子精确等于大儿子，只需扫描不超过一半的样本！同时记住历史真相：Ke et al. (2017) 真正原创的是 GOSS 与 EFB。',
+        '桶内梯度和与海森和满足严格可加性，父减小子节点零误差得大子节点，只扫不到一半样本；而 Ke et al. (2017) 真正的原创贡献是 GOSS 与 EFB。',
     },
     {
       id: 'q3-goss-reweighting-boundary',
       prompt:
-        '在复现 LightGBM 的 GOSS（单边梯度采样）时，一位工程师保留了前 20% 大梯度样本，从剩余小梯度池中随机抽了占总样本 40% 的样本，但写代码算分裂增益时忘记给小梯度样本乘以放大系数 (1−a)/b = 2.0。会发生什么？另外 GOSS 在什么场景下可能失灵？',
+        '复现 GOSS 时保留前 20% 大梯度样本，从剩余池随机抽取占总样本 40% 的小梯度样本，但漏乘放大系数 (1−a)/b = 2.0。有何后果？GOSS 在何种场景下可能失灵？',
       options: [
         '不乘系数完全没关系，因为小梯度本来就接近 0，直接丢弃反而能让分裂更纯净',
         '不乘系数会让小梯度区域的话语权被系统性腰斩，导致方差增益严重向下偏差（如基准例从 1.96 跌至 1.44）；且在样本量很小或各样本梯度分布均匀无长尾时，GOSS 误差界反而可能劣于均匀采样',
@@ -381,17 +329,17 @@ export const lesson06: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: 'Ke et al. (2017) 明确警示：直接丢弃或低估小梯度样本会严重扭曲数据分布，毁掉分裂精度！',
-        2: '乘数直接作用在 Σ_{B} g_i 上，少了 2.0 倍放大会显著改变分子平方项与各候选切分点的增益大小。',
-        3: 'Theorem 3.2 明确要求大样本与平衡分裂（n_l, n_r ≥ O(√n)），而且因为每轮仍需全量算梯度，论文实测 GOSS 仅提速约 ~2x 而非 10x。',
+        0: 'Ke et al. (2017) 明确指出，未重加权地丢弃小梯度样本会扭曲数据分布、损害分裂精度。',
+        2: '系数直接作用于 Σ_B g_i，漏乘会显著改变分子平方项与候选切分点排序。',
+        3: 'Theorem 3.2 依赖大样本与平衡分裂，且因每轮仍全量计算梯度，实测仅提速约 2 倍。',
       },
       intuitionExplanation:
-        'GOSS 的精髓是“大梯度全留保重点，小梯度抽样并乘 (1−a)/b 保分布无偏”。你在上面的实验室亲眼验证过：忘乘 2.0 会让增益从 1.96 塌陷到 1.44；而且当所有样本梯度差不多大（无长尾）或小样本时，GOSS 并无免费午餐。',
+        'GOSS 靠保留大梯度稳住高误差区，靠乘以 (1−a)/b 保住小梯度分布无偏；小样本或梯度缺乏长尾时并不占优。',
     },
     {
       id: 'q4-efb-dense-and-leafwise',
       prompt:
-        '你的团队要把 LightGBM 用在一个 120 列、全是连续稠密金融指标（动量、波动率、估值等，几乎没有 0 值）的小样本数据集上，有同事兴奋地说：“开启 EFB 就能自动把特征压成十几列提速 8 倍，再配默认 Leaf-wise 稳赢！”最专业的泼冷水诊断是？',
+        '在 120 列全连续稠密金融指标的小样本表上，同事预期“开 EFB 可提速 8 倍，配默认 Leaf-wise 稳赢”。最专业的诊断是？',
       options: [
         '完全赞同，EFB 对任意连续数值特征都能无损合并，和稀疏度毫无关系',
         'EFB 只能靠互斥稀疏特征发挥威力，在稠密特征上几乎无法打包（论文 LETOR 稠密集仅提速 1.07x）；而且小样本低信噪比下默认不限深度的 Leaf-wise 极易长出非对称深枝严重过拟合，还须警惕 LightGBM 默认 lambda_l2=0',
@@ -400,12 +348,12 @@ export const lesson06: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '违背 EFB 基本前提！EFB 要求捆绑在一起的特征几乎从不同时非零（高稀疏互斥），稠密因子每行全非零，K=0 时压缩比为 1.00x。',
-        2: '在 Alg. 4 里一旦同一行多个特征同时非零，后遍历的特征会直接覆写前一个特征的值，强行调大 K 会把数据彻底毁掉！',
-        3: 'LightGBM 的直方图分桶和二阶分裂完全擅长稠密连续特征，只是不能指望 EFB 带来稀疏集那样的 5–8 倍提速，且小样本必须收紧 Leaf-wise 正则。',
+        0: 'EFB 依赖高稀疏互斥前提；稠密特征每行全非零，K=0 时几乎无法合并。',
+        2: '同一行多个非零特征被强行合并时会相互覆写原值，严重破坏数据。',
+        3: 'LightGBM 同样擅长稠密连续特征，只是不可指望 EFB 带来稀疏级提速，且小样本须收紧正则。',
       },
       intuitionExplanation:
-        '看清工具边界才是高手：EFB 是高维稀疏特征（如 One-Hot、词袋）的大杀器，在稠密金融表上几乎帮不上忙（LETOR 实测仅 1.07x）；而面对稠密小样本，真正决定成败的不是 EFB，而是怎么给 Leaf-wise 戴上紧箍咒（第 7 课主角）！',
+        'EFB 的 5–8 倍红利仅属于高维稀疏表（稠密 LETOR 仅 1.07x）；稠密小样本的关键在于压制 Leaf-wise 容量与抬高 lambda_l2。',
     },
   ],
 };

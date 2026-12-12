@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Lock, Pause, Play, RotateCcw, ShieldAlert, SkipBack, SkipForward } from 'lucide-react';
 import {
+  DEMO_BASE_V,
   DEMO_SENTENCE_TOKENS,
   formatAttentionScore,
 } from '../math/selfAttention';
@@ -59,7 +60,6 @@ export function Sim03SelfAttention() {
   };
 
   const selectedWeights = attn.weights[selectedQueryIdx] ?? [];
-  const selectedScores = attn.maskedScores[selectedQueryIdx] ?? [];
   const selectedOut = attn.output[selectedQueryIdx] ?? [];
 
   // SVG arc connection layout
@@ -513,21 +513,22 @@ export function Sim03SelfAttention() {
                   <tr>
                     <th>输出向量各维</th>
                     <th className="num">融合后输出值</th>
-                    <th className="num">当前行得分 S</th>
+                    <th className="num">本词原始 V[m]</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {selectedOut.map((val, dimIdx) => (
-                    <tr key={dimIdx}>
-                      <td>语义通道 v[{dimIdx}]</td>
-                      <td className="num mono">{val.toFixed(3)}</td>
-                      <td className="num mono">
-                        {DEMO_SENTENCE_TOKENS[dimIdx]
-                          ? `${DEMO_SENTENCE_TOKENS[dimIdx]}: ${formatAttentionScore(selectedScores[dimIdx] ?? 0)}`
-                          : '—'}
-                      </td>
-                    </tr>
-                  ))}
+                  {selectedOut.map((val, dimIdx) => {
+                    const rawV = DEMO_BASE_V[selectedQueryIdx]?.[dimIdx];
+                    return (
+                      <tr key={dimIdx}>
+                        <td>语义通道 v[{dimIdx}]</td>
+                        <td className="num mono">{val.toFixed(3)}</td>
+                        <td className="num mono">
+                          {rawV !== undefined ? rawV.toFixed(3) : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

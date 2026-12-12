@@ -1,103 +1,80 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim02EmbeddingSpace } from '../components/Sim02EmbeddingSpace';
+import { Fig02EmbeddingSpace } from '../components/Fig02EmbeddingSpace';
 
 export const lesson02: LessonDefinition = {
   id: 'lesson-02-embedding-space',
   number: 2,
   shortTitle: 'Embedding 词向量与余弦空间',
-  title: '第 2 课：机器如何“看懂”意思相近？——Embedding 语义地图、余弦相似度与检索陷阱',
+  title: '第 2 课：语义如何变成几何坐标？——Embedding 向量空间、余弦相似度与检索陷阱',
   tagline:
-    '把每一个 Token 编号映射成高维空间里的一支箭头：方向代表语义，夹角衡量相似，这也是 RAG 向量检索与推理层共享权重的第一站。',
+    '将离散 Token ID 映射为高维空间中的连续向量：方向承载语义，夹角刻画相似，这也决定了向量检索的等价定理与盲区。',
   estimatedMinutes: 15,
   coreTakeaway:
-    'Embedding 将离散 Token 变成连续几何坐标；做 L2 单位化后，点积最大（MIPS）严格等价于余弦最大与欧氏距离最小，但“语境方向接近”绝不等于“事实一致或逻辑不矛盾”。',
+    '经 L2 单位化后，最大内积（MIPS）、最大余弦与最小欧氏距离三者严格等价；但高余弦只代表上下文共现接近，绝不等同于事实一致或立场相同。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 从死记硬背的编号，变成“有方向、有坐标”的语义地图</h2>
+        <h2>1. 从离散编号到连续几何空间</h2>
         <p>
-          上一课我们看到，分词器只负责给文本发“身份证号码”（比如 <code>king = #4102</code>、<code>queen = #8831</code>）。但编号本身没有大小含义——8831 号并不比 4102 号更尊贵。
+          分词器输出的整数编号（如 <code>king = #4102</code>、<code>queen = #8831</code>）本身不包含任何语义距离。为了量化词与词之间的关联，网络入口设置了一张可学习的查找表——<strong>Embedding（词嵌入）</strong>，将每个离散 Token 映射为高维连续向量（如 768 维或 4096 维）。
         </p>
         <p>
-          为了让神经网络懂得“国王和王后意思很近，而国王和微波炉风马牛不相及”，模型在入口处放了一张巨大的查表字典：<strong>Embedding（词嵌入，把每个离散 Token 映射为一串连续浮点数的向量）</strong>。
-        </p>
-        <p>
-          你可以把这串数字（比如 768 维或 4096 维）想象成每件物品的“多维雷达图坐标”：第 1 维管“皇室属性”，第 2 维管“男性倾向”，第 3 维管“女性倾向”……
-        </p>
-        <p>
-          奇妙的事情发生了：一旦词汇变成空间里的箭头，语义关系居然能像中学几何一样做加减法——比如著名的 <strong><code>king − man + woman ≈ queen</code></strong>。
+          这些隐式坐标轴共同编码了词汇的分布语境。一旦语义落在连续向量空间里，概念关系便呈现出近似线性结构——2013 年 Mikolov 等人在 Word2Vec 中展示的经典向量运算 <strong><code>king − man + woman ≈ queen</code></strong> 正源于此。
         </p>
 
-        <CalloutBox kind="intuition" title="为什么 Transformer 还要在 Embedding 后乘以 √d_model？">
+        <CalloutBox kind="intuition" title="为什么 Transformer 查表后要乘以 √d_model？">
           <p>
-            在经典 Transformer 架构里，输入词向量、输出预测矩阵和 Softmax 前的线性层其实<strong>共用同一张权重表</strong>。
-          </p>
-          <p>
-            为了让刚查出来的词向量不至于被后面加上的“位置编码（Positional Encoding）”信号淹没，模型会刻意把 Embedding 数值放大 <code>√d_model</code> 倍，保持两股信号量级均衡。
+            经典 Transformer 在输入嵌入层、输出嵌入层与 Softmax 前线性投影之间共享同一张权重矩阵。查表输出随后会直接叠加位置编码，乘以 <code>√d_model</code> 可以平衡两者幅值，避免词义信号在相加后被位置信号淹没。
           </p>
         </CalloutBox>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 余弦相似度 vs 点积（MIPS）：为什么必须先“把箭头削成一样长”？</h2>
+        <h2>2. 点积（MIPS）与余弦相似度：模长劫持与单位球面等价</h2>
         <p>
-          在工业界构建向量数据库或 RAG 检索系统时，最常踩的几何坑就是把<strong>向量长度（模长）</strong>和<strong>向量方向</strong>混为一谈。
+          构建向量数据库或 RAG 检索系统时，最常见的几何失误是将<strong>向量模长（长度）</strong>与<strong>向量方向</strong>混为一谈。
         </p>
 
         <div className="compare-grid">
           <div className="compare-card">
             <strong style={{ color: 'var(--accent-danger)' }}>未单位化直接算点积 (Raw Dot / MIPS)</strong>
-            <p style={{ marginTop: '0.45rem', marginBottom: '0.35rem' }}>
-              <strong>MIPS（最大内积搜索）</strong> 直接把两个向量对应位相乘再相加。
-            </p>
-            <p style={{ marginBottom: 0 }}>
-              如果某个词（比如高频词 <code>monarch</code> 君主）本身的箭头特别长，哪怕方向有点偏，乘出来的点积也会轻松霸占第一名！
+            <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>
+              <strong>MIPS（最大内积搜索）</strong>直接按位乘加：<code>u · v = ‖u‖‖v‖cos(θ)</code>。高频泛化词（如 <code>monarch</code>）往往具有更大模长，即便方向偏离，仍能凭借长度优势抢占排序首位。
             </p>
           </div>
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-positive)' }}>L2 单位化后的余弦等价定理</strong>
-            <p style={{ marginTop: '0.45rem', marginBottom: '0.35rem' }}>
-              先执行 <strong>L2 单位化（把每支向量的长度等比例缩放成 1）</strong> 后，高模长劫持立刻消失。
-            </p>
-            <p style={{ marginBottom: 0 }}>
-              此时最大化内积、最大化余弦相似度、最小化欧氏距离平方，三者在数学上完全等价！
+            <strong style={{ color: 'var(--accent-positive)' }}>L2 单位化后的三度量等价定理</strong>
+            <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>
+              将所有向量先按 L2 范数缩放到长度 1，高模长偏差随之消除。单位球面上 <code>‖u − v‖² = 2 − 2·cos(θ)</code>，此时最大内积、最大余弦与最小欧氏距离排序完全等价。
             </p>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手实验室：解救被“君主”模长劫持的语义类比</h2>
+        <h2>3. 几何与盲区图解：余弦夹角、单位球面与向量检索失效</h2>
         <p>
-          下方实验室运行着完整的 8 维向量代数与近邻排序引擎。试着用 L2 单位化把 <code>monarch</code> 拉下马，并观察 <code>love</code> 与 <code>hate</code> 的高余弦怪象。
+          以下两张图对比未单位化点积与 L2 单位球面上的夹角排序，并拆解否定词、反义词与领域专有名词三类典型检索盲区。
         </p>
-        <Sim02EmbeddingSpace />
+        <Fig02EmbeddingSpace />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 真实案例与反直觉陷阱：余弦 0.9 也能是彻底的反义词！</h2>
-        <CalloutBox kind="case" title="真实案例：Word2Vec (2013) 线性算术与 DPR/FEVER (2020) 稠密检索翻车">
+        <h2>4. 论文实证与几何边界：余弦接近不等于事实一致</h2>
+        <CalloutBox kind="case" title="实证案例：2020 年 Lewis 等人 DPR 稠密检索在 NQ 与 FEVER 上的表现反转">
           <p>
-            2013 年 Mikolov 等人提出 Word2Vec 词向量时，<code>king − man + woman ≈ queen</code> 曾让学界惊叹“机器学会了概念推理”。
+            2020 年 Facebook AI 在 RAG 原论文中对比了 768 维稠密段落检索器 <strong>DPR</strong> 与经典关键词匹配算法 <strong>BM25</strong>。在需要语义改写匹配的开放域问答 Natural Questions 上，DPR 以 <strong>44.0</strong> 显著领先 BM25 的 <strong>31.8</strong>。
           </p>
           <p>
-            到 2020 年，Facebook 的经典 RAG 系统用 <strong>DPR（稠密段落检索器，将问题与文档分别编码为 768 维向量）</strong>，在开放域问答 Natural Questions 上将准确率推至 <strong>44.0</strong>，远超老牌关键词匹配 <strong>BM25</strong> 的 <strong>31.8</strong>。
-          </p>
-          <p>
-            但同一个 2020 年论文在事实验证数据集 <strong>FEVER</strong> 上却爆出反常结果：拥有强大 768 维语义空间的稠密检索得分仅为 <strong>74.5</strong>（3 分类），反而被老派关键词匹配 BM25 的 <strong>75.1</strong>（2 分类 91.6 vs 90.6）反超！
-          </p>
-          <p>
-            原因很简单：语义空间只擅长捕捉“大致在聊同一类话题”，遇到精确人名、型号、年份或否定词时，向量容易“意思很像但差一个关键实体”。
+            但在强依赖精确实体核对的 <strong>FEVER</strong> 事实验证集上，局势发生反转：BM25 在三分类任务拿到 <strong>75.1</strong>（二分类 <strong>91.6</strong>），反超 DPR 的 <strong>74.5</strong>（二分类 <strong>90.6</strong>）。稠密向量擅长捕捉话题相近，却容易在精确型号、人名、年份与否定词上失准。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="pitfall" title="反义词高余弦陷阱：为什么“我爱你”和“我恨你”在空间里紧挨着？">
+        <CalloutBox kind="pitfall" title="反义词高余弦边界：共现相似 ≠ 逻辑一致">
           <p>
-            Embedding 是从“上下文共现”学出来的：<code>love</code> 和 <code>hate</code> 都常跟人名、情绪形容词、动词句式一起出现，因此它们的方向高度重合（余弦常高达 0.8 以上）。
-          </p>
-          <p>
-            千万不要把“余弦相似度高”当成“逻辑同义”或“事实一致”！在做知识库去重、问答验证或情绪过滤时，必须配合关键词匹配或精排交叉编码器。
+            词向量基于分布式上下文共现训练而成。<code>love</code> 与 <code>hate</code> 出现在几乎一致的句法槽位与情感语境中，因此余弦相似度常高于 0.8。在知识库去重、事实验证与情感过滤场景中，必须叠加词法匹配或交叉编码精排，不能仅凭高余弦判定等价。
           </p>
         </CalloutBox>
       </section>
@@ -147,16 +124,16 @@ export const lesson02: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '粗暴砍掉维度会丢失大量语义分辨力，而且只要残余向量模长不一，长向量照样占便宜。',
-        2: '清零负数会破坏语义空间的正交/对立方向编码，导致表征严重失真。',
-        3: '未单位化时，欧氏距离也会被模长差异主导（长度差 10 倍的同向向量欧氏距离非常大！）。',
+        0: '截断维度会损失语义分辨率，且只要残余向量模长不一，长向量仍会主导内积。',
+        2: '清零负数会破坏语义空间的对立方向编码，造成表征失真。',
+        3: '未单位化时，欧氏距离同样受模长差异支配，同向但长度悬殊的向量距离依然很大。',
       },
       intuitionExplanation:
-        '点积等于 ||u||·||v||·cos(θ)。不把 ||u|| 和 ||v|| 统一削成 1，模长就像拿着高音喇叭的人，不管方向对不对都能抢占全场最高分！',
+        '内积等于 ‖u‖·‖v‖·cos(θ)。只有将双方模长统一归一化为 1，排序结果才纯粹反映语义方向夹角。',
     },
     {
       id: 'q2-antonym-cosine-trap',
-      prompt: '某团队用句子 Embedding 计算客户评价相似度，结果发现“这家餐厅的服务好到爆”和“这家餐厅的服务烂透了”的余弦相似度高达 0.89。原因最可能是？',
+      prompt: '某团队用句向量计算客户评价相似度，发现“这家餐厅的服务很好”与“这家餐厅的服务极差”的余弦相似度高达 0.89。原因最可能是？',
       options: [
         '向量模型坏掉了，出现随机计算 Bug',
         '两句话分享了几乎相同的主题词与句法语境（餐厅、服务、极端评价词），高余弦衡量的是“话题语境接近”，而非“逻辑/正负立场一致”',
@@ -165,16 +142,16 @@ export const lesson02: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '这不是 Bug，而是基于分布假设（语境相似即向量接近）训练出的 Embedding 模型的固有几何特性。',
-        2: '只要分词正确，余弦公式在任何语言的高维空间里都一样有效。',
-        3: '现代句向量编码器（如 BERT/Sentence-BERT）内部早已包含完整的位置编码。',
+        0: '这不是程序 Bug，而是基于上下文共现分布训练出的 Embedding 模型的固有几何性质。',
+        2: '分词正常时，余弦相似度在任何语言的高维向量空间中同样适用。',
+        3: '现代句向量编码器（如 BERT / Sentence-BERT）内部均包含位置编码。',
       },
       intuitionExplanation:
-        '反义词在人类语言里恰恰出现在几乎一模一样的语境槽位里（“我__你”、“服务__透了”），所以向量距离很近完全符合统计规律，工程上切忌把余弦高直接等同于立场相同！',
+        '反义词在语料中往往占据高度一致的语法槽位与主题语境，因此向量夹角很近，工程上不可将高余弦等同于立场一致。',
     },
     {
       id: 'q3-dense-vs-bm25-fever',
-      prompt: '在构建企业产品故障库问答时，用户常直接搜索精准芯片型号（如 "X9-Pro-Rev3"）和报错代码（如 "ERR_0x4F"）。结合 RAG 经典实证结果，最稳妥的检索设计是？',
+      prompt: '在构建企业故障库问答时，用户常直接搜索精确芯片型号（如 "X9-Pro-Rev3"）和报错代码（如 "ERR_0x4F"）。结合 RAG 实证结果，最稳妥的检索方案是？',
       options: [
         '只用纯稠密 Embedding 向量检索，因为 768 维永远吊打老式关键词匹配',
         '用静态 Word2Vec 词袋平均代替所有模型',
@@ -183,16 +160,16 @@ export const lesson02: LessonDefinition = {
       ],
       correctIndex: 2,
       optionFeedback: {
-        0: 'FEVER 事实验证数据集的实证恰恰打脸了这一教条：在强依赖实体名称字面匹配时，BM25 反超了稠密检索。',
-        1: '简单平均词袋会完全丢掉语序与上下文歧义消解能力。',
-        3: 'Temperature 是解码生成阶段的参数，管不到检索阶段向量数据库怎么召回文档。',
+        0: 'FEVER 事实验证数据集实证表明，在强依赖实体字面匹配的场景下，BM25 优于纯稠密向量检索。',
+        1: '词袋简单平均会抹除语序与上下文歧义消解能力。',
+        3: 'Temperature 作用于解码生成阶段，不影响检索阶段的文档召回。',
       },
       intuitionExplanation:
-        '稠密向量是“懂意思的模糊学霸”，BM25 是“认死理的精准查找员”——遇到精确型号、代码或人名，把两者结合起来才不会阴沟翻船。',
+        '稠密向量擅长跨表达的语义泛化，BM25 擅长字面编号与专有名词的精确锁定，两者结合才能覆盖完整查询分布。',
     },
     {
       id: 'q4-l2-cosine-identity',
-      prompt: '已知向量 u 和 v 都已经经过 L2 单位化（长度均为 1），且它们的余弦相似度 cos(θ) = 0.5。那么它们之间的欧氏距离平方 ‖u − v‖² 精确等于多少？',
+      prompt: '已知向量 u 和 v 均已完成 L2 单位化（长度均为 1），且余弦相似度 cos(θ) = 0.5。它们之间的欧氏距离平方 ‖u − v‖² 精确等于多少？',
       options: [
         '0.5',
         '1.0',
@@ -201,12 +178,12 @@ export const lesson02: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '代入恒等式 ‖u − v‖² = 2 − 2·cos(θ) = 2 − 2×0.5 = 1.0，不是 0.5 哦。',
-        2: '注意公式是 2 − 2·cos(θ)，当 cos(θ)=0.5 时减掉的是 1.0，不是 0.5。',
-        3: '2.0 对应的是两个向量完全正交垂直（cos(θ) = 0）时的欧氏距离平方。',
+        0: '代入恒等式 ‖u − v‖² = 2 − 2·cos(θ) = 2 − 2×0.5 = 1.0。',
+        2: '当 cos(θ) = 0.5 时，2·cos(θ) = 1.0，结果为 2 − 1.0 = 1.0。',
+        3: '2.0 对应两向量正交（cos(θ) = 0）时的欧氏距离平方。',
       },
       intuitionExplanation:
-        '展开平方 (u−v)·(u−v) = ‖u‖² + ‖v‖² − 2(u·v) = 1 + 1 − 2cos(θ)。这个漂亮的小恒等式，正是所有向量数据库支持在 Cosine 和 L2 之间无缝等价切换的数学底座！',
+        '展开 (u−v)·(u−v) = ‖u‖² + ‖v‖² − 2(u·v) = 2 − 2cos(θ)。这一恒等式正是向量数据库在单位球面上等价切换 Cosine 与 L2 度量的数学基础。',
     },
   ],
 };

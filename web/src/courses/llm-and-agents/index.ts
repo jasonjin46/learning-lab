@@ -12,13 +12,13 @@ import { lesson10 } from './lessons/lesson10';
 
 export const llmAndAgentsCourse: CourseDefinition = {
   slug: 'llm-and-agents',
-  title: '大模型与 AI Agent 底层直觉 · 互动实验室',
+  title: '大模型与 AI Agent 底层直觉 · 图解与互动课',
   subtitle:
-    '从 BPE（子词切分）、Self-Attention（自注意力）与 KV-Cache（推理缓存）显存墙，到 RAG（检索增强）、CoT（思维链）、ReAct（思考行动闭环）与 Context Engineering（上下文工程）：零代码直击现代 AI 工程底层规律',
+    '精选 4 个核心互动模拟 + 6 节多维度图解：从 BPE、Self-Attention 与 KV-Cache 显存墙，到 RAG、CoT、ReAct 与 Context Engineering',
   description:
-    '基于 Vaswani (2017) Transformer 原论文、Kaplan (2020) 与 Chinchilla (2022) Scaling Laws、Lewis (2020) RAG、Wei (2022) CoT、Yao (2023) ReAct、Liu (2023) Lost in the Middle 及 Anthropic (2024–2025) Agent 与 Context Engineering 一手工程指南等 9 份完整全文文献（100% 逐块通读），通过 10 个纯 TypeScript 数学与状态机引擎驱动的互动沙盒，零门槛拆解：strawberry 子词拼写盲区、词向量余弦相似度与最大内积（MIPS）、注意力点积缩放防梯度塌缩、Temperature/Top-P 核采样、Chinchilla 1:1 算力配比与 KV-Cache 显存墙、长文本 U 型中间迷失与上下文腐烂（Context Rot）、RAG 切块撕裂修复与混合检索、CoT 思维链涌现门槛与推理期多数表决、ReAct 死循环与 Poka-yoke（防呆）工具设计，以及 Workflow vs Sub-agent 上下文隔离与 Eval（系统评测）防过拟合体系。',
+    '基于 Vaswani (2017) Transformer 原论文、Kaplan (2020) 与 Chinchilla (2022) Scaling Laws、Lewis (2020) RAG、Wei (2022) CoT、Yao (2023) ReAct、Liu (2023) Lost in the Middle 及 Anthropic (2024–2025) Agent 与 Context Engineering 一手工程指南等 9 份完整全文文献（100% 逐块通读），通过精选 4 个核心互动模拟 + 6 节多维度图解，配合纯 TypeScript 数学与状态机引擎，零门槛拆解：strawberry 子词拼写盲区、词向量余弦相似度与最大内积（MIPS）、注意力点积缩放防梯度塌缩、Temperature/Top-P 核采样、Chinchilla 1:1 算力配比与 KV-Cache 显存墙、长文本 U 型中间迷失与上下文腐烂（Context Rot）、RAG 切块撕裂修复与混合检索、CoT 思维链涌现门槛与推理期多数表决、ReAct 死循环与 Poka-yoke（防呆）工具设计，以及 Workflow vs Sub-agent 上下文隔离与 Eval（系统评测）防过拟合体系。',
   audience: 'AI 产品经理、工程研发、全栈开发者与想透彻理解大模型原理的零代码学习者',
-  accentTag: '大模型与 Agent 201 · 10 课全齐',
+  accentTag: '大模型与 Agent · 6 图解 + 4 互动',
   level: '201 核心实战',
   category: '大模型与 AI Agent',
   prerequisites: ['probability-bayesian'],

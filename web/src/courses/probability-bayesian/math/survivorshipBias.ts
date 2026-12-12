@@ -321,7 +321,8 @@ export function simulateFundCohort(input: FundCohortInput): FundCohortResult {
     let survivorSum = 0;
     let survivorCount = 0;
     for (let i = 0; i < numFunds; i++) {
-      const annRet = Math.pow(Math.max(1e-6, wealth[i]), 1 / exitYear[i]) - 1;
+      const activeYears = alive[i] ? y : exitYear[i];
+      const annRet = Math.pow(Math.max(1e-6, wealth[i]), 1 / activeYears) - 1;
       cohortSum += annRet;
       if (alive[i]) {
         survivorSum += annRet;

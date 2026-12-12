@@ -1,26 +1,24 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim06LostInMiddle } from '../components/Sim06LostInMiddle';
+import { Fig06LostInMiddle } from '../components/Fig06LostInMiddle';
 
 export const lesson06: LessonDefinition = {
   id: 'lesson-06-lost-in-middle-rescue',
   number: 6,
   shortTitle: '长上下文与中间迷失',
-  title: '第 6 课：百万上下文的真相——为什么“全塞进去”反而让 AI 变蠢？',
+  title: '第 6 课：长上下文的性能真相——U 型位置偏差与 Context Rot',
   tagline:
-    '上下文窗口标称 128K 甚至 1M，不代表模型能均匀读懂每一页。揭开 U 型注意力陷阱、Context Rot（上下文腐烂）与“大海捞针满分假象”。',
+    '上下文窗口标称 128K 甚至 1M，不代表模型能均匀利用每一页。剖析 U 型注意力衰减、Context Rot 与“大海捞针”满分假象。',
   estimatedMinutes: 14,
   coreTakeaway:
-    '大模型对长上下文的利用呈显著的 U 型位置偏差（开头与结尾强、中间暴跌），且随着无关文档与总 Token 增加，注意力预算被不断摊薄引发 Context Rot。在多文档推理任务中，把关键证据埋在中间甚至会让准确率跌破“一篇资料都不给”的闭卷水平；工程正解是精排剪枝与高信号置顶，而非盲目填满窗口。',
+    '长上下文中的证据利用率呈显著 U 型偏差（首尾高、中段骤降），无关文档会稀释注意力预算引发 Context Rot；工程正解是精排截断与高信号置顶，而非填满窗口。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 一场反直觉的开卷考试：资料给得越多，考分反而更低</h2>
+        <h2>1. 开卷未必优于闭卷：位置偏差的 U 型结构</h2>
         <p>
-          很多人第一次拿到支持 <code>128K</code> 甚至 <code>1M</code> 上下文的大模型时，第一反应都是：“太好了，把整个公司知识库全粘进去，总比漏掉强！”
-        </p>
-        <p>
-          但真实评测结果却狠狠打了这个直觉一巴掌：在同样的问题下，往提示词里塞进 20 到 30 篇相关度参差不齐的文档，模型准确率常常<strong>不如一篇参考资料都不给的“闭卷盲猜”</strong>。
+          面对 <code>128K</code> 甚至 <code>1M</code> 上下文窗口，直觉做法往往是将全部检索文档一股脑塞入提示词。但多文档问答实证揭示了相反现象：塞入 20 到 30 篇相关度参差不齐的文档后，模型准确率常会<strong>低于一篇资料都不给的闭卷基线</strong>。
         </p>
 
         <div className="compare-grid">
@@ -29,7 +27,7 @@ export const lesson06: LessonDefinition = {
               首因效应（Primacy Bias）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              排在上下文<strong>最开头</strong>的几段内容（如系统指令与前 1~2 篇文档）处于绝对注意力优势区，就像人看长文章时最记得开头几段。
+              排在上下文<strong>最开头</strong>的系统指令与前 1~2 篇文档占据最高注意力权重，召回与遵循表现最佳。
             </p>
           </div>
           <div className="compare-card">
@@ -37,7 +35,7 @@ export const lesson06: LessonDefinition = {
               中间迷失（Lost in the Middle）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              一旦把关键答案塞进长上下文的<strong>正中间（第 40%–70% 深度）</strong>，模型就像陷入文字泥潭，提取和推理准确率会呈深 U 型断崖暴跌。
+              关键证据一旦落入长上下文的<strong>中段（约 40%–70% 深度）</strong>，提取与推理准确率会呈深 U 型骤降。
             </p>
           </div>
           <div className="compare-card">
@@ -45,66 +43,45 @@ export const lesson06: LessonDefinition = {
               近因效应（Recency Bias）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              紧挨着用户问题（<strong>最结尾</strong>）的几段信息离预测下一个词的位置最近，受到因果注意力天然偏爱，表现仅次于最开头。
+              紧邻用户提问的<strong>最末尾</strong>片段距离预测位置最近，受因果注意力偏爱，利用率仅次于开头。
             </p>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 动手实验：U 型召回曲线 &amp; Context Rot 救援沙盒</h2>
+        <h2>2. 实证曲线图解：U 型位置偏差与 Context Rot 衰减机制</h2>
         <p>
-          下面的模拟器由真实校准的 U 型位置衰减与 Context Rot（上下文腐烂，即窗口越长注意力信噪比越稀释的渐进退化现象）数学引擎驱动。你可以先按这 3 步做对比：
+          以下两张图对照 Liu 等人（2023）20 篇文档问答的 U 型位置曲线与合成 NIAH 假象，并解析窗口扩张下注意力预算稀释的退化路径。
         </p>
-        <ol>
-          <li>
-            <strong>目睹默认惨案：</strong>30 篇文档把答案埋在第 15 位，准确率跌破 <code>50%</code>，比零文档闭卷（<code>56.1%</code>）还低。
-          </li>
-          <li>
-            <strong>戳穿大海捞针假象：</strong>切换到顶部「合成键值提取 (NIAH)」，你会看到机械找暗号几乎 <code>99%</code> 满分，彻底掩盖了长程推理的崩溃。
-          </li>
-          <li>
-            <strong>完成救援通关：</strong>切回「真实多文档推理 (QA)」，将干扰文档剪枝到 <code>≤ 8 篇</code> 并开启「Query-Aware 重排（按问题相关性将核心证据置顶至 #1）」，把准确率救回 <code>≥ 78%</code>。
-          </li>
-        </ol>
-
-        <Sim06LostInMiddle />
+        <Fig06LostInMiddle />
       </section>
 
       <section className="lesson-section">
-        <h2>3. 为什么“扩窗口”治不好中间迷失？注意力预算的物理限制</h2>
+        <h2>3. 为什么扩窗口治不好中间迷失？注意力预算与实证边界</h2>
         <p>
-          很多人以为：“是不是 4K 窗口太挤了？换成 16K 或 100K 大窗口就不迷失了吧？”实证答案恰恰相反。
-        </p>
-        <p>
-          自注意力机制需要为窗口里每两个词建立 <code>n²</code> 条配对关联。当上下文长度 <code>n</code> 不断膨胀时，有限的<strong>注意力预算（Attention Budget）</strong>被海量无关背景词摊薄，信噪比急剧下滑。
-        </p>
-        <p>
-          与此同时，大模型在预训练阶段见过的绝大多数文本都是中短长度。长窗口往往依赖位置编码插值外推，这进一步放大了长距离中间区间的表征模糊，形成持续的 <strong>Context Rot（上下文腐烂）</strong>。
+          稠密自注意力须在 <code>n²</code> 对词元关系间分配权重。随着无关背景不断堆积，有限的<strong>注意力预算（Attention Budget）</strong>被持续摊薄；叠加长窗口普遍依赖位置编码外推的精度衰减，模型推理能力呈现渐进式退化——即 <strong>Context Rot（上下文腐烂）</strong>。
         </p>
 
-        <CalloutBox kind="case" title="真实基准案例：2023–2024 年 Liu 等人多文档 QA 与 NIAH 对照实验">
+        <CalloutBox kind="case" title="实证案例：2023 年 Liu 等人多文档 QA 与 NIAH 对照实验">
           <p>
-            <strong>实验一（20 篇文档，约 4K tokens）：</strong>在真实问答任务中，GPT-3.5-Turbo 把答案放在第 1 位时准确率达 <strong>75.8%</strong>；移到中间第 10 位暴跌至 <strong>53.8%</strong>——比一篇参考文档都不给的闭卷得分（<strong>56.1%</strong>）还低 2.3 个百分点！
+            <strong>U 型谷底跌破闭卷：</strong>在 20 篇文档（约 4K tokens）的 Natural Questions 测试中，GPT-3.5-Turbo 将答案置于第 1 位时准确率为 <strong>75.8%</strong>，移至第 10 位暴跌至 <strong>53.8%</strong>——低于零文档闭卷的 <strong>56.1%</strong>；增至 30 篇文档时中段谷底进一步跌至 <strong>50.5%</strong>。
           </p>
           <p>
-            <strong>实验二（扩窗口无效）：</strong>当文档增至 30 篇时中间谷底进一步跌到 <strong>50.5%</strong>；而把模型换成 16K 版本的 GPT-3.5 或 100K 版本的 Claude-1.3，在同样文档位置上的 U 型曲线几乎完全重叠。
-          </p>
-          <p>
-            <strong>实验三（NIAH 满分幻觉）：</strong>Claude-1.3 在合成随机 UUID 键值对（大海捞针）测试中拿到接近 <strong>100%</strong> 满分，但在需要理解语义的多文档问答上依旧掉进 U 型坑。
+            <strong>扩窗口无效与 NIAH 假象：</strong>换用 16K 版 GPT-3.5 或 100K 版 Claude-1.3，相同文档位置下的 U 型曲线几乎完全重叠。更值得注意的是，Claude-1.3 在合成随机 UUID 键值对（大海捞针 NIAH）中近乎 <strong>100%</strong> 满分，但在真实多文档语义问答中仍掉进深 U 型谷底。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="boundary" title="工程落地边界：检索召回越高，阅读器可能越饱和">
+        <CalloutBox kind="boundary" title="工程落地边界：阅读器早于检索器饱和">
           <ul>
             <li>
-              <strong>阅读器早于检索器饱和：</strong>把传给大模型的检索文档从 20 篇翻倍到 50 篇时，检索命中率虽然还在涨，但 GPT-3.5 和 Claude-1.3 的最终回答准确率仅微涨约 <code>1%~1.5%</code>，延迟与费用却翻倍。
+              <strong>边际收益骤降：</strong>将传入模型的文档数从 20 篇增至 50 篇，检索覆盖率仍在上涨，但 GPT-3.5 与 Claude-1.3 的最终回答准确率仅微涨约 <code>1%~1.5%</code>，延迟与费用却翻倍。
             </li>
             <li>
-              <strong>合成基准不可替代真实评测：</strong>“把一句话藏在十万字小说里让 AI 原封不动抄出来”（NIAH）只测了机械定位能力，不能证明长上下文推理没退化。
+              <strong>合成基准不可替代真实评测：</strong>机械定位孤立暗号（NIAH）无法检验跨段落语义整合与抗干扰能力。
             </li>
             <li>
-              <strong>唯一可靠解法：</strong>用重排序精排模型（Reranker，专门给检索片段打相关性高分的二次排序小模型）把最高信噪比证据推到第 1 位或最末尾，并果断砍掉排在后面的低相关干扰片段。
+              <strong>精排与置顶：</strong>使用 <strong>Reranker（二次精排小模型）</strong>对粗召回片段重打分，将高信噪比证据推至首位或末尾，果断裁剪低分干扰文档。
             </li>
           </ul>
         </CalloutBox>
@@ -164,12 +141,12 @@ export const lesson06: LessonDefinition = {
         3: '实证显示 GPT-3.5-16K 与 4K、Claude-1.3-100K 与 8K 在相同文档数量下的 U 型曲线几乎重叠，单纯扩窗口不治本。',
       },
       intuitionExplanation:
-        '塞进大量半相关噪声文档，就像在考试时往你桌上堆满 30 本厚书却不标重点——找答案的时间成本和干扰远大于直接凭记忆作答。',
+        '大量低相关文档会直接拉低上下文信噪比，将注意力权重从关键证据处分流，反而劣于直接调用参数记忆。',
     },
     {
       id: 'q2-niah-illusion',
       prompt:
-        '某团队声称他们新接的长上下文模型在“100K 大海捞针（NIAH）”测试中拿了 100% 满分，因此线上多文档财务分析也一定稳如泰山。这种推断有什么盲区？',
+        '某团队声称新接的长上下文模型在“100K 大海捞针（NIAH）”中拿到 100% 满分，因此多文档财务分析也必然可靠。该推断的盲区在于？',
       options: [
         '大海捞针只测了随机暗号的机械字面定位（类似 KV 键值提取），无法衡量跨段落语义推理与干扰信息抑制能力，实战仍可能掉进 U 型坑',
         '大海捞针测试只有在英文文本下才有效，中文无法运行',
@@ -178,17 +155,17 @@ export const lesson06: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '语种不是核心问题，关键在于“合成暗号提取”和“真实多文档语义推理”对注意力的消耗复杂度完全不同。',
-        2: '在 Claude-1.3 实证中，模型在合成 UUID 键值提取拿近 100% 满分，同一模型在真实多文档 QA 上却依然呈现显著 U 型下滑。',
-        3: '长窗口模型底层依然依赖 Softmax 注意力（或其稀疏/分段近似），并未脱离注意力分配原理。',
+        1: '语种并非症结，关键在于机械定位与跨段落语义整合对注意力的消耗复杂度完全不同。',
+        2: 'Claude-1.3 在合成 UUID 键值提取近乎满分，但在真实多文档 QA 中仍呈现显著 U 型下滑。',
+        3: '长窗口模型底层依然依赖 Softmax 注意力或其近似变体。',
       },
       intuitionExplanation:
-        '在一整本电话簿里找“张三：138xxxx”只需要模式匹配，但要综合第 12 页的利率变动和第 88 页的现金流变化算出风险，对注意力的要求完全不在一个维度。',
+        '提取孤立键值仅依赖局部模式匹配，而跨多份财报综合推理要求在海量干扰项中维持全局信噪比，两者不可互相替代。',
     },
     {
       id: 'q3-top-k-saturation',
       prompt:
-        '为了防止漏掉答案，工程师把 RAG 传给大模型的文档数 K 从 15 篇猛增到 50 篇，但线上评测显示最终准确率只微涨了 1%，延迟和 API 账单却暴涨 3 倍。这是因为什么？',
+        '工程师把 RAG 传给大模型的文档数 K 从 15 篇增至 50 篇，最终准确率仅微涨 1%，延迟与费用却增至 3 倍。根本原因是？',
       options: [
         'LLM 阅读器的能力远早于检索器饱和：塞入第 20~50 篇低分文档带来的额外噪声，几乎抵消了多召回那一点边际覆盖率',
         '因为第 20~50 篇文档在模型眼里全部都是乱码',
@@ -197,17 +174,17 @@ export const lesson06: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '它们是正常可读文本，但相关性排在 20 名开外，信息密度低而干扰度高，导致阅读器无法有效从中获益。',
-        2: '即便检索器真实返回了 50 篇不重复文档且召回率持续上升，阅读器的准确率曲线依然在 K=15~20 后趋于平缓。',
-        3: '倒序只能把原本第 50 名的低质量文档放到最前面，反而挤占了真正高相关文档的 Primacy 优势位。',
+        1: '文档本身可读，但排在 20 名开外的相关性过低，干扰成本抵消了新增覆盖率。',
+        2: '即使检索器返回 50 篇互异文档且召回率上升，阅读器准确率曲线仍在 K=15~20 后趋平。',
+        3: '倒序会把低相关文档推入开头优势位，挤占核心证据的注意力。',
       },
       intuitionExplanation:
-        '大模型的注意力不是无限仓库。与其把 Top-50 全部倾倒给模型，不如用 Reranker 精排后只留最精华的 Top-5~8 并置顶。',
+        '大模型的注意力预算有限，盲目扩大 Top-K 只会引入边际噪声；正确做法是用 Reranker 精排后截取最精炼的 Top-5~8 并置顶。',
     },
     {
       id: 'q4-rerank-placement',
       prompt:
-        '假设精排模型（Reranker）已经筛选出 8 段参考资料，其中第 1 段和第 2 段最关键，其余 6 段属于辅助背景。把它们拼接进 Prompt 时怎样排列最科学？',
+        '精排模型（Reranker）筛选出 8 段参考资料，其中第 1、2 段最关键，其余 6 段为辅助背景。拼接 Prompt 时如何排序最合理？',
       options: [
         '把最关键的片段放在最开头（或首尾两端），把辅助背景放在中间并果断裁剪掉低分废话',
         '把最关键的片段放在正中间第 4、5 位，这样左右都有文字“夹着保护”',
@@ -216,12 +193,12 @@ export const lesson06: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '第 4、5 位正是 U 型曲线的谷底黑洞，把关键证据埋在正中间会导致最高的漏读概率。',
-        2: '随机打乱会让关键证据有大概率落入中段谷底，白白浪费 Reranker 辛辛苦苦算出来的相关性排序。',
-        3: '重复粘贴相同片段会制造严重 Token 浪费并触发上下文重复退化，远不如精简并置于首尾位置。',
+        1: '中段位置恰恰对应 U 型曲线谷底，漏读风险最高。',
+        2: '随机打乱会让关键证据落入中段谷底，浪费精排模型的排序结果。',
+        3: '重复粘贴浪费 Token 且易诱发生成重复退化，不如精简并置于首尾。',
       },
       intuitionExplanation:
-        '利用 Primacy + Recency 的双边缘优势区（“黄金首尾位”），让模型一眼先看到核心证据，再用简洁篇幅控制 Context Rot。',
+        '将最高信噪比证据放入首因（Primacy）与近因（Recency）优势区，同时裁剪冗余背景，可最大程度抑制 Context Rot。',
     },
   ],
 };

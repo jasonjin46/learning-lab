@@ -806,7 +806,7 @@ export function Sim03DecisionTree2D() {
               lessonId="lesson-03-decision-tree-cart"
               challengeId="ch-03-cart-pruning"
               title="给满地碎片的深树做「最弱链接剪枝」，守住 ≥ 85% 测试准确率"
-              goal="当前未剪枝的 6 层深树（minSamplesLeaf=1）切出了十几个碎矩形死记训练噪声。请保持 Gini 或 Entropy 严格凹尺子，通过增大 ccpAlpha（或适度抬高叶样本下限）精简到 ≤ 10 片叶，同时让测试准确率 ≥ 85%。"
+              goal="当前未剪枝的 6 层深树（minSamplesLeaf=1）切出了十几个碎矩形死记训练噪声。请保持 Gini 或 Entropy 严格凹尺子，通过增大 ccpAlpha（或适度抬高叶样本下限）精简到 3~8 片叶，同时让测试准确率 ≥ 85%。"
               isSolved={challengeEval.isSolved}
               checklist={challengeEval.checklist}
               progressLabel={challengeEval.progressLabel}

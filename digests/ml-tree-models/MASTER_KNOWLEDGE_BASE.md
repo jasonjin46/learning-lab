@@ -1,6 +1,6 @@
 # 机器学习与树模型直觉（LightGBM 专精）· 综合知识底稿（MASTER KNOWLEDGE BASE）
 
-> **定位**：本文件为《机器学习与树模型直觉（LightGBM 专精）· 互动实验室》课程（`ml-tree-models`）的唯一权威知识母本。全部内容严格提炼自 `digests/ml-tree-models/chunks/` 下 **8 份完整原典、90 个分块、1,828,482 字符的 100% 全本通读精读底稿**（经 `scripts/verify_coverage.py` 硬门禁 100% PASS 校验）。下游 10 课互动网页内容、纯 TypeScript 数学模拟引擎（`web/src/courses/ml-tree-models/math/`）及专业红队事实核查（`reviews/ml-tree-models/01_fact_check.md`）均以本底稿为准绳。
+> **定位**：本文件为《机器学习与树模型直觉（LightGBM 专精）· 图解与互动课》课程（`ml-tree-models`）的唯一权威知识母本。全部内容严格提炼自 `digests/ml-tree-models/chunks/` 下 **8 份完整原典、90 个分块、1,828,482 字符的 100% 全本通读精读底稿**（经 `scripts/verify_coverage.py` 硬门禁 100% PASS 校验）。下游 10 课专栏图解与互动内容、纯 TypeScript 数学引擎（`web/src/courses/ml-tree-models/math/`）及专业红队事实核查（`reviews/ml-tree-models/01_fact_check.md`）均以本底稿为准绳。
 
 ---
 

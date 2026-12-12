@@ -1,80 +1,76 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim05DeltaGamma } from '../components/Sim05DeltaGamma';
+import { Fig05DeltaGamma } from '../components/Fig05DeltaGamma';
 
 export const lesson05: LessonDefinition = {
   id: 'lesson-05-delta-gamma',
   number: 5,
   shortTitle: 'Delta 与 Gamma 奇点',
-  title: '第 5 课：Delta 与 Gamma——速度与加速度（以及末日轮为何一夜十倍或归零）',
-  tagline: 'Delta 告诉你“股票涨 $1 你赚几毛”，Gamma 告诉你“你的速度自己飙升有多猛”；到了到期前最后 48 小时，平值行权价会变成一颗数学炸弹。',
+  title: '第 5 课：Delta 与 Gamma——一阶敞口、二阶曲率与临期奇点',
+  tagline: 'Delta 衡量期权对股价的一阶斜率，Gamma 衡量 Delta 自身的变化速率；临近到期时，平值行权价附近会出现剧烈的曲率尖峰。',
   estimatedMinutes: 16,
   coreTakeaway:
-    'Delta（∂V/∂S）是期权的瞬时股票等效持仓，Gamma（∂²V/∂S²）则是 Delta 随股价变化的加速度；由于平值 Gamma 反比于 σ√T，临近或当日到期的“末日轮”（0DTE，Zero Days to Expiration）在行权价附近爆发惊人 Gamma 尖峰，也是做市商“Gamma Squeeze 逼空”与“Pin Risk 钉子风险”的物理根源。',
+    'Delta（∂V/∂S）是期权的瞬时等效持股数，Gamma（∂²V/∂S²）是 Delta 随股价变化的加速度；由于平值 Gamma 反比于 σ√T，临近到期（0DTE）在行权价附近爆发极高曲率尖峰，引发做市商 Gamma 逼空与钉子风险。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 开车的比喻：速度表（Delta）与油门加速度（Gamma）</h2>
+        <h2>1. 一阶斜率与二阶曲率：Delta 和 Gamma 的几何意义</h2>
         <p>
-          拿到一张期权后，交易员最关心的问题永远是：<strong>“如果正股明天涨 $1，我手里的期权会涨多少？”</strong>
-        </p>
-        <p>
-          如果把股价移动当成汽车行驶的距离，那么一阶和二阶希腊字母就是你的仪表盘：
+          衡量期权价格对标的变动的敏感度，需要同时观察价格曲线在当前位置的<strong>切线斜率</strong>与<strong>弯曲程度</strong>：
         </p>
         <ul>
           <li>
-            <strong>Delta（Δ，速度表）：</strong>股票涨 $1，期权价格瞬间跟着动多少。Call 的 Delta 在 <code>0 到 +1</code> 之间（比如 Δ = +0.50，意味着此时 1 张 Call 涨跌就像拿着 0.5 股正股）；Put 的 Delta 在 <code>-1 到 0</code> 之间。
+            <strong>Delta（Δ = ∂V/∂S）：</strong>标的上涨 $1 时，期权价值的瞬时变化量。Call 的 Delta 位于 <code>0</code> 至 <code>+1</code>——例如 <code>Δ = +0.50</code> 等效于持有 0.5 股标的；Put 的 Delta 位于 <code>-1</code> 至 <code>0</code>。
           </li>
           <li>
-            <strong>Gamma（Γ，加速度 / 方向盘灵敏度）：</strong>股票涨 $1，你的 <strong>Delta 自己会增加多少</strong>！所有标准期权买方（无论是买 Call 还是买 Put）的 Gamma 都<strong>严格大于 0</strong>——涨的时候越赚越快，跌的时候越亏越慢！
+            <strong>Gamma（Γ = ∂²V/∂S²）：</strong>标的上涨 $1 时，Delta 自身的增量。所有标准期权买方的 Gamma 均<strong>严格大于 0</strong>。
           </li>
         </ul>
 
-        <CalloutBox kind="intuition" title="为什么买期权的“动态杠杆”比融资买股更温柔？">
+        <CalloutBox kind="intuition" title="正 Gamma 的动态仓位效应">
           <p>
-            假设你买了一手平值 Call（Δ = +0.50, Γ = +0.05）：股票上涨时，你的 Delta 会自动从 0.50 爬向 0.65、0.80，<strong>越顺风仓位自动越重</strong>；股票下跌时则缩向 0.35、0.15，<strong>越逆风仓位自动刹车</strong>！
+            以平值 Call（<code>Δ = +0.50, Γ = +0.05</code>）为例：标的上涨时，Delta 自动从 0.50 攀升至 0.65、0.80，<strong>顺势自动增仓</strong>；标的下跌时，Delta 收缩至 0.35、0.15，<strong>逆势自动减仓</strong>。
           </p>
           <p>
-            这段“加速多赚的奖金”在数学上约等于 <strong>½ × Gamma × (ΔS)²</strong>（比如股价涨 $3 期间，Delta 匀加速攀升多出来的那块弯月面积）。反过来，卖方（Short Gamma）则是逆风加速冲崖、顺风减速。
+            按二阶泰勒展开，这段曲线弯曲带来的额外凸性增益约等于 <strong>½ × Gamma × (ΔS)²</strong>。卖方（Short Gamma）的方向完全相反：标的越朝不利方向运动，亏损敞口加速扩大。
           </p>
         </CalloutBox>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 动手实验：亲手引爆“末日轮（0DTE，临近或当日到期）”平值 Gamma 奇点</h2>
+        <h2>2. 图解：临期 Delta 陡化、Gamma 奇点与 GME 轧空闭环</h2>
         <p>
-          在下方联动实验室里，左右两张图同步展示了同一期权的 <strong>Delta S 型曲线</strong>与 <strong>Gamma 钟形尖峰</strong>（灰色虚线是 30 天期温和对照）。
-        </p>
-        <p>
-          默认状态是一个还有 30 天、股价远在 $85 的虚值 Call（几乎没有动能）。请你<strong>把股价拉回行权价 K = $100 附近，再点击右上角「1 天期」或「2 天期」</strong>——亲眼看蓝色 Delta 折成一道垂直悬崖，红色 Gamma 刺破天际！
+          第一张图对比 90 天、30 天与 3 天剩余期限下 BSM Delta 与 Gamma 的急剧演化；第二张图拆解 2021 年 GME 轧空中做市商负 Gamma 追买的正反馈闭环。
         </p>
 
-        <Sim05DeltaGamma />
+        <Fig05DeltaGamma />
       </section>
 
       <section className="lesson-section">
-        <h2>3. 为什么“末日轮”能一夜十倍，也能几小时归零？</h2>
+        <h2>3. 临期奇点的数学机制：为什么 0DTE 盈亏高度两极化？</h2>
         <p>
-          看看实验底下那张「突发单日标的跳动对比表」，数学真相一览无余：在距离到期还有 30 天时，股价涨 +3% 也许只让 Call 盈利 +40%；但在<strong>还剩 1 天到期、卡在行权价 $100 上</strong>的平值期权（权利金可能只剩 $1.00），只要正股跳涨 +3%（+$3），它立刻变成实值 $3.00，收益率直接飙升 <strong>+200% 甚至数倍</strong>！
+          平值 Gamma 近似满足 <code>Γ_ATM ≈ 0.3989 / (S·σ·√T)</code>，其中 <code>0.3989</code> 为标准正态密度峰值 <code>1/√(2π)</code>。当剩余时间 <code>T</code> 从 30 天压缩至 1 天，平值 Gamma 放大 <code>√30 ≈ 5.48 倍</code>，Delta 曲线在行权价处塌缩为近乎垂直的阶跃。
         </p>
         <p>
-          原因全藏在平值 Gamma 公式里：<code>Γ_ATM ≈ 0.3989 / (S·σ·√T)</code>（其中的 <code>0.3989</code> 就是标准正态钟形曲线最高点的高度 <code>1/√(2π)</code>）。当时间 <code>T</code> 从 30 天压缩到 1 天，平值 Gamma 放大 <code>√30 ≈ 5.48 倍</code>，Delta 会在 <code>0</code> 和 <code>1</code> 之间疯狂横跳！
+          此时期权权利金可能仅剩 <code>$1.00</code>：只要标的跳涨 <code>+3%</code>（<code>+$3</code>），合约立即转为 <code>$3.00</code> 实值并收获数倍回报；反之若标的横盘或微跌，权利金则在数小时内归零。
         </p>
 
-        <CalloutBox kind="case" title="真实历史与交易所硬机制：2021 年 GME Gamma Squeeze &amp; Deribit 到期防线">
-          <ul>
-            <li>
-              <strong>散户买 Call 引爆做市商追涨（2021 年 1 月 GME）：</strong>股价数日内从 <strong>$20</strong> 飙升至 <strong>$483</strong>。卖给散户虚值 Call 的做市商处于剧烈<strong>负 Gamma</strong>——股价每涨一截，负 Delta 敞口就急剧扩大，迫使对冲系统在现货市场<strong>机械追买正股</strong>，反过来引爆逼空螺旋（Gamma Squeeze）。
-            </li>
-            <li>
-              <strong>交易所加装“末日减震阀”（Deribit 规则）：</strong>交割前最后 30 分钟（<code>07:30–08:00 UTC</code>）平值 Gamma 飙至极限，极易引发 <strong>Pin Risk（钉子风险：价格卡在 K 附近让对冲盘来回打脸砍仓）</strong>。为此 Deribit 强制按 <code>(1 − t/30)</code> 线性衰减账面推送 Delta，防止踩踏盘口（<code>[Doc05-Deribit, L485-L538]</code>）。
-            </li>
-          </ul>
+        <CalloutBox kind="case" title="真实历史案例：2021 年 1 月 GME 逼空中的 Gamma Squeeze">
+          <p>
+            2021 年 1 月，美股 GameStop（GME）股价在数个交易日内从约 <strong>$20</strong> 飙升至盘中最高 <strong>$483</strong>。
+          </p>
+          <p>
+            大量散户集中买入近月虚值 Call，迫使充当对手盘的做市商持有剧烈的<strong>负 Gamma</strong> 敞口。股价每上涨一截，做市商的负 Delta 缺口便急剧扩大，风控系统不得不在现货市场<strong>机械追买正股</strong>以恢复中性，反过来推高股价并形成正反馈循环（Gamma Squeeze）。
+          </p>
         </CalloutBox>
 
-        <CalloutBox kind="boundary" title="千万别只看 Gamma 不看 Vanna 与手续费">
+        <CalloutBox kind="boundary" title="临界边界：钉子风险（Pin Risk）、时间租金与 Vanna">
           <p>
-            <strong>没有免费的 Gamma：</strong>第 6 课和第 9 课会揭晓，超高正 Gamma 的另一面是极度残酷的负 Theta（时间租金）——如果末日轮当天股价横盘卡在 $99.50 不动，哪怕方向没跌，时间价值也会在几小时内蒸发 100%。同时当波动率剧烈跳动时，交叉导数 <strong>Vanna（∂Δ/∂σ）</strong>会偷偷改变你的虚值 Delta，令单维度静态对冲失效。
+            <strong>钉子风险与交易所平滑规则：</strong>交割前若标的价格钉在行权价 <code>K</code> 附近，理论 Delta 会在 <code>0</code> 与 <code>±1</code> 间反复横跳，令对冲盘不断高买低卖。为此，Deribit 在交割前最后 30 分钟（<code>07:30–08:00 UTC</code>）强制按 <code>(1 − t/30)</code> 线性衰减推送 Delta 以缓和盘口踩踏。
+          </p>
+          <p>
+            <strong>成本与交叉导数：</strong>高正 Gamma 必然伴随高额负 Theta 时间租金，临期横盘会在数小时内耗尽本金。此外，波动率剧变时，交叉导数 <strong>Vanna（∂Δ/∂σ）</strong>会直接改变虚值期权的 Delta，令单变量对冲失效。
           </p>
         </CalloutBox>
       </section>
@@ -110,78 +106,78 @@ export const lesson05: LessonDefinition = {
     {
       id: 'q1-gamma-definition',
       prompt:
-        '某交易员买入了一手平值 Call，此时 Delta = +0.50，Gamma = +0.06。突然正股单日大涨 +$3.00（假设隐含波动率和时间变化暂不计）。利用二阶泰勒近似，以下哪个描述最贴近真实发生的事情？',
+        '某交易员买入平值 Call，当前 Delta = +0.50，Gamma = +0.06。标的盘中上涨 +$3.00（暂不计 IV 与时间变化）。按二阶泰勒近似，以下哪项描述最准确？',
       options: [
         '期权价格只涨 0.50 × 3 = $1.50，因为 Delta 固定不变',
-        'Delta 本身跟着上涨了约 0.06 × 3 = +0.18（升至 ~0.68），期权价格实际涨幅约 0.50×3 + 0.5×0.06×9 = +$1.77，比线性估算多赚了凸性红利',
-        '由于上涨，Delta 会降到 +0.32，涨得越来越慢',
-        'Gamma 只有对 Put 才大于 0，对 Call 而言 Gamma 永远是负数',
+        'Delta 自身随上涨增加约 0.06 × 3 = +0.18（升至 ~0.68），期权涨幅约 0.50×3 + 0.5×0.06×9 = +$1.77，多出凸性增益',
+        '由于上涨，Delta 会降至 +0.32，上涨速度变慢',
+        'Gamma 仅对 Put 大于 0，对 Call 恒为负数',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '这是忽略了二阶导数 Gamma 的线性错觉！Delta 不是常数，它会随着股价上涨同步变大。',
-        2: '那是“卖出 Call（负 Gamma）”的体验；买 Call 时上涨会让期权更接近实值，Delta 只会往 +1 爬升。',
-        3: '无论买入 Call 还是买入 Put，只要是标准期权多头，Gamma 永远严格 ≥ 0，而且同 K 同 T 下 Call 与 Put 的 Gamma 完全相等！',
+        0: '这是忽略二阶导数 Gamma 的线性近似误差；Delta 会随标的价格同步上移。',
+        2: '那是卖出 Call（负 Gamma）的特征；买入 Call 在上涨时趋近实值，Delta 向 +1 靠拢。',
+        3: '标准期权多头的 Gamma 恒为非负，且同 K、同 T 下欧式 Call 与 Put 的 Gamma 完全相等。',
       },
       intuitionExplanation:
-        'Delta 是当前速度（0.50），Gamma 是加速度（0.06）。股价连涨 $3 时，期权就像一路挂高挡踩油门：第一个 $1 赚约 $0.53，第三个 $1 已经按接近 $0.65 的速度在赚了，二阶项 0.5·Γ·(ΔS)² = +$0.27 就是正 Gamma 送给买方的非线性奖金！',
+        'Delta 为一阶斜率（0.50），Gamma 为斜率变化率（0.06）。股价上涨 $3 期间，斜率逐步攀升，二阶项 0.5·Γ·(ΔS)² = +$0.27 即为正 Gamma 带来的非线性凸性增益。',
     },
     {
       id: 'q2-0dte-gamma-explosion',
       prompt:
-        '为什么交易员把临近到期（0DTE / 最后 1–2 天）且现价贴近行权价的平值期权称为“疯狂末日轮”？从 BSM 数学结构看，最根本的原因是什么？',
+        '临近到期（0DTE 或最后 1–2 天）的平值期权盈亏极为剧烈。从 BSM 数学结构看，最核心的原因是什么？',
       options: [
-        '因为平值 Gamma 近似反比于 √T，最后 48 小时内平值 Gamma 呈数倍尖峰爆发，Delta 曲线塌缩成垂直悬崖，微小的现货波动就能引爆倍级盈亏',
-        '因为最后 2 天交易所把所有期权合约乘数强制放大 10 倍',
-        '因为最后 2 天无风险利率会突然飙升到 100%',
-        '因为末日轮期权的 Vega（对波动率的敏感度）达到了全年最大值',
+        '平值 Gamma 近似反比于 √T，最后 48 小时 Gamma 呈数倍尖峰放大，Delta 塌缩成近乎垂直的阶跃，微小标的波动即可触发倍级盈亏',
+        '最后 2 天交易所会把期权合约乘数放大 10 倍',
+        '最后 2 天无风险利率会跃升至 100%',
+        '临近到期时平值期权的 Vega 达到全年峰值',
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '合约乘数从挂牌第一天起就固定不变，变的是期权自身的曲率 Γ ∝ 1/√T。',
-        2: '无风险利率和到期最后几天无关，而且短期限上利率项 K·T·r 几乎可以忽略。',
-        3: '刚好相反！Vega 正比于 √T，临近到期时 Vega 趋近于 0，飙到极限的是 Gamma 而不是 Vega。',
+        1: '合约乘数在合约存续期内固定不变，发生剧变的是曲率 Γ ∝ 1/√T。',
+        2: '无风险利率与单合约到期日无关，且极短期限下利率贴现项几乎可忽略。',
+        3: '规律相反：Vega 正比于 √T，临近到期时 Vega 趋近于 0，爆发的是 Gamma。',
       },
       intuitionExplanation:
-        '如果把 30 天期的平值期权压到 1 天，剩余时间 T 缩小为 1/30，平值 Gamma 瞬间放大 √30 ≈ 5.48 倍！此时行情稍微偏向行权价另一侧 1%，期权命运就在“大赚”与“归零”之间瞬间翻转，所以极廉价的权利金配上极高的 Gamma 带来了极其剧烈的倍级回报或归零。',
+        '期限由 30 天压缩至 1 天时，平值 Gamma 放大 √30 ≈ 5.48 倍。标的仅偏离行权价 1% 就足以决定合约归零或倍增，廉价权利金叠加高曲率造就了极端的收益分化。',
     },
     {
       id: 'q3-gamma-squeeze',
       prompt:
-        '2021 年 1 月 GME 逼空期间，市场常提到做市商遭遇了“Gamma Squeeze（伽马逼空）”。其底层机械反馈链条是怎样的？',
+        '2021 年 1 月 GME 逼空行情中，“Gamma Squeeze（伽马逼空）”的底层传导链条是什么？',
       options: [
-        '散户大量卖出 Put，做市商为了对冲只能无限卖空股票',
-        '散户大量买入近月虚值 Call，卖方做市商被迫处于负 Gamma 状态；股价上涨时做市商的负 Delta 急剧扩大，被迫在更高价位机械追买正股对冲，进一步推高股价',
-        '做市商全部买入了 30 年期国债导致股票流动性枯竭',
-        '因为监管机构强制把所有 Call 的行权价下调了 50%',
+        '散户大量卖出 Put，做市商被迫持续卖空正股',
+        '散户大量买入近月虚值 Call，对手盘做市商处于负 Gamma 状态；股价上涨导致负 Delta 急剧扩大，迫使做市商在更高价位机械追买正股对冲，进一步推高股价',
+        '做市商集中买入 30 年期国债导致股票流动性枯竭',
+        '监管机构临时将所有 Call 的行权价下调了 50%',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '若散户卖出 Put，做市商买入 Put 处于正 Gamma 状态，股价上涨时只需顺势减仓对冲，并不会被迫追涨制造逼空螺旋。',
-        2: '国债交易和股票期权 Delta 对冲链条无关。',
-        3: '行权价只会在除权除息或拆股时按比例调整，不会人为下调。',
+        0: '若散户卖 Put，做市商买入 Put 处于正 Gamma，股价上涨时只需顺势减仓，不会引发追涨循环。',
+        2: '国债配置与股票期权的 Delta 动态对冲机制无直接关联。',
+        3: '行权价仅在分红拆股等公司行动时按规则调整，不会人为下调。',
       },
       intuitionExplanation:
-        '做市商靠赚买卖价差吃饭，不愿赌方向，所以必须保持 Delta ≈ 0。当散户疯抢 Call 时，做市商只能做对手盘卖 Call（Short Gamma）；一旦股价猛涨，卖出 Call 的负 Delta 从 -0.15 狂飙到 -0.75，对冲系统别无选择，只能在市场上疯狂扫货买股回补，亲手给火箭添了一把燃料。',
+        '做市商维持 Delta ≈ 0 以剥离方向风险。向散户卖出大量 Call 后，做市商持有负 Gamma 头寸；股价急涨使负 Delta 从 -0.15 扩至 -0.75，对冲系统只能在现货市场持续买股回补，助推价格继续上行。',
     },
     {
       id: 'q4-pin-risk',
       prompt:
-        '如果你在周五临近收盘前（还有 15 分钟到期），持有即将到期的平值期权组合（且目前标的价格就死死钉在行权价 $100.00 上下 $0.10 来回晃）。交易员管这种让人睡不着觉的处境叫什么？',
+        '到期日收盘前最后 15 分钟，标的价格紧贴行权价 $100.00 上下 $0.10 反复波动，持有平值期权头寸的交易员面临何种特定风险？',
       options: [
-        'Pin Risk（钉子风险）：此时理论 Delta 在 0 和 1 之间疯狂横跳，无法确定到底会不会被行权交割，强行追随对冲只会被反复打脸割肉',
+        'Pin Risk（钉子风险）：理论 Delta 在 0 与 1 之间剧烈切换，是否行权交割高度不确定，频繁追随对冲只会造成反复滑点损耗',
         'Rho Risk（利率风险）：最后 15 分钟央行利率随时可能翻倍',
-        'Vega Explosion（维加爆炸）：最后 15 分钟 Vega 变成无穷大',
-        'Calendar Arbitrage（日历套利）：说明今天肯定白捡无风险利润',
+        'Vega Explosion（维加爆炸）：最后 15 分钟 Vega 趋向无穷大',
+        'Calendar Arbitrage（日历套利）：说明存在确定的无风险价差',
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '最后 15 分钟利率的影响趋近于 0（T ≈ 0.00003 年）。',
-        2: '最后 15 分钟 Vega 几乎归零，爆炸的是 Gamma 不是 Vega。',
-        3: 'Pin Risk 是到期交割与高频对冲的噩梦，绝不是白捡套利。',
+        1: '最后 15 分钟利率对定价的影响趋近于 0。',
+        2: '临近到期时 Vega 趋近于 0，剧烈放大的是 Gamma。',
+        3: 'Pin Risk 是到期交割与高频对冲的典型风险源，并非无风险套利。',
       },
       intuitionExplanation:
-        '这就是交易所与做市商最头疼的 Pin Risk（钉子风险）：股价钉在行权价 $100 上，哪怕只跳动一毛钱到 $100.05 还是 $99.95，就决定你明天账上是多出一手正股还是空手，导致理论 Delta 剧烈跳变、对冲指令来回买高卖低（甚至衍生出 Deribit 最后 30 分钟强制平滑衰减 Delta 的专门风控规则）。',
+        '标的价格紧贴行权价时，收盘相差几美分便决定合约是否实值交割，理论 Delta 在 0 与 ±1 间剧烈跳动，强行跟踪对冲极易高买低卖——这也是 Deribit 在最后 30 分钟强制线性衰减推送 Delta 的原因。',
     },
   ],
 };

@@ -12,12 +12,12 @@ import { lesson10 } from './lessons/lesson10';
 
 export const mlTreeModelsCourse: CourseDefinition = {
   slug: 'ml-tree-models',
-  title: '机器学习与树模型直觉（LightGBM 专精）· 互动实验室',
-  subtitle: '零代码门槛、硬核原论文底稿：从过拟合与决策树到 LightGBM、时间序列防泄露与 SHAP 归因',
+  title: '机器学习与树模型直觉（LightGBM 专精）· 图解与互动课',
+  subtitle: '零代码门槛、硬核原论文底稿：精选 4 个核心互动模拟 + 6 节多维度图解，从过拟合与决策树到 LightGBM、时间序列防泄露与 SHAP 归因',
   description:
-    '专为零代码门槛、零高数基础但想真正搞懂底层直觉的学习者打造。全课建立在斯坦福 613 页经典教材 ISLP、Friedman/XGBoost/LightGBM/SHAP 四篇开创性原论文与微软 LightGBM 官方规范的 100% 全文精读之上——通过 10 个真实算法引擎驱动的互动实验室，让你亲手拖动滑块看透：为什么模型会“死记硬背”、射箭靶心里的偏差与方差、决策树怎样一刀刀切空间、随机森林与梯度提升（GBDT）如何组队打怪、LightGBM 为何又快又猛又容易过拟合、时间序列怎样防“偷看答案”、SHAP 怎样给预测算清功劳账，以及树模型在外推预测与概率风控里的实战雷区。',
+    '专为零代码门槛、零高数基础但想真正搞懂底层直觉的学习者打造。全课建立在斯坦福 613 页经典教材 ISLP、Friedman/XGBoost/LightGBM/SHAP 四篇开创性原论文与微软 LightGBM 官方规范的 100% 全文精读之上——通过精选 4 个核心互动模拟 + 6 节多维度图解，配合真实算法引擎与清晰专栏拆解，看透：为什么模型会“死记硬背”、偏差与方差的正交权衡、决策树怎样切分空间、随机森林与梯度提升（GBDT）如何各司其职、LightGBM 为何又快又易过拟合、时间序列怎样防未来泄露、SHAP 怎样给预测公平分账，以及树模型在外推预测与概率风控里的实战雷区。',
   audience: '零代码门槛 · 金融/理工/产品与机器学习进阶学习者',
-  accentTag: 'LightGBM 专精旗舰课 · 10 课全齐',
+  accentTag: '树模型专精 · 6 图解 + 4 互动',
   level: '301 硬核进阶',
   category: '机器学习',
   prerequisites: ['quant-intuition'],

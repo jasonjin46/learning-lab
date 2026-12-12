@@ -379,7 +379,7 @@ export function Sim02AccrualVsCash() {
                 商业信用隐含高利贷计算器（如 <code>2/10, net 30</code>）
               </h4>
               <p style={{ fontSize: '0.84rem', marginBottom: '0.75rem' }}>
-                供应商写着“10 天内付款打 98 折（2% 折扣），最晚 30 天内付全款”。很多人以为“免费白借 20 天”，其实放弃 2% 折扣的年化利率高达{' '}
+                供应商写着“10 天内付款打 98 折（2% 折扣），最晚 30 天内付全款”。很多人以为“免费白借 20 天”，其实放弃 2% 折扣按 360 天单利年化（APR 口径）高达{' '}
                 <strong className="mono" style={{ color: 'var(--accent-danger)' }}>
                   {(tradeCreditCost * 100).toFixed(2)}%
                 </strong>
@@ -419,15 +419,15 @@ export function Sim02AccrualVsCash() {
               </div>
               <div className="sim-metrics-grid" style={{ marginTop: '0.75rem' }}>
                 <MetricCard
-                  label="放弃折扣隐含年化利率"
+                  label="放弃折扣隐含年化利率 (APR)"
                   value={`${(tradeCreditCost * 100).toFixed(2)}%`}
-                  hint={`按 360 天商业年计算，比银行 6%~8% 贷款贵数倍`}
+                  hint={`按 360 天单利年化（APR 口径）高达 36.73%（2/10, net 30），比银行 6%~8% 贷款贵数倍`}
                   tone={tradeCreditCost > 0.15 ? 'danger' : 'warning'}
                 />
                 <MetricCard
                   label="实际多借天数"
                   value={`${safeCreditDays - discountDays} 天`}
-                  hint={`2/10 net 30 教材标准答案 = 36.73%`}
+                  hint={`2/10, net 30 按 360 天单利年化（APR 口径）高达 36.73%`}
                   tone="neutral"
                 />
               </div>

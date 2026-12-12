@@ -6,38 +6,36 @@ export const lesson09: LessonDefinition = {
   id: 'lesson-09-react-guardrails-loop',
   number: 9,
   shortTitle: 'ReAct 与 Agent 状态机',
-  title: '第 9 课：给 AI 装上“手脚”与“刹车片”——ReAct 循环与 ACI 防呆工程',
+  title: '第 9 课：ReAct 状态机与 ACI 防呆工程——如何管住自主 Agent',
   tagline:
-    '只有推理（CoT）会关在屋里编故事；只有行动（Act）会撞南墙死循环。看懂 Thought-Action-Observation 状态机与 Anthropic 防呆工具设计。',
+    '纯推理容易闭门编造，纯行动容易陷入死循环——把语言思考与环境观察编织进有界状态机，才能让自主 Agent 可控落地。',
   estimatedMinutes: 15,
   coreTakeaway:
-    'ReAct 把语言空间“思考（Thought）”和外部环境“行动-观察（Action-Observation）”交错编织，将幻觉率压低至近乎为零；但裸奔的 ReAct 在模糊工具返回值（如 "Nothing happens."）与贪心解码下极易陷入重复死循环烧光预算。生产级 Agent 必须配备四重护栏：严格 Schema 校验、重复动作熔断器、有界 maxSteps 上限，以及 Poka-yoke（防呆）ACI 工具接口。',
+    'ReAct 将内部语言思考与外部工具观察交错编织，把多跳问答幻觉压至近零；生产级 Agent 必须配备 Schema 校验、重复动作熔断、有界 maxSteps 与 Poka-yoke 防呆接口。',
+  visualMode: 'interactive',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 从“空想家”到“做中学”：ReAct 闭环的本质</h2>
+        <h2>1. 扩展行动空间：ReAct 闭环的运行机制</h2>
         <p>
-          上一课的思维链（CoT）像一位坐在闭门考场里的思考者：没有联网、没有代码运行器，一旦碰上没背过的实时事实或写错一个前提，只能靠脑补自圆其说，产生高置信度幻觉。
-        </p>
-        <p>
-          <strong>ReAct（Reasoning + Acting）</strong>做了一件极简洁又极强大的事：把<strong>内部思考（Thought，无环境副作用）</strong>和<strong>外部行动与真实反馈（Action → Observation）</strong>交替编织进同一个上下文轨迹里。
+          纯思维链（CoT）无法感知外部世界，前提一旦缺失便只能靠参数记忆自圆其说。<strong>ReAct</strong> 将推理与行动合为同一条交错轨迹：内部以 <code>Thought</code> 推演计划而不产生环境副作用，外部经 <code>Action → Observation</code> 调用工具并接收客观反馈，使每一步推理都能被真实环境校准。
         </p>
 
         <div className="compare-grid">
           <div className="compare-card">
             <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-warning)' }}>
-              纯 CoT（闭门空想）
+              纯 CoT（闭门推演）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              逻辑连贯，但无法感知外部实时变化。在需要多跳查证的 HotpotQA 失败案例中，<strong>56% 源于幻觉编造</strong>。
+              逻辑连贯但无法核实实时事实；在多跳问答 HotpotQA 的失败归因中，<strong>56% 源于幻觉编造</strong>。
             </p>
           </div>
           <div className="compare-card">
             <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-danger)' }}>
-              纯 Act（无脑乱撞）
+              纯 Act（无反思执行）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              只吐工具指令不写思考，缺少子目标分解与异常处理意识，卡住时只能机械重复同一个无效动作。
+              只输出指令而不显式维护子目标与异常诊断，遇阻时极易机械重复同一无效调用。
             </p>
           </div>
           <div className="compare-card">
@@ -45,71 +43,50 @@ export const lesson09: LessonDefinition = {
               ReAct（思考 + 查证）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              每步靠真实 Observation 锚定现实（HotpotQA 幻觉降至 <strong>0%</strong>），同时用 Thought 实时修正下一步检索方向。
+              借助外部 Observation 锚定事实，将 HotpotQA 幻觉压至 <strong>0%</strong>，同时用 Thought 动态调整下一步策略。
             </p>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 动手实验：单步回放 ReAct 轨迹，拆解“死循环惨案”</h2>
+        <h2>2. 互动模拟：ReAct 轨迹回放与死循环熔断</h2>
         <p>
-          下面的沙盒完整模拟了一位编码 Agent 修复 <code>/repo/src/billing/tax.ts</code> 税率 Bug 的全过程。你可以点击「从第 1 步播放」或「单步前进」，亲眼对比两种结局：
+          工具只返回模糊报错时，贪心解码的 Agent 为何会锁死循环？哪些接口与状态机护栏能真正止损？
         </p>
-        <ol>
-          <li>
-            <strong>默认裸奔态（鬼打墙）：</strong>没有护栏时，工具对错误相对路径只返回一句模糊的 <code>"Nothing happens."</code>，贪心解码下 Agent 原地重复同一句指令 15 次直到烧光预算。
-          </li>
-          <li>
-            <strong>只加熔断器（及时止损）：</strong>点预设「只加熔断器（及时止损）」（或同时打开「Schema 严格参数校验」与「重复动作熔断器」），系统能在第 2~3 步揪出重复错误安全中止，防止账单失控。
-          </li>
-          <li>
-            <strong>装齐防呆接口 + 反思通关：</strong>启用 <strong>Poka-yoke ACI</strong>（日本工业管理术语“防呆设计”，点击「Poka-yoke 防呆接口 (强制绝对路径)」并打开「报错后反思切换路径」），同时将 <code>maxSteps</code> 压到 <code>4–7</code>，4 步零报错通关！
-          </li>
-        </ol>
-
         <Sim09ReactStateMachine />
       </section>
 
       <section className="lesson-section">
-        <h2>3. 决定 Agent 能不能上生产线的秘密：ACI 防呆与状态机护栏</h2>
+        <h2>3. 生产级护栏：ACI 防呆接口与有界状态机</h2>
         <p>
-          很多团队调试 Agent 时，把 90% 的时间花在反复改写 System Prompt 里“请你一定要仔细思考”，却忽略了大模型真正交互的对象是<strong>工具接口本身（ACI，Agent-Computer Interface）</strong>。
-        </p>
-        <p>
-          Anthropic 工程团队总结了一句反直觉经验：优化工具的定义、参数校验和报错提示所花的精力，比微调总 Prompt 回报高得多。记住两条铁律：
+          调试 Agent 时，投入在工具接口 <strong>ACI（Agent-Computer Interface）</strong> 上的回报往往远高于反复微调 System Prompt。Anthropic 工程实践总结了两条核心原则：
         </p>
         <ul>
           <li>
-            <strong>消除“格式税”：</strong>自回归模型是从左到右吐字的，让它提前数出代码 <code>diff</code> 的精确行号，或者把几百行代码塞进需要层层转义双引号的 JSON 字符串里，等于故意逼它出错。
+            <strong>消除格式税：</strong>自回归模型逐词从左向右生成、无法回改已输出数字，要求它提前心算 <code>diff</code> 行号或在 JSON 字符串中转义多层引号会显著拉高出错率。
           </li>
           <li>
-            <strong>用结构化参数做 Poka-yoke（物理防呆）：</strong>把容易踩坑的相对路径直接改成强制绝对路径，并在出错时返回明确可执行的修复提示（而非冷冰冰的 <code>"Nothing happens."</code>）。
+            <strong>Poka-yoke（防呆设计）：</strong>Anthropic 在 2024 年 SWE-bench 中将工具参数改为<strong>强制绝对路径</strong>后，因 <code>cd</code> 切换目录引发的相对路径错误直接归零；同时应在校验失败时返回清晰修复建议，取代模糊的 <code>&quot;Nothing happens.&quot;</code>。
           </li>
         </ul>
 
-        <CalloutBox kind="case" title="真实历史与工程案例：2022–2024 年 ReAct 死循环 vs Anthropic ACI 实战">
+        <CalloutBox kind="case" title="实证案例：2023 年 Yao 等人 ReAct 步数长尾断崖">
           <p>
-            <strong>以少胜多（2022–2023 年 Yao 等人）：</strong>在虚拟家居环境 ALFWorld 上，ReAct 仅凭 1–2 个文本示例就取得 <strong>71%</strong> 成功率，击败用 10 万条专家轨迹训练的强化学习模型 BUTLER（37%）。
+            在虚拟环境 ALFWorld 上，ReAct 仅凭 1–2 个文本示例便取得 <strong>71%</strong> 成功率，击败用 10 万条轨迹训练的强化学习模型 BUTLER（37%）。
           </p>
           <p>
-            <strong>幻觉清零：</strong>在多跳问答 HotpotQA 的失败案例归因中，ReAct 把幻觉占比从纯 CoT 的 56% 压到 <strong>0%</strong>。
-          </p>
-          <p>
-            <strong>长步数收益断崖（为何 maxSteps 必须封顶）：</strong>Yao 等人统计显示，HotpotQA 超过 7 步才成功的比例仅有 <strong>0.84%</strong>，FEVER 超过 5 步才成功的仅有 <strong>1.33%</strong>——一旦跑飞超过 7 步还在重试，99% 已经陷入死循环，不如立刻熔断！
-          </p>
-          <p>
-            <strong>Anthropic SWE-bench 防呆改造（2024 年）：</strong>在真实 GitHub 代码修复评测集 SWE-bench 上，早期编程 Agent 总是在 <code>cd</code> 切换目录后弄混相对路径导致修改失败。工程团队把工具文件路径参数改为<strong>强制绝对路径</strong>后，该类路径错误直接<strong>彻底清零</strong>。
+            但轨迹长度统计揭示了陡峭的长尾断崖：HotpotQA 超过 7 步才成功的仅占 <strong>0.84%</strong>，FEVER 超过 5 步的仅占 <strong>1.33%</strong>。一旦陷入长步重试，绝大多数轨迹已锁死循环，必须设硬性 <code>maxSteps</code> 上限与重复动作熔断器。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="pitfall" title="反直觉避坑：为什么 ReAct 的强事实锚定也有代价？">
+        <CalloutBox kind="pitfall" title="落地边界：检索僵化与最小权限隔离">
           <ul>
             <li>
-              <strong>死板依赖搜索词：</strong>如果环境或搜索引擎返回的 Observation 质量差、或没有命中正确关键词，ReAct 容易在检索环节原地兜圈（占失败率的 23%），此时不如结合混合模式（先 ReAct 查证，卡住时回退到 CoT-SC 推理，HotpotQA 可达 <code>35.1 EM 精确匹配分</code>）。
+              <strong>检索卡壳代价：</strong>若工具返回噪声过多或未命中关键词，ReAct 易在检索环节反复打转，占 HotpotQA 失败案例的 23%；与自一致性思维链 <code>CoT-SC</code> 混合回退可将精确匹配率推至 <code>35.1</code>。
             </li>
             <li>
-              <strong>绝不能让 Agent 无上限自主运行：</strong>生产环境中必须给每类任务设定硬性步数上限（Max Steps）、单次工具超时和重复动作熔断器，不可在没有沙盒隔离的机器上赋予不可逆删除/转账权限。
+              <strong>沙盒与人工审批：</strong>任何有界状态机都不可替代沙盒隔离；对删库、发邮件、资金划转等不可逆副作用，必须强制引入人工审批检查点。
             </li>
           </ul>
         </CalloutBox>
@@ -154,7 +131,7 @@ export const lesson09: LessonDefinition = {
     {
       id: 'q1-react-vs-cot-hallucination',
       prompt:
-        '在需要实时核查多条事实的复杂问答（如 HotpotQA）中，为什么纯 CoT 容易一本正经地胡说八道（失败案例中 56% 是幻觉），而 ReAct 能把幻觉几乎压到 0%？',
+        '在需要实时核查多条事实的复杂问答（如 HotpotQA）中，为什么纯 CoT 容易自信地编造不存在的事实（失败案例中 56% 是幻觉），而 ReAct 能把幻觉几乎压到 0%？',
       options: [
         'ReAct 通过 Action 调用真实检索/环境工具，把每步推理锚定在客观返回的 Observation 事实上，阻止了闭门空想的误差滚雪球',
         '因为 ReAct 会自动把大模型参数量放大 10 倍',
@@ -164,16 +141,16 @@ export const lesson09: LessonDefinition = {
       correctIndex: 0,
       optionFeedback: {
         1: 'ReAct 使用完全相同底座参数的模型，差异在于扩展了“思考 + 行动 + 观察”闭环。',
-        2: 'ReAct 恰恰保留并利用了 Thought（自然语言思考）来规划与反思，只是不让它脱离现实独立编造。',
+        2: 'ReAct 保留并利用了 Thought（自然语言思考）来规划与反思，只是不让它脱离现实独立编造。',
         3: '模型权重是冻结的，外部世界信息是在运行时通过工具动态查询带入 Observation 的。',
       },
       intuitionExplanation:
-        '纯 CoT 像在没有参考书的房间里闭眼默写；ReAct 则允许你一边列提纲（Thought）、一边翻档案柜核对数据（Action → Observation），随时纠正脑补偏差。',
+        '纯 CoT 缺乏外部事实校准，单步前提偏差会在后续推理中持续滚雪球；ReAct 借助实时 Observation 将推理重新锚定在客观结果上。',
     },
     {
       id: 'q2-react-infinite-loop',
       prompt:
-        '某编码 Agent 跑在 T = 0（贪心解码）下，试图修改文件却传错了相对路径，工具只冷冰冰返回 "Nothing happens."。接下来最可能发生什么现象？',
+        '某编码 Agent 运行在 T = 0（贪心解码）下，传入错误相对路径后工具只返回 "Nothing happens."。接下来最可能发生什么？',
       options: [
         '由于输入上下文几乎没提供纠错线索，贪心解码会连续十几次吐出完全一模一样的错误调用，陷入死循环直到耗尽步数与预算',
         '模型在第 2 步会自动重新训练自己的神经网络并改正路径',
@@ -183,16 +160,16 @@ export const lesson09: LessonDefinition = {
       correctIndex: 0,
       optionFeedback: {
         1: '推理期模型权重冻结，不会自我重训。',
-        2: 'T = 0 是完全确定性的 argmax 解码，只要前缀几乎相同、没有明确错误提示，下一步依然选概率最高的同一个错误动作。',
-        3: '没有熔断器时，Agent 会继续发起下一轮请求直到达到系统超时或预算枯竭。',
+        2: 'T = 0 为确定性 argmax 解码，缺乏明确纠错反馈时，下一步仍会输出同一最高概率错误动作。',
+        3: '缺少熔断器时，Agent 会持续重试直至触发超时或预算耗尽。',
       },
       intuitionExplanation:
-        '如果导航软件只说“没动静”，蒙着眼的司机只会一遍遍按同一个方向盘。必须配合重复动作熔断器和明确报错信息，才能打破条件概率锁定。',
+        '模糊反馈叠加确定性贪心解码会锁定同一错误动作的条件概率。唯有引入明确报错提示与重复动作熔断器，才能打破死循环。',
     },
     {
       id: 'q3-aci-poka-yoke',
       prompt:
-        'Anthropic 在打造 SWE-bench 编程 Agent 时发现，给模型设计工具比反复修改整体 Prompt 更重要。以下哪项属于合格的 Poka-yoke（防呆）ACI 工具设计？',
+        'Anthropic 在打造 SWE-bench 编程 Agent 时指出工具接口设计至关重要。以下哪项符合 Poka-yoke（防呆）ACI 设计原则？',
       options: [
         '将文件路径参数强制设为绝对路径、允许整块函数替换（避免提前手算 diff 行号），并在参数校验失败时返回清晰修改建议',
         '要求模型在提交代码前自己心算 diff 补丁的精确起始/结束行号，并手动转义 JSON 字符串里的所有引号',
@@ -201,17 +178,17 @@ export const lesson09: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '让从左到右自回归吐字的模型提前数行号和多层转义引号，是最典型的“高格式税”反面教材。',
-        2: '工具过多过杂会挤占注意力预算并引发选择混乱，工具集应遵循最小正交原则。',
-        3: '省几个报错 Token 却把 Agent 逼进 15 步死循环，是捡了芝麻丢了西瓜。',
+        1: '要求自回归模型提前计算行号与多层引号转义，会带来极高的格式错误率。',
+        2: '功能重叠的冗余工具会挤占注意力预算并造成调用混乱，工具集应遵循最小正交原则。',
+        3: '省去清晰报错信息却诱发十余步死循环，得不偿失。',
       },
       intuitionExplanation:
-        '好工具就像防呆 USB-C 接口——怎么插都不会插反。用绝对路径和清晰报错替模型挡掉低级机械失误，它才能把注意力留给真正的业务逻辑。',
+        '防呆接口从协议层消灭工作目录漂移与繁琐转义等低级失误，让模型的注意力预算集中在核心业务逻辑上。',
     },
     {
       id: 'q4-max-steps-cutoff',
       prompt:
-        '上线一个知识库多跳问答 Agent 时，产品经理提议“把 maxSteps 设成 100 步，反正多试几次总会撞对”。根据 Yao 等人的实证统计，为什么这往往是个糟糕的主意？',
+        '上线知识库多跳问答 Agent 时，有人提议将 maxSteps 设为 100 步以便“多试几次”。结合 Yao 等人的实证统计，为何这是糟糕的设计？',
       options: [
         '实证显示多跳问答超过 7 步才成功的比例不足 1%（仅 ~0.84%）；把上限放到 100 步几乎救不回失败任务，只会把偶尔跑飞变成百倍 Token 账单',
         '因为大模型绝对不可能连续思考超过 7 句话',
@@ -220,12 +197,12 @@ export const lesson09: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '模型技术上能跑完 100 步，但卡住之后的绝大多数步数都在原地打转或越走越偏，成功概率微乎其微。',
-        2: 'maxSteps 不会影响第 1 步的推理质量，它决定的是失败路径能烧掉多少冤枉钱。',
-        3: '这是平台配置的预算上限问题，并不会自动关闭工具调用权限。',
+        1: '模型技术上可跑满 100 步，但卡住后的绝大部分轨迹都在原地兜圈，成功概率极低。',
+        2: 'maxSteps 不影响初始推理质量，它约束的是异常路径的最大预算损失。',
+        3: '步数上限仅控制循环中止条件，不会自动切换模型模式。',
       },
       intuitionExplanation:
-        '给 Agent 设步数上限就像给股票设止损线：绝大多数好解法在前几步就走通了，留着无限步数只会放任异常单边烧光预算。',
+        '有效求解高度集中在前 5–7 步；设定严格的步数上限与熔断阈值，能在几乎不损失成功率的前提下封住异常成本敞口。',
     },
   ],
 };

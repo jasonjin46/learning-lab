@@ -1,23 +1,24 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim03IncomeAnatomy } from '../components/Sim03IncomeAnatomy';
+import { Fig03IncomeAnatomy } from '../components/Fig03IncomeAnatomy';
 
 export const lesson03: LessonDefinition = {
   id: 'lesson-03-income-statement',
   number: 3,
   shortTitle: '利润表解剖与排雷',
-  title: '第 3 课：利润表解剖——SaaS、零售、制造的盈利密码与 Adjusted EBITDA 幻术',
+  title: '第 3 课：利润表解剖——商业模式成本结构与 Adjusted EBITDA 失真',
   tagline:
-    '只看最后一行净利润就像只看体检报告总评——不拆开毛利、研发、股权激励和一次性收益，你分不清暴利神股和卖大楼凑数的僵尸公司。',
+    '只看期末净利润无法辨别盈利质量；逐层拆解毛利、营业费用、股权激励与一次性损益，才能看清主营业务的真实造血能力。',
   estimatedMinutes: 16,
   coreTakeaway:
-    '不同商业模式在利润表漏斗的“胖瘦”截然不同（SaaS 高毛利高研发 vs 零售薄毛利低费用 vs 制造重折旧）；读利润表必须把一次性损益、违规资本化费用和管理层爱加回的 SBC（股权激励）剥干净，尤其警惕把 EBITDA 当成现金流。',
+    '不同商业模式在利润表各层级的成本结构迥异；评估可持续盈利须剔除一次性资产处置利得、还原违规资本化费用，并保留股权激励（SBC）作为真实人力成本，切忌将 EBITDA 等同于自由现金流。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 利润表漏斗：从“顶线营收”到“底线净利”的四道滤网</h2>
+        <h2>1. 利润表的四层盈利口径</h2>
         <p>
-          利润表像一个倒立的漏斗：最上面是客户一共花钱买单的<strong>营业收入（Top Line）</strong>，每往下走一层就被不同的费用刮掉一刀，最后滴进股东碗里的才是<strong>净利润（Bottom Line）</strong>。
+          多步式利润表从顶线的<strong>营业收入（Top Line）</strong>出发，逐级扣除不同性质的成本与费用，最终得到归属股东的<strong>净利润（Bottom Line）</strong>。
         </p>
 
         <div className="data-table-wrap">
@@ -25,117 +26,103 @@ export const lesson03: LessonDefinition = {
             <thead>
               <tr>
                 <th>利润层级</th>
-                <th>扣除的成本项目</th>
-                <th>告诉投资人的核心商业真相</th>
+                <th>核算口径</th>
+                <th>反映的经营信息</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>① 毛利润（Gross Profit）</strong></td>
-                <td>减去直接生产/采购成本（COGS）</td>
-                <td>产品本身值不值钱？（反映定价权与产品壁垒）</td>
+                <td>净营业收入 − 直接生产/采购成本（COGS）</td>
+                <td>产品本身的定价权与直接成本壁垒</td>
               </tr>
               <tr>
                 <td><strong>② 营业利润（EBIT）</strong></td>
-                <td>减去研发 R&amp;D、销售与管理费用（SG&amp;A）及折旧摊销 D&amp;A</td>
-                <td>主营生意本身赚不赚钱？（剔除借债利息和税负干扰）</td>
+                <td>毛利润 − 研发 R&amp;D、销管费 SG&amp;A 与折旧摊销 D&amp;A</td>
+                <td>剔除债务利息与税负后的主业盈利能力</td>
               </tr>
               <tr>
                 <td><strong>③ EBITDA</strong></td>
-                <td>在 EBIT 基础上加回非现金折旧摊销（还没扣利息、税款与折旧摊销的利润）</td>
-                <td>借贷与并购圈爱看的税息折旧摊销前利润（极易被滥用！）</td>
+                <td>EBIT + 非现金折旧摊销 D&amp;A</td>
+                <td>税息折旧摊销前利润，但忽略税负与设备更新支出</td>
               </tr>
               <tr>
                 <td><strong>④ 净利润（Net Income）</strong></td>
-                <td>扣除利息、所得税，加减一次性营业外损益</td>
-                <td>股东账面最终归属（但极易被卖厂、卖股等一次性收益污染）</td>
+                <td>扣除利息与所得税，并计入营业外一次性损益</td>
+                <td>归属股东的账面最终收益，易受资产处置利得污染</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <p>
-          拿 OpenStax 的 <strong>Clear Lake 体育用品公司</strong>做基准：总销售 <code>$126,000</code> 扣除退货折让 <code>$6,000</code> 得净销售 <code>$120,000</code>。
-        </p>
-        <p>
-          再减 <code>$60,000</code> 销货成本得 <strong>50% 毛利率</strong>；接着扣 <code>$17,000</code> 营业费用得营业利润 <code>EBIT $43,000</code>，扣完税息最终落袋净利润 <code>$35,000</code>。
+          以教材基准 <strong>Clear Lake 体育用品</strong>为例：总销售 <code>$126,000</code> 扣退货折让 <code>$6,000</code> 得净销售 <code>$120,000</code>；减销货成本 <code>$60,000</code> 得 <strong>50% 毛利率</strong>；再扣营业费用 <code>$17,000</code> 得 <code>EBIT $43,000</code>，税息后净利润为 <code>$35,000</code>。
         </p>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 为什么不能拿沃尔玛的毛利率去要求软件公司？</h2>
+        <h2>2. 三类商业模式的成本结构差异</h2>
         <p>
-          刚学会看毛利率的人常犯一个错：“毛利率才 15%？肯定不如毛利率 80% 的软件公司！”其实商业模式不同，利润漏斗各层消耗完全不在同一维度：
+          跨行业直接对比毛利率容易产生误判——不同商业模式将成本配置在利润表的不同层级：
         </p>
         <div className="compare-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))' }}>
           <div className="compare-card">
             <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-primary)' }}>云端 SaaS 软件</h4>
             <p style={{ fontSize: '0.85rem', marginBottom: 0 }}>
-              多卖一份代码的边际服务器成本极低（毛利率 <strong>80%</strong>），但钱全花在下方<strong>研发（25%）+ 销售获客（26%）+ 股权激励（10%）</strong>上，核心营业利润率未必惊人。
+              边际交付成本极低，毛利率可达 <strong>80%</strong>，但下方承担高额<strong>研发（25%）、销售获客（26%）与股权激励（10%）</strong>，核心营业利润率并不必然领先。
             </p>
           </div>
           <div className="compare-card">
             <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-positive)' }}>仓储会员零售</h4>
             <p style={{ fontSize: '0.85rem', marginBottom: 0 }}>
-              刻意把商品毛利率压到极致（如 <strong>15%</strong>）让利给会员，但几乎零研发、销管费率极低，靠极快周转照样赚出扎实利润。
+              主动将商品毛利率压低至 <strong>15%</strong> 让利会员，但几乎无研发且销管费率极低，依靠极快周转实现稳健盈利。
             </p>
           </div>
           <div className="compare-card">
             <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-warning)' }}>精密设备制造</h4>
             <p style={{ fontSize: '0.85rem', marginBottom: 0 }}>
-              毛利率居中（<strong>38%</strong>），最大隐患藏在<strong>巨额设备折旧（D&amp;A 8%）和更高的持续换新投入（资本开支 CapEx 9.5%，即买设备建厂房的硬支出）</strong>里——看 EBITDA 会严重高估赚钱能力。
+              毛利率约 <strong>38%</strong>，关键约束在于持续的设备折旧（<strong>D&amp;A 8%</strong>）与更高的产能更新投入——维护性资本开支 <strong>CapEx 9.5%</strong> 会让 EBITDA 严重高估现金创造力。
             </p>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手实验室：三商业模式对照 + 拆穿 Adjusted EBITDA 的三层妆容</h2>
+        <h2>3. 图解成本结构对比与 Adjusted EBITDA 失真拆解</h2>
         <p>
-          在下面实验室里，你可以自由切换 3 种经典商业模式，也能点进「三家财报挤水分排雷闯关」亲手给财报卸妆：
+          以下两张图解横向对比三类商业模式的利润表分层，并逐级拆解违规资本化与股权激励加回如何放大表观利润。
         </p>
-        <ol>
-          <li>
-            <strong>观察 EBITDA vs 自由现金流剪刀差：</strong>在「SaaS vs 零售 vs 制造」标签切换「重资产制造」，调高维护性资本开支（CapEx），看柱状图里高高耸立的 Adj-EBITDA 如何把真正的税后现金流远远甩在身后。
-          </li>
-          <li>
-            <strong>完成排雷闯关：</strong>点开右上角「三家财报挤水分排雷闯关」标签，打开 3 个挤水分开关，把甲公司和乙公司点「标为假盈利陷阱」，并把丙公司点「选为可持续冠军」！
-          </li>
-        </ol>
 
-        <Sim03IncomeAnatomy />
+        <Fig03IncomeAnatomy />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 三大高频利润表幻术：WorldCom、SBC 与存货计价差异</h2>
+        <h2>4. 利润表失真的三类常见机制</h2>
 
-        <CalloutBox kind="case" title="触目惊心的真案：WorldCom（2002）把日常房租/网费塞进固定资产">
+        <CalloutBox kind="case" title="真实案例：WorldCom（2002）违规资本化日常线路租金">
           <p>
-            怎么让营业利润在一夜之间暴涨？美国电信巨头 <strong>WorldCom（世通公司）</strong>给出了最赤裸的违法示范：电信公司每年要付天价网络线路租金（本应进利润表当期费用）。
+            电信运营商每年须支付高额网络线路租用费，这类支出属于维持当期运营的日常费用，应直接计入利润表扣减利润。
           </p>
           <p>
-            WorldCom 竟把高达数十亿美元的日常线路租用费擅自“资本化”成长期固定资产！利润表费用凭空消失、EBITDA 暴涨，直到 2002 年东窗事发引发当时美国史上最大破产案（一度威胁全美 <strong>1/3</strong> 互联网骨干带宽）。
+            美国电信巨头 <strong>WorldCom（世通）</strong>却将数十亿美元线路租金违规“资本化”为长期固定资产，使当期营业费用凭空消失、EBITDA 大幅虚增。2002 年东窗事发后，该公司触发当时美国史上最大破产案，一度波及全美约 <strong>1/3</strong> 互联网骨干带宽。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="pitfall" title="Damodaran 痛批 Adjusted EBITDA：用股票发工资不是“没花钱”！">
+        <CalloutBox kind="pitfall" title="Adjusted EBITDA 与 SBC：用股票发工资仍是真实成本">
           <p>
-            硅谷科技公司发财报时，最爱在法定通用会计准则（<strong>GAAP</strong>）利润表旁边挂一个公司自创的非准则调整指标（<strong>Non-GAAP</strong>），叫 <strong>Adjusted EBITDA</strong>——把发给员工的期权与限制性股票（<strong>SBC，股权激励费用</strong>）当成“非现金费用”加回利润。
+            许多科技公司在法定 <strong>GAAP</strong> 报表之外披露自创的 <strong>Non-GAAP Adjusted EBITDA</strong>，将发给员工的股权激励费用（<strong>SBC</strong>）视为“非现金项”加回利润。
           </p>
           <p>
-            估值大师 Damodaran 一针见血反驳：<strong>SBC 不是没花钱，它只是用“印新股票稀释老股东”代替了“发现金工资”！</strong> 按这逻辑，公司把房租水电全改成发股票抵账，利润率岂不瞬间变成 100%？
-          </p>
-          <p>
-            美国证监会 <strong>SEC Regulation G</strong> 强制要求：任何公司披露 Non-GAAP 指标，都必须把最可比的 GAAP 指标摆在同等显眼位置，并附带逐项数字对账表！
+            估值学者 Damodaran 指出，SBC 只是以增发新股稀释老股东的方式替代现金付薪——若把房租与工资全改为发股结算，成本绝不会因此归零。美国证监会 <strong>SEC Regulation G</strong> 明确规定，披露 Non-GAAP 指标须与最可比 GAAP 指标同等醒目列示，并附定量对账表。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="boundary" title="跨国对比盲区：同一批货，美企用 LIFO 比欧企用 FIFO 毛利更低">
+        <CalloutBox kind="boundary" title="跨准则盲区：通胀期 LIFO 与 FIFO 的毛利率偏差">
           <p>
-            在 OpenStax 教材 <code>Spy Who Loves You</code> 585 件商品算例中（总可售成本 $16,155），物价上涨期美企用<strong>后进先出法（LIFO）</strong>算出销货成本 <strong>$9,360</strong>，而采用<strong>先进先出法（FIFO）</strong>算出的成本只有 <strong>$7,200</strong>！
+            在教材 <code>Spy Who Loves You</code> 585 件商品算例中（总可售成本 $16,155），物价上涨期采用<strong>后进先出法（LIFO）</strong>计算的销货成本为 <strong>$9,360</strong>，而<strong>先进先出法（FIFO）</strong>仅为 <strong>$7,200</strong>。
           </p>
           <p>
-            <strong>国际准则（IFRS）完全禁止使用 LIFO</strong>，而美国税法规定只要报税用 LIFO 省税、财报就必须同用 LIFO。直接拿美股 LIFO 零售商和港股/欧股 FIFO 公司比毛利率，一定会系统性看低美企盈利！
+            <strong>国际准则（IFRS）全面禁止 LIFO</strong>，而美国税法要求报税使用 LIFO 节税时财报必须同步采用。跨准则直接对比美股 LIFO 零售商与欧/港股 FIFO 同行，会系统性低估美企毛利。
           </p>
         </CalloutBox>
       </section>
@@ -189,78 +176,78 @@ export const lesson03: LessonDefinition = {
     {
       id: 'q1-ebitda-trap-heavy-asset',
       prompt:
-        '某重卡运输公司高管在路演时自豪地说：“我们今年 EBITDA 高达 5 亿元，说明公司每年能自由支配 5 亿元现金！”但你翻开附注发现，公司每年光更新老化卡车就要花掉 3.5 亿元资本开支（CapEx），还要交 0.8 亿元税和利息。问题出在哪？',
+        '某重卡运输公司称今年 EBITDA 达 5 亿元，等同于可自由支配 5 亿元现金；但附注显示公司每年更新老化卡车需支出 3.5 亿元资本开支（CapEx），另须支付 0.8 亿元税费与利息。该说法的漏洞在哪？',
       options: [
-        'EBITDA 把折旧加回来了，却假装卡车永远不会开报废，也没有扣除税款与必须付出的换车 CapEx',
-        'EBITDA 漏算了营业收入，真实能花的现金其实比 5 亿更多',
-        '因为卡车折旧已经花了现金，不能再扣除 CapEx',
-        '运输公司的利息费用记在股东权益里，不影响现金',
+        'EBITDA 加回了折旧，却忽略了税息支出以及维持车队运转必须支付的换车 CapEx',
+        'EBITDA 漏计了营业收入，实际自由现金流大于 5 亿元',
+        '卡车折旧已包含在费用中，无需再考虑 CapEx',
+        '利息费用记在股东权益中，不影响现金流',
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: 'EBITDA 已经是加回折旧摊销后的税前息前数字，通常是利润表里最容易被“做大”的指标，不可能比实际自由现金流小。',
-        2: '恰恰相反！折旧只是前几年买车摊到今年的账面数字，但“今年换新车”要实打实掏出 3.5 亿真金白银 CapEx！',
-        3: '利息是必须用现金支付的刚性债务成本，怎么能不算？',
+        1: 'EBITDA 是税息折旧摊销前的粗略口径，在重资产行业通常远高于真实自由现金流。',
+        2: '折旧分摊的是历史购车成本，但今年更新车队须实打实支付 3.5 亿元现金 CapEx。',
+        3: '债务利息属于刚性现金流出，必须从可支配现金中扣除。',
       },
       intuitionExplanation:
-        '把 EBITDA 当现金流等于“假装司机不用换车也不用交税”。对重资产公司来说，折旧虽然是非现金费用，但换新车（CapEx）可是年年要掏的硬现金——忽略 CapEx 的 EBITDA 往往是一颗裹着糖衣的毒药。',
+        '对重资产行业而言，折旧虽属非现金费用，但资产报废后的更新支出（CapEx）年年消耗真实资金。忽略税负与维护性 CapEx 的 EBITDA 会大幅高估可分配现金。',
     },
     {
       id: 'q2-sbc-adjusted-ebitda',
       prompt:
-        '某硅谷科技公司在新闻稿大标题写着“Non-GAAP Adjusted EBITDA 盈利 +2 亿元”，但你点进对账表一看，它把 2.5 亿元发给工程师的“股权激励费用（SBC）”全加回来了（GAAP 营业利润实际亏损 -1 亿）。按 Damodaran 的严谨估值原则，该如何看待这 2.5 亿 SBC？',
+        '某科技公司宣称“Non-GAAP Adjusted EBITDA 盈利 +2 亿元”，但对账表显示其加回了 2.5 亿元员工股权激励费用（SBC），GAAP 营业利润实际亏损 -1 亿元。按严谨估值口径应如何看待这 2.5 亿元 SBC？',
       options: [
-        'SBC 确实没有掏出银行卡现金，所以根本不算公司成本，加回完全合理',
-        'SBC 是公司用“增发新股”代替“现金”发给员工的真实工资成本——如果不算成本，老股东权益就会被白白稀释，绝不能当成利润加回',
-        '只要 SEC 允许公布 Adjusted EBITDA，就说明这 2 亿元盈利得到了监管背书真实可靠',
-        '应该把 SBC 再乘以 2 从营业收入里扣除',
+        'SBC 未直接支付银行现金，不属于公司成本，加回合理',
+        'SBC 是以增发股票替代现金支付的真实人力成本，直接稀释老股东权益，不应作为利润加回',
+        '只要 SEC 允许披露 Adjusted EBITDA，即代表监管机构认可其经济合理性',
+        '应将 SBC 双倍从营业收入中扣减',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '试想如果这家公司把房租、电费和 CEO 工资全改成发新股支付，难道这家公司成本就变成 0 了？显然荒谬！',
-        2: 'SEC Regulation G 允许在做好定量对账的前提下披露 Non-GAAP，但这只代表“披露格式合规”，绝不代表这指标经济上合理！',
-        3: '无需双倍扣除，老老实实把它留在营业费用里正常扣减即可。',
+        0: '若将房租与薪资全改为发股支付，公司成本显然不会因此归零。',
+        2: 'SEC Regulation G 仅规范披露格式与对账义务，并不背书 Non-GAAP 指标的经济含义。',
+        3: '无需双倍扣减，按 GAAP 口径将其保留在营业费用中正常扣除即可。',
       },
       intuitionExplanation:
-        '用现金发工资还是用新发股票发工资，本质上都是员工拿走了公司价值——前者减少账上现金，后者稀释老股东持股比例。把 SBC 加回利润，本质上是拿老股东的股权稀释来给管理层化妆。',
+        '现金付薪减少账上现金，股权付薪稀释股东持股比例，二者均代表员工对公司价值的索取。将 SBC 加回利润本质上是将股权稀释代价排除在成本之外。',
     },
     {
       id: 'q3-one-time-gain-illusion',
       prompt:
-        '甲公司主营业务今年亏了 -6,000 万元，但因为年底咬牙把总部大楼卖掉赚了 +1.8 亿元一次性投资收益，最终 GAAP 净利润显示 +7,500 万元。如果你是信贷员或长线投资人，对甲公司盈利质量的判断应该是？',
+        '甲公司主营业务亏损 -6,000 万元，但年底出售总部大楼获得 +1.8 亿元一次性收益，使 GAAP 净利润录得 +7,500 万元。如何评估其盈利质量？',
       options: [
-        '今年净利润转正了，说明公司已经成功走出困境实现反转',
-        '这是典型的“卖产凑数伪盈利”：大楼明年不可能再卖第二次，剔除一次性利得后主业依然在严重流血',
-        '只要是 GAAP 审计通过的正净利润，就说明主业赚钱能力达标',
-        '卖大楼赚的钱应该算作经营现金流 CFO，证明主业造血很强',
+        '净利润转正，说明公司经营基本面已经反转',
+        '属于一次性资产处置撑起的表面盈利，大楼无法重复出售，剔除后主业仍在持续亏损',
+        '经审计的 GAAP 净利润为正，即代表主营业务盈利达标',
+        '出售大楼收到的现金应计入经营现金流 CFO',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '一次性的资产出售就像为了过年吃顿好的把锅卖了，明年拿什么做饭？不能外推到未来！',
-        2: '审计师只负责核实“大楼确实卖了且按准则入账”，不负责替你判断主业能不能持续赚钱。',
-        3: '出售固定资产收到的现金记在投资现金流（CFI），绝不算主业经营现金流（CFO）。',
+        0: '变卖固定资产所得属于一次性损益，无法外推至未来年度。',
+        2: '审计仅核验交易真实性与准则合规性，不保证利润具备可持续性。',
+        3: '处置固定资产的现金流入计入投资现金流（CFI），不属于经营现金流（CFO）。',
       },
       intuitionExplanation:
-        '买公司买的是它未来源源不断赚钱的机器，而不是它今年变卖祖产得来的横财。永远把“核心营业利润（剔除一次性资产处置与诉讼损益）”和 GAAP 净利润分开看，才不会被纸面扭亏迷惑。',
+        '企业估值依赖可持续的主业造血能力。将核心营业利润与一次性资产处置、诉讼损益剥离，才能识别真实经营趋势。',
     },
     {
       id: 'q4-lifo-vs-fifo-comparison',
       prompt:
-        '在原材料价格持续上涨的通胀期，你对比两家业务一模一样的零售公司：美国 A 公司按 US GAAP 采用后进先出法（LIFO），欧洲 B 公司按 IFRS 采用先进先出法（FIFO）。哪一项判断最准确？',
+        '在采购价格持续上涨的通胀期，业务完全相同的美国 A 公司（US GAAP，采用 LIFO）与欧洲 B 公司（IFRS，采用 FIFO）相比，哪项判断最准确？',
       options: [
-        'A 公司的真实赚钱能力比 B 公司差，因为 A 公司账面毛利率更低',
-        'B 公司的商业效率远超 A 公司，因为欧洲公司库存价值更高',
-        '两者经营一模一样，仅仅是 LIFO 把最近的高价进货算进了当期成本（COGS），从而压低了 A 公司账面毛利并合法少交了所得税',
-        '如果 A 公司愿意，明年也可以在 IFRS 准则下继续保留 LIFO 来省税',
+        'A 公司账面毛利率更低，说明其经营效率不如 B 公司',
+        'B 公司期末存货账面金额更高，说明其库存管理更优',
+        '两家经营实质相同，LIFO 将最新高价进货优先计入当期成本，压低了 A 公司账面毛利并合法减少所得税',
+        'A 公司若切换至 IFRS，仍可继续采用 LIFO 节税',
       ],
       correctIndex: 2,
       optionFeedback: {
-        0: '两家店卖的是同一批货，只是会计记账排队顺序不同！A 公司毛利率看起来低纯属 LIFO 的账面效应。',
-        1: 'FIFO 下留到期末的是最近高价买的货，导致 B 公司存货账面金额显得更大，并非运营更好。',
-        3: 'IFRS 明确禁止 LIFO！这正是跨美股与欧/港/A 股对比零售或制造公司时必须做 LIFO 储备调整的原因。',
+        0: '两者售出的是同批商品，毛利率差异仅源于存货成本结转顺序不同。',
+        1: 'FIFO 将最近的高价采购留在期末存货，导致账面存货余额显得更高，并非经营优势。',
+        3: 'IFRS 明确禁止 LIFO，跨准则对比零售或制造业毛利率前须做 LIFO 储备调整。',
       },
       intuitionExplanation:
-        '物价上涨时，LIFO 假装“先卖掉最新买进来的贵货”，所以账面成本更高、利润更低、交税更少（现金反而可能更多）；而 FIFO 假装“先卖掉以前便宜的老货”，所以利润表显得更好看。跨准则对比不调平，极易看走眼！',
+        '通胀期 LIFO 将近期高价进货先计入成本，使账面毛利与税负同时下降；FIFO 则先结转早期低价库存，使账面利润显得更高。',
     },
   ],
 };

@@ -112,17 +112,34 @@ function buildRealReturnSequence(
   }
 
   // Stylized 1973 vs 1974 retiree paths (5.23% vs 5.10% 35y real return, Vanguard-BearRetire-2020 p.2-3)
-  const seq1973: number[] = [];
+  // Calendar index y=1 corresponds to 1973, y=2 to 1974, ..., y=35 to 2007, y=36 to 2008 GFC crash.
+  const calendar1973Onward: number[] = [];
   const shockScale = 0.45 + 0.55 * equityWeight;
-  for (let y = 1; y <= horizonYears; y += 1) {
-    if (y === 1) seq1973.push(-0.22 * shockScale);
-    else if (y === 2) seq1973.push(-0.23 * shockScale);
-    else if (y <= 4) seq1973.push(0.16 * shockScale);
-    else if (y <= 10) seq1973.push(0.052 + Math.sin(y) * 0.06 * shockScale);
-    else seq1973.push(baseMean + 0.017 + Math.cos(y * 0.7) * 0.05 * shockScale);
+  for (let y = 1; y <= horizonYears + 1; y += 1) {
+    if (y === 1) {
+      calendar1973Onward.push(-0.19 * shockScale - lowYieldPenalty * 0.9);
+    } else if (y === 2) {
+      calendar1973Onward.push(-0.265 * shockScale - lowYieldPenalty * 0.9);
+    } else if (y <= 4) {
+      calendar1973Onward.push(0.185 * shockScale - lowYieldPenalty * 0.9);
+    } else if (y <= 9) {
+      calendar1973Onward.push(-0.02 * shockScale - lowYieldPenalty * 0.9);
+    } else if (y <= 27) {
+      calendar1973Onward.push(baseMean + 0.059 + Math.cos(y * 0.7) * 0.045 * shockScale);
+    } else if (y <= 30) {
+      calendar1973Onward.push(baseMean - 0.14 * shockScale);
+    } else if (y <= 35) {
+      calendar1973Onward.push(baseMean + 0.03);
+    } else if (y === 36) {
+      // 2008 GFC negative real shock (Year 35 of the 1974 retiree cohort)
+      calendar1973Onward.push(-0.24 * shockScale - lowYieldPenalty * 0.9);
+    } else {
+      calendar1973Onward.push(baseMean + 0.018 + Math.cos(y * 0.7) * 0.045 * shockScale);
+    }
   }
-  // 1974 retiree starts right after year-1 crash (shifting forward by 1 year)
-  const seq1974 = [...seq1973.slice(1), baseMean + 0.03];
+  const seq1973 = calendar1973Onward.slice(0, horizonYears);
+  // 1974 retiree starts 1 year later (skipping 1973 crash, ending at 2008 GFC in Year 35)
+  const seq1974 = calendar1973Onward.slice(1, horizonYears + 1);
 
   if (mode === 'historical-1973') {
     return { primary: seq1973, opposite: seq1974 };
@@ -145,7 +162,7 @@ function runDecumulationPath(
   let depletedYear: number | null = null;
 
   const balances: number[] = [balance];
-  const spendings: number[] = [initialSpend];
+  const spendings: number[] = [0];
 
   for (let y = 1; y <= returns.length; y += 1) {
     const r = returns[y - 1];
@@ -158,9 +175,8 @@ function runDecumulationPath(
 
     let targetSpend = initialSpend;
     if (input.ruleType === 'fixed-real') {
-      // Inflation-adjusted fixed real dollar withdrawal (also mildly stressed if high inflation erodes real bond yield)
-      const inflationStress = Math.max(0, input.inflationRate - 0.025) * 0.35;
-      targetSpend = prevSpend * (1 + inflationStress * 0.15);
+      // Constant real purchasing power withdrawal (already expressed in inflation-adjusted real dollars)
+      targetSpend = initialSpend;
     } else if (input.ruleType === 'fixed-percent') {
       targetSpend = balance * clampedRate;
     } else {

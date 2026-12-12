@@ -190,6 +190,46 @@ describe('Part 2 Math Engines (L06–L10)', () => {
       const dynamic = simulateRetirementWithdrawal({ ...common, ruleType: 'dynamic-guardrail' });
       expect(dynamic.estimatedSuccessProbPct).toBeGreaterThan(fixed.estimatedSuccessProbPct + 15);
     });
+
+    it('reproduces Vanguard 1973 vs 1974 sequence paradox (50/50, 35y, 5% fixed-real) and constant real spending without upward drift', () => {
+      const vanguardBase = {
+        initialPortfolio: 1_000_000,
+        initialWithdrawalRate: 0.05,
+        equityWeight: 0.5,
+        horizonYears: 35,
+        inflationRate: 0.04,
+        lowYieldReturnPenalty: 0,
+        ruleType: 'fixed-real' as const,
+        guardrailCeiling: 0.05,
+        guardrailFloor: 0.025,
+      };
+      const r1973 = simulateRetirementWithdrawal({
+        ...vanguardBase,
+        sequenceMode: 'historical-1973',
+      });
+      const r1974 = simulateRetirementWithdrawal({
+        ...vanguardBase,
+        sequenceMode: 'historical-1974',
+      });
+
+      // Year 0 has not withdrawn yet; fixed-real holds constant $50,000 real spending while solvent
+      expect(r1974.points[0].realSpending).toBe(0);
+      for (let y = 1; y <= 35; y += 1) {
+        expect(r1974.points[y].realSpending).toBeCloseTo(50_000, 6);
+      }
+
+      // 1973 retiree has slightly higher 35-year geometric real return (~5.23% vs ~5.10%)
+      expect(r1973.geometricMarketCagrPct).toBeGreaterThan(r1974.geometricMarketCagrPct);
+      expect(r1973.geometricMarketCagrPct).toBeCloseTo(5.23, 1);
+      expect(r1974.geometricMarketCagrPct).toBeCloseTo(5.1, 1);
+
+      // Yet 1973 depletes around Year 23 while 1974 survives with ~20%-30% initial real wealth
+      expect(r1973.depletedYear).toBe(23);
+      expect(r1973.terminalRealBalance).toBe(0);
+      expect(r1974.depletedYear).toBeNull();
+      expect(r1974.terminalRealBalance).toBeGreaterThanOrEqual(200_000);
+      expect(r1974.terminalRealBalance).toBeLessThanOrEqual(300_000);
+    });
   });
 
   describe('L10 behavioralIps', () => {

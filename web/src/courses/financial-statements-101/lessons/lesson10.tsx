@@ -1,111 +1,96 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim10FraudMScore } from '../components/Sim10FraudMScore';
+import { Fig10FraudMScore } from '../components/Fig10FraudMScore';
 
 export const lesson10: LessonDefinition = {
   id: 'lesson-10-fraud-detection',
   number: 10,
   shortTitle: '财报排雷与 10-K 实战',
-  title: '第 10 课：财报排雷实战——识别合法化妆术、M-Score 与 10-K 读表清单',
+  title: '第 10 课：财报排雷实战——准则弹性、M-Score 与 10-K 核验清单',
   tagline:
-    '审计师和 SEC 年审绝不替你保证财报没有欺诈；学会用 8 因子法务雷达和 20 分钟 10-K 核验清单，把暴雷公司挡在门外。',
+    '审计报告与 SEC 定期审查都不保证财报无欺诈；结合八因子量化筛查与结构化 10-K 核验，才能系统性识别盈余操纵。',
   estimatedMinutes: 19,
   coreTakeaway:
-    '财务欺诈大多通过“提前确认收入（DSRI 暴涨）”、“利润与现金背离（TATA 飙升）”或“把日常费用塞进资本化资产（AQI/DEPI 异动）”留下蛛丝马迹。Beneish M-Score 是高效的初筛雷达，但它对“现金+费用同步全链条伪造（如瑞幸）”存在盲区，必须结合自由现金流与 SEC 10-K 附注（Item 1B、Item 9、Item 8）综合体检。',
+    '财务欺诈多在应收膨胀（DSRI）、利润与现金背离（TATA）及软资产异动（AQI/DEPI）上留下量化痕迹；但 Beneish M-Score 对同步伪造现金流水与成本票据的全链条造假存在盲区，必须联动自由现金流与 Form 10-K 关键附注综合核验。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 先分清两条线：哪些是“合法化妆术”，哪些已经越界造假？</h2>
+        <h2>1. 会计准则弹性与财务造假的界线</h2>
         <p>
-          很多人以为财报上的每个数字都像身高体重一样客观唯一。其实在会计准则允许的灰区里，同一盘生意换个算法就能变出完全不同的利润曲线：
+          财务数字并非绝对唯一。在会计准则允许的估计区间内，不同会计政策会改变利润释放节奏而不触碰法律红线；一旦篡改交易事实或虚构现金流，便构成违法欺诈：
         </p>
         <div className="compare-grid">
           <div className="compare-card">
-            <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-primary)' }}>合规化妆（改利润节奏，不改现金）</h4>
+            <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-primary)' }}>准则弹性（改节奏，不改总现金）</h4>
             <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.86rem' }}>
-              <li><strong>存货计价：</strong>通胀下 <code>FIFO</code> 比 <code>LIFO</code> 账面毛利高一大截（IFRS 禁用 LIFO）。</li>
-              <li><strong>折旧与坏账：</strong>直线法 vs 加速折旧法；好年景多提坏账“存余粮”留待明年释放。</li>
-              <li><strong>准则分类差异：</strong><code>World-Wide Co.</code> 案例按 IFRS 挪动利息归类，一分钱没多赚，表面 FCF 却跳涨 <strong>14%</strong>。</li>
+              <li><strong>存货计价：</strong>通胀期 <code>FIFO</code> 毛利高于 <code>LIFO</code>（IFRS 禁用 LIFO）。</li>
+              <li><strong>折旧与坏账：</strong>直线法与加速折旧选择；景气年多提坏账准备留待逆境释放。</li>
+              <li><strong>现金流分类：</strong><code>World-Wide Co.</code> 按 IFRS 将利息移出 CFO，实际现金未变，表观 FCF 却高出 <strong>14%</strong>。</li>
             </ul>
           </div>
           <div className="compare-card">
-            <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-danger)' }}>越界造假（篡改事实，进监狱）</h4>
+            <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-danger)' }}>越界造假与经济扭曲</h4>
             <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.86rem' }}>
-              <li><strong>WorldCom（2002）：</strong>把日常网络线路租金强行塞进固定资产，引发史上巨型破产案。</li>
-              <li><strong>Waste Management（2008 SEC 胜诉）：</strong>恶意拉长设备折旧年限并抬高残值，累计虚增净利 <strong>$1.7B</strong>。</li>
-              <li><strong>SBC 魔术：</strong>把股票期权工资加回 <code>Adjusted EBITDA</code>，假装发股票不用花钱。</li>
+              <li><strong>WorldCom（2002）：</strong>将日常网络线路租金违规资本化为固定资产。</li>
+              <li><strong>Waste Management（2008 SEC 胜诉）：</strong>人为拉长折旧年限并虚高残值，累计虚增净利 <strong>$1.7B</strong>。</li>
+              <li><strong>SBC 指标美化：</strong>在 <code>Adjusted EBITDA</code> 中加回股权激励，掩盖股权稀释成本。</li>
             </ul>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 动手实验：Beneish M-Score 法务体检 &amp; 8 因子雷达探针</h2>
+        <h2>2. 图解 Beneish M-Score 八因子结构与 10-K 排雷流程</h2>
         <p>
-          下面你将担任法务审计师：先在「1. 三家公司法务体检」里解剖 3 家匿名公司（Alpha、Beta、Gamma）并校准你的预警红线；
-        </p>
-        <p>
-          再到「2. 8 因子雷达与安然/瑞幸复盘」亲手拨动 <code>DSRI</code>（应收膨胀指数）、<code>TATA</code>（利润现金背离度）、<code>AQI</code>（软资产膨胀指数）等 8 项探针指标，一键复盘<strong>安然</strong>与<strong>瑞幸咖啡</strong>。
+          以下两张图解拆解八大盈余操纵因子相对中性基线的推力与 -1.78 警戒阈值，并梳理 Form 10-K 四步核验流程。
         </p>
 
-        <Sim10FraudMScore />
+        <Fig10FraudMScore />
       </section>
 
       <section className="lesson-section">
-        <h2>3. 历史大案复盘：M-Score 抓到了安然，为什么却看漏了瑞幸？</h2>
+        <h2>3. 模型能力与盲区：安然预警与瑞幸漏报</h2>
 
-        <CalloutBox kind="case" title="真实历史正反例：安然（2001）预警成功 vs 瑞幸咖啡（2020）模型盲区">
+        <CalloutBox kind="case" title="真实历史对照：安然（2001）提前预警 vs 瑞幸咖啡（2020）模型盲区">
           <p>
-            <strong>安然公司（Enron, 2000–2001）：</strong>三大信用评级机构直到 <strong>2001 年 11 月 28 日</strong>才把安然降至垃圾级——<strong>4 天后（12 月 2 日）安然即申请破产保护</strong>！
+            <strong>安然公司（Enron, 2000–2001）：</strong>三大信用评级机构直到 <strong>2001 年 11 月 28 日</strong>才将安然降至垃圾级——仅 <strong>4 天后（12 月 2 日）</strong>安然便申请破产保护。但在破产逾一年前，营收翻倍膨胀（<code>SGI</code>）、表外软资产激增（<code>AQI</code>）叠加应收与应计背离（<code>DSRI</code>、<code>TATA</code>），已将其 M-Score 推远超 <code>-1.78</code> 警戒线。
           </p>
           <p>
-            但在暴雷一年多前，安然的营收翻倍飙升（<code>SGI</code>）、软资产与表外实体膨胀（<code>AQI</code>）叠加应收与应计利润背离（<code>DSRI</code>、<code>TATA</code>），已将其 M-Score 推远超 <code>-1.78</code> 警戒线。
+            <strong>瑞幸咖啡（Luckin Coffee）：</strong>2020 年披露约 <strong>$310M</strong> 虚构交易。若造假方不仅虚挂应收，而是同步伪造银行流水并虚构同等规模的广告与采购支出，利润表与现金流量表表面上会形成闭环，<code>DSRI</code> 与 <code>TATA</code> 均未异常（<code>M &lt; -2.22</code>）。
           </p>
           <p>
-            <strong>瑞幸咖啡（Luckin Coffee, 2020 年披露约 $310M 虚构交易）：</strong>如果造假团伙不只往应收账款里塞白条，而是伪造银行收据同时虚构巨额广告与原料采购支出——
-          </p>
-          <p>
-            此时利润表和现金流量表表面上看竟然“完美闭环”，<code>DSRI</code> 和 <code>TATA</code> 完全正常（<code>M &lt; -2.22</code>）。这铁证如山地说明：<strong>量化评分只是辅助扫描仪，绝不能替代银行函证与商业常识！</strong>
+            这一正反对照证明：量化评分只是高效的初筛扫描器，无法替代银行函证、商业逻辑交叉验证与自由现金流核查。
           </p>
         </CalloutBox>
       </section>
 
       <section className="lesson-section">
-        <h2>4. 毕业实战武器：SEC 10-K 20 分钟防踩雷读表工作流</h2>
+        <h2>4. Form 10-K 四步核验清单</h2>
         <p>
-          美国证监会（SEC）明确警告投资者：<strong>SEC 至少每三年审查每家上市公司一次，但审查绝不代表背书，更不保证财报无欺诈</strong>。
-        </p>
-        <p>
-          下次拿到一份上百页的年报（Form 10-K），按以下四步 20 分钟走完，就能过滤掉 90% 的地雷：
+          美国证监会（SEC）明确提示：<strong>SEC 至少每三年审查每家上市公司一次，但审查不构成批准背书，也不保证财报无欺诈</strong>。审阅年报 Form 10-K 时可按以下四步在 20 分钟内完成首轮排雷：
         </p>
         <ol>
           <li>
-            <strong>第 1 步（前 3 分钟直奔红旗区）：</strong>先翻 <code>Item 1B</code>（有无未解决的 SEC 监管质疑）和 <code>Item 9 / 9A</code>（是否突然更换审计师、存在内控重大缺陷），再扫 <code>Item 1A</code> 独有风险。
+            <strong>直奔红旗条款（3 分钟）：</strong>优先查阅 <code>Item 1B</code>（是否存在未解决的 SEC 监管问询）、<code>Item 9 / 9A</code>（是否突发更换审计师或存在内控重大缺陷），再读 <code>Item 1A</code> 特有风险。
           </li>
           <li>
-            <strong>第 2 步（5 分钟摸清经营叙事）：</strong>读 <code>Item 1</code> 商业模式和 <code>Item 7 MD&amp;A</code>（管理层讨论与分析），核查 <code>Non-GAAP</code> 对账表里是不是年年都有“所谓一次性重组费”或剔除真实 SBC 工资。
+            <strong>核验经营叙事（5 分钟）：</strong>阅读 <code>Item 1</code> 与 <code>Item 7 MD&amp;A</code>，检查 <code>Non-GAAP</code> 对账表是否连年出现“一次性重组费”或剔除真实 SBC 薪酬。
           </li>
           <li>
-            <strong>第 3 步（7 分钟三表勾稽 + 必读附注）：</strong>SEC 官方入门指南曾幽默借用 2004 年一匹真名叫 <em>“Read The Footnotes”</em> 的肯塔基德比赛马提醒大家——秘密全藏在附注里！
-            <ul style={{ marginTop: '0.35rem' }}>
-              <li>去 <code>Item 8</code> 核对 <code>CFO vs 净利</code>、应收与存货增速、商誉占比及表外租约承诺；</li>
-              <li>去 <code>Part IV Exhibits 31/32</code> 核查 <strong>SOX 302/906</strong>（萨班斯法案要求 CEO 与 CFO 个人签字并对财报真实性承担法律责任）。</li>
-            </ul>
+            <strong>三表勾稽与核心附注（7 分钟）：</strong>在 <code>Item 8</code> 核对 <code>CFO vs 净利润</code>、应收与存货增速、商誉占比及表外租约；在 <code>Part IV Exhibits 31/32</code> 核查 <strong>SOX 302/906</strong> 高管签字——萨班斯法案要求 CEO 与 CFO 对财报真实性承担个人法律责任。
           </li>
           <li>
-            <strong>第 4 步（5 分钟估值防呆自检）：</strong>确认 DCF 里 <code>FCFF</code> 配 <code>WACC</code>、<code>g ≤ r_f</code>、再投资率匹配 <code>g/ROC</code>，相对估值用行业中位数并盯紧伴生变量（<code>ROIC</code>、净利率、维护性 CapEx）。
+            <strong>估值口径复核（5 分钟）：</strong>确认 DCF 满足 <code>FCFF / WACC</code> 口径一致、<code>g ≤ r_f</code> 与内生再投资 <code>g / ROC</code>；相对估值采用行业中位数并核对 ROIC、净利率与维护性 CapEx 等伴生变量。
           </li>
         </ol>
 
-        <CalloutBox kind="boundary" title="来源诚实与模型边界声明（谨守铁律 2）">
+        <CalloutBox kind="boundary" title="来源诚实与模型边界声明">
           <p>
-            本课展示的 <strong>Beneish M-Score（1999）</strong> 8 因子公式与 <code>-2.22 / -1.78</code> 阈值，属于<strong>外部学界通用排雷模型定义</strong>。
+            本课引用的 <strong>Beneish M-Score（1999）</strong> 八因子公式及 <code>-2.22 / -1.78</code> 阈值属于学界通用外部筛查模型定义。
           </p>
           <p>
-            因 Messod D. Beneish (1999) 原期刊论文受付费墙与反爬拦截未能落盘精读，已如实登记于 <code>sources/financial-statements-101/MISSING_SOURCES.md</code>。
-          </p>
-          <p>
-            本课程绝不伪造未读原论文页码，亦将其严格定位为“线索筛查器”而非终审判决书。
+            由于 Messod D. Beneish (1999) 期刊原文受付费墙限制未能落盘精读，已如实登记于 <code>sources/financial-statements-101/MISSING_SOURCES.md</code>；本课不虚构未读原论文页码，亦仅将该模型定位为线索筛查工具。
           </p>
         </CalloutBox>
       </section>
@@ -153,78 +138,78 @@ export const lesson10: LessonDefinition = {
     {
       id: 'q1-beneish-tata-dsri',
       prompt:
-        '某公司今年营收暴涨 +28%，净利润高达 $160M，但经营现金流 CFO 却是 -$55M，同时应收账款在一年内从 $120M 翻倍飙升至 $256M（DSRI = 1.67, TATA = +0.139）。Beneish M-Score 会如何发出警报，原因是什么？',
+        '某公司今年营收增长 +28%、净利润 $160M，但经营现金流 CFO 为 -$55M，同时应收账款一年内从 $120M 翻倍至 $256M（DSRI = 1.67, TATA = +0.139）。Beneish M-Score 会如何发出信号？',
       options: [
-        'M-Score 会认为完全安全，因为营收和净利润都在高速增长',
-        'M-Score 会远超 -1.78 亮起最高红灯：因为 DSRI（系数 +0.920）反映出大量“只挂白条没收回现金的渠道压货”，而权重最高的 TATA（系数 +4.679）直接揪出了账面净利与 CFO 的巨额背离',
-        'M-Score 会建议投资人全仓买入，因为应收账款越多公司越有钱',
-        '因为 CFO 为负，Beneish M-Score 在数学上无法计算',
+        '判定为安全，因为营收与净利润同步高速增长',
+        '远超 -1.78 触发高危警报：DSRI（系数 +0.920）捕捉到应收异常膨胀，权重最高的 TATA（系数 +4.679）直指净利润与 CFO 的大幅背离',
+        '判定为优质标的，因为应收账款越高代表收入越多',
+        'CFO 为负会导致 M-Score 在数学上无定义',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '高营收高净利配上暴涨的应收与负现金流，正是 Alpha 型应计操纵最经典的画像！',
-        2: '应收账款是客户还没付给你的白条，赊销越多越可能发生坏账甚至根本是虚构客户。',
-        3: 'TATA = (持续经营净利 − CFO) ÷ 总资产，CFO 为负时分子正值更大，恰恰会把 M-Score 大幅推向操纵区间！',
+        0: '高盈利叠加应收激增与负经营现金流，正是典型的应计项操纵特征。',
+        2: '应收账款是尚未收回的赊销货款，增速远超营收往往伴随渠道压货或虚构收入风险。',
+        3: 'TATA = (持续经营净利 − CFO) ÷ 总资产，CFO 为负只会使分子更大，从而强烈推高 M-Score。',
       },
       intuitionExplanation:
-        'M-Score 抓“纸面富贵”造假最狠的两个探针就是 DSRI 和 TATA：如果一家公司东西卖出去了却收不回钱（应收增速远超营收），利润表大赚而现金流大亏（Net Income − CFO 巨大），十有八九是在往渠道里硬塞库存或提前确认虚假收入。',
+        'DSRI 与 TATA 专门捕捉应收账款异常扩张以及账面利润与经营现金流之间的背离，是识别应计操纵最敏感的两项权重因子。',
     },
     {
       id: 'q2-capex-and-luckin-blindspot',
       prompt:
-        '关于 Beneish M-Score 的实战局限性，以下哪两类情况最容易让“只看单一 M-Score 阈值”的投资者看走眼？',
+        '关于 Beneish M-Score 的实战盲区，哪两类情形最容易令仅依赖单一阈值的分析师漏检？',
       options: [
-        '1) 像瑞幸案那样“同时伪造现金收据和虚构广告/原料费用”的全链条闭环造假（DSRI 与 TATA 表面正常）；2) 像 Beta/WorldCom 那样把日常费用塞进固定资产、导致 M-Score 刚踩警戒边缘但 CapEx 远超折旧、自由现金流严重失血的公司',
-        '只要是上市公司，M-Score 准确率是 100.0%，没有任何盲区',
-        'M-Score 只看公司 CEO 的年龄，不看财务数据',
-        '只有当公司总资产超过 1 万亿美元时 M-Score 才会漏报',
+        '1) 如瑞幸案同步伪造收款流水与成本票据的全链条闭环造假（DSRI 与 TATA 表面正常）；2) 如 WorldCom 将日常费用资本化进固定资产、M-Score 处于边缘但 CapEx 远超折旧且 FCF 失血的公司',
+        '只要是上市公司，M-Score 准确率达 100%，不存在盲区',
+        'M-Score 仅依据高管履历打分，不涉及财务数据',
+        '仅当公司总资产超过 1 万亿美元时才会漏报',
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '没有任何量化排雷模型能做到 100% 零漏报零误报！',
-        2: 'M-Score 完全由 8 个财务报表比率构成，不涉及高管个人年龄。',
-        3: '模型盲区取决于造假手法（应计造假 vs 现金造假）和行业结构（非金融 vs 金融），与总资产是否到 1 万亿无关。',
+        1: '任何统计筛查模型都存在漏报与误报边界，无法取代全面尽调。',
+        2: 'M-Score 完全由连续两年财务报表比率构建，不涉及个人履历指标。',
+        3: '模型盲区取决于造假手法与行业属性（非金融 vs 金融），与总资产规模无关。',
       },
       intuitionExplanation:
-        '把 M-Score 想象成机场安检仪：它对金属刀具（应收膨胀、应计利润背离）一扫一个准；但如果是纯液体炸药（瑞幸式伪造银行流水+虚构支出），金属探测器就不会响。因此必须叠加“自由现金流 = CFO − CapEx”和银行独立函证/10-K 附注核查！',
+        'M-Score 擅长捕捉应收膨胀与应计背离，但对同步造假的现金流水与违规资本化敏感度有限，须联动自由现金流与 10-K 附注交叉检验。',
     },
     {
       id: 'q3-sec-10k-items',
       prompt:
-        '当你打开一家美股上市公司的 Form 10-K 年报，想在头 5 分钟内最快抓出“SEC 监管有没有正在追问它的问题”以及“公司是不是刚炒掉了外部审计师”，应该直奔哪两个条款？',
+        '查阅美股上市公司 Form 10-K 年报时，想在数分钟内最快核实“是否存在未决 SEC 监管问询”及“是否突发更换审计师或内控失效”，应优先查看哪两处？',
       options: [
-        '封面页的公司 Logo 和员工福利介绍',
-        'Part I 的 Item 1B（未解决的 SEC 工作人员问询意见）与 Part II 的 Item 9（更换或与独立审计师的会计分歧）及 Item 9A（内控有效性）',
-        '只看新闻稿里管理层自己算的 Adjusted EBITDA 标题',
-        '只看过去 5 年股价走势图，不用看 10-K',
+        '封面页与公司简介',
+        'Part I 的 Item 1B（未解决的 SEC 问询意见）与 Part II 的 Item 9（审计师变更与分歧）及 Item 9A（内部控制有效性）',
+        '财报新闻稿标题里的 Adjusted EBITDA',
+        '过去五年的历史股价走势图',
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '封面页没有任何实质风险预警价值。',
-        2: '新闻稿里的 Non-GAAP 往往只报喜不报忧，SEC 甚至强制要求必须在 10-K 里附带对账表，不能只看公关口径。',
-        3: '安然破产前 4 天才被评级机构降级、股价暴跌前几年早已埋雷——不读 10-K 红旗条款就会在暴雷前夜毫无防备。',
+        0: '封面页与简介不包含实质监管或审计预警信息。',
+        2: '新闻稿里的 Non-GAAP 口径常报喜不报忧，必须回到 10-K 核查 GAAP 对账表与风险条款。',
+        3: '安然在破产前 4 天才被降至垃圾级，仅看股价和评级往往滞后于附注信号。',
       },
       intuitionExplanation:
-        '真正想暴雷前躲开暗礁，别从第一页按顺序傻读！先直奔 Item 1B（监管有没有卡住它的问询）、Item 9/9A（审计师是不是突然辞职或内控出了重大漏洞），再去看 Item 7 MD&A 和 Item 8 附注——这是效率最高的专业读表路径。',
+        '高效读年报应直奔 Item 1B、Item 9/9A 等高信号红旗区，再进入 Item 7 MD&A 与 Item 8 附注核对三表勾稽。',
     },
     {
       id: 'q4-sec-review-and-non-gaap',
       prompt:
-        '某网红科技公司在财报新闻稿中大肆宣传“Adjusted EBITDA 同比增长 80%”（剔除了全部员工股权激励 SBC），还声称“我们的 10-K 每年都经过 SEC 审查，绝对安全可靠”。以下哪项反驳完全符合 SEC 官方规则与估值常识？',
+        '某科技公司新闻稿高调宣称“Adjusted EBITDA 增长 80%”（剔除了全部员工股权激励 SBC），并称“10-K 每年经 SEC 审查，真实可靠”。哪项反驳完全符合 SEC 规则与估值原则？',
       options: [
-        'SEC 定期审查至少每 3 年一次，既不代表批准也不保证财报无欺诈；Non-GAAP 指标必须与最可比 GAAP 指标同屏列示并对账，且 SBC 是用股权代替现金发工资的真实经济成本，绝不可加回充当自由现金流',
-        '只要 SEC 审过了 10-K，就说明 SEC 替这家公司做了政府担保',
-        '因为发股票不需要动用银行存款，所以员工股权激励 SBC 确实永远零成本',
-        'Non-GAAP 指标可以自由编造，SEC 从来不要求和 GAAP 对账',
+        'SEC 定期审查至少每三年一次，既不代表背书也不保证无欺诈；Non-GAAP 指标须与最可比 GAAP 指标同屏列示并对账，且 SBC 属于稀释股权的真实薪酬成本，不应加回',
+        '经过 SEC 审查即代表监管机构为财报真实性提供背书',
+        '发股票不消耗银行存款，因此 SBC 永远属于零成本项目',
+        'SEC 从未要求 Non-GAAP 指标与 GAAP 进行定量对账',
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: 'SEC 官网指南白纸黑字写明：SEC review is NOT an endorsement and does NOT guarantee accuracy！',
-        2: 'Damodaran 痛批此乃“会计幻术”：如果用发股票当工资不算成本，那把房租水电全用股票付，利润率岂不瞬间变 100%？它实实在在稀释了老股东权益。',
-        3: 'SEC Regulation G / Item 10(e) 明确规定 Non-GAAP 必须与最直接可比 GAAP 并列披露并给出逐项定量对账表。',
+        1: 'SEC 官方指南明确声明，定期审查不构成批准背书，亦不保证财报准确无误。',
+        2: '以股权替代现金付薪实实在在稀释老股东权益，属于必须计入的经济成本。',
+        3: 'SEC Regulation G 与 Item 10(e) 强制要求同屏列示最可比 GAAP 指标并附逐项对账表。',
       },
       intuitionExplanation:
-        '永远别把监管机构当“保姆”、别把发股票当“不要钱”！SEC 审查只管信息披露是否符合格式规范，不管商业上是否真假；而公司把股票激励当工资发出去，本质上是拿全体股东的股权去抵现金支出，必须老老实实扣在真实盈利里。',
+        'SEC 审查侧重信息披露合规而非经营真伪担保；员工股权激励是真实人力代价，评估可持续盈利时必须将其还原为成本。',
     },
   ],
 };

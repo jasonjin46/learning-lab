@@ -1,26 +1,24 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim10ContextEval } from '../components/Sim10ContextEval';
+import { Fig10ContextEval } from '../components/Fig10ContextEval';
 
 export const lesson10: LessonDefinition = {
   id: 'lesson-10-context-engineering-eval',
   number: 10,
   shortTitle: '上下文工程与 Eval',
-  title: '第 10 课：毕业大考——Context Engineering、架构克制与 Eval 防自嗨体系',
+  title: '第 10 课：Context Engineering、架构克制与 Eval 评测纪律',
   tagline:
-    '别一上来就搭“产品经理+架构师+测试员群聊的多智能体”：先学会选最简 Workflow、管住注意力预算，再用留出集 Eval 戳破过拟合幻觉。',
+    '放弃无意义的“多角色群聊智能体”：按复杂度阶梯选定最简 Workflow，管住有限注意力预算，并用独立留出集检验真实泛化。',
   estimatedMinutes: 16,
   coreTakeaway:
-    '生产级 AI 系统的成败不在于堆叠多花哨的多智能体框架，而在于两件事：一是克制的架构选型（可预测流程优先用确定性 Workflow，仅在长视距开放探索时才用 Sub-agent 做上下文隔离）；二是严格的上下文工程与 Eval 纪律——用最小高信噪比 Token 填满有限注意力预算，并通过独立留出集（Held-out）与语义裁判防止开发集 Prompt 过拟合。',
+    '生产级 AI 系统的成败取决于两项纪律：一是克制选型（可预测流程优先用 Workflow，仅在脏探索隔离时引入 Sub-agent）；二是最小高信噪比上下文工程与防过拟合的留出集 Eval。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 从 Prompt 工程到 Context Engineering：管理有限的“工作记忆”</h2>
+        <h2>1. Context Engineering 与架构复杂度阶梯</h2>
         <p>
-          早期做 AI 应用大家只关心怎么写好一句话的 Prompt。但一旦系统接上工具调用、知识库检索和多轮对话历史，真正决定智商上限的变成了<strong>Context Engineering（上下文工程）</strong>——在每一步推理前，把最精炼、最高信噪比的 Token 放进模型有限的“注意力预算”里。
-        </p>
-        <p>
-          同时，面对“要不要上 Multi-Agent（多智能体）”的灵魂拷问，Anthropic 的工程复盘给出了非常清醒的阶梯准则：
+          一旦系统接入检索、工具与多轮历史，决定能力上限的不再是单句提示词措辞，而是 <strong>Context Engineering（上下文工程）</strong>——在每步推理前，用最小的高信噪比 Token 集合填满有限注意力预算。面向架构选型，Anthropic 生产复盘确立了清晰阶梯：
         </p>
 
         <div className="compare-grid">
@@ -29,7 +27,7 @@ export const lesson10: LessonDefinition = {
               1. 预定义 Workflows（首选）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              只要任务步骤可提前画成流程图，就用 <strong>Prompt Chaining（链式关卡）、Routing（分级路由）、Parallelization（并行投票）</strong> 等固定流水线——便宜、可控、极好排错。
+              步骤可预先编排的任务，优先使用 <strong>Prompt Chaining（链式关卡）、Routing（分级路由）、Parallelization（并行汇总）</strong>——低成本、可观测、易排错。
             </p>
           </div>
           <div className="compare-card">
@@ -37,85 +35,67 @@ export const lesson10: LessonDefinition = {
               2. Sub-agent 上下文隔离（进阶）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              需要海量探索（如读几十个代码文件）但不想污染主窗口时，派子代理在干净独立窗口里探索，只回传 <strong>1,000–2,000 tokens</strong> 浓缩摘要。
+              深度探索会产生数万 Token 原始日志时，派子代理在独立窗口内消化噪声，仅向主代理回传 <strong>1,000–2,000 tokens</strong> 浓缩结论。
             </p>
           </div>
           <div className="compare-card">
             <h4 style={{ marginBottom: '0.4rem', color: 'var(--accent-danger)' }}>
-              3. 群聊角色扮演陷阱（避坑）
+              3. 多角色群聊陷阱（慎用）
             </h4>
             <p style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              让 5 个拟人化 Agent 来回开会互聊往往没有任何架构收益，只会让延迟、Token 成本和隐蔽报错率呈倍数爆炸。
+              无隔离需求却让多个拟人角色互相传话，往往不带来任何精度增益，只会成倍放大延迟、Token 费用与级联错误。
             </p>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 动手实验：重构“过度工程化”系统与 Eval 防自嗨沙盒</h2>
+        <h2>2. 架构与闭环图解：克制选型阶梯与长程上下文卫生机制</h2>
         <p>
-          这台毕业实验室把全课程的核心矛盾浓缩在一起：<strong>架构选型</strong>、<strong>32K 主动注意力预算分配</strong>，以及 <strong>Eval（系统自动化评测）过拟合检测</strong>。请按顺序切两个标签页完成重构通关：
+          以下两张图依次展开 Anthropic 推荐的四级架构克制阶梯，以及围绕有限注意力预算构建的压缩、外置笔记、子代理隔离与 Eval 门禁闭环。
         </p>
-        <ol>
-          <li>
-            <strong>在「架构与上下文预算」页瘦身：</strong>默认用群聊多智能体塞爆了 <code>110.9%</code> 上下文。切到「Sub-agent 上下文隔离」、打开「开启 Compaction + JiT 按需加载」与「Sub-agent 仅回传 1.5K 浓缩摘要」，并修剪冗余占用至 <code>≤ 55%</code>。
-          </li>
-          <li>
-            <strong>在「Eval 过拟合与 pass@k」页破除幻觉：</strong>默认在训练集反复调了 <code>28 轮</code> 看似拿高分，真实留出集（Held-out）却暴跌！打开「启用独立留出集 Held-out（不参与调参）」和「启用语义裁判（解决 EM 字面误杀）」，观察泛化落差收窄与 <code>pass@k</code>（尝试 k 次至少对一次）的曲线规律。
-          </li>
-        </ol>
-
-        <Sim10ContextEval />
+        <Fig10ContextEval />
       </section>
 
       <section className="lesson-section">
-        <h2>3. 长周期运行三板斧 &amp; 四大 Eval 评测失真陷阱</h2>
+        <h2>3. 长周期抗污染策略与 Eval 四大失真边界</h2>
         <p>
-          当 Agent 必须跑几十分钟甚至跨数千步交互时，上下文早晚会装满。Anthropic 总结了三种经过实战检验的抗污染手法：
+          长周期 Agent 跨数百步运行必然触及窗口上限，生产中主要依靠三种抗污染机制保持信噪比：
         </p>
         <ul>
           <li>
-            <strong>Compaction（无痛压缩）：</strong>先清理掉历史里过时的巨型工具原始返回（Tool Result Clearing），压缩总结时务必<strong>先保关键细节不漏（Recall），再精简措辞（Precision）</strong>。
+            <strong>Compaction（无痛压缩）：</strong>优先清除过时的巨型工具原始返回（Tool Result Clearing），摘要压缩遵循<strong>先保 Recall（不漏关键边界），再提 Precision（精炼措辞）</strong>。
           </li>
           <li>
-            <strong>Structured Note-taking（外部持久化笔记）：</strong>让 Agent 把进度、目标和待办写进外部文件（如 <code>NOTES.md</code>），需要时再翻阅，把上下文窗口腾空。
+            <strong>Structured Note-taking（外部持久化笔记）：</strong>将阶段目标与待办落盘至外部文件（如 <code>NOTES.md</code>），按需读回以释放主窗口。
           </li>
           <li>
-            <strong>Just-in-Time 按需加载：</strong>就像程序员用 <code>glob / grep</code> 临时翻源码一样，只保留轻量目录索引在窗口里，读哪行再拉哪行，避免离线向量库过期。
+            <strong>Just-in-Time 按需加载：</strong>窗口内仅保留轻量路径索引，需要时通过 <code>glob / grep</code> 实时拉取代码片段，避开离线索引过期。
           </li>
         </ul>
 
-        <CalloutBox kind="case" title="真实工程案例：2024–2025 年 Anthropic 生产复盘 &amp; Eval 误杀实证">
+        <CalloutBox kind="case" title="实证案例：2024–2025 年 Anthropic 生产复盘与 2023 年 EM 误杀审计">
           <p>
-            <strong>极简主义碾压重型框架（2024 年 Anthropic）：</strong>在调研数十家企业级 AI 团队后，Anthropic 指出<strong>最成功的生产级实现几乎都不使用复杂重型 Agent 框架</strong>——因为过度封装掩盖了真实传给模型的上下文，反而阻碍团队排查问题与削减成本。
+            <strong>极简架构胜出（2024–2025 年 Anthropic）：</strong>调研数十家企业级团队后，Anthropic 发现最成功的生产系统几乎都避免重型黑盒 Agent 框架——过度封装会遮蔽真实上下文，阻碍排错。在深度研究与长周期游戏任务中，团队仅借助外部 <code>NOTES.md</code> 与仅回传 <strong>1,000–2,000 tokens</strong> 摘要的 Sub-agent，便能跨数千步稳定追踪目标。
           </p>
           <p>
-            <strong>长周期笔记（2025 年）：</strong>让 Claude 玩长周期宝可梦（Pokémon）游戏时，借助外部 <code>NOTES.md</code> 持久化记忆，模型跨越数千步依然精准追踪战略目标。
-          </p>
-          <p>
-            <strong>Sub-agent 上下文隔离：</strong>在深度研究系统里，Sub-agent 内部消耗数万 Token 探索，只向主协调器回传 <strong>1,000–2,000 tokens</strong> 摘要，彻底根治单窗口 Context Rot。
-          </p>
-          <p>
-            <strong>死板 EM 指标误杀近三成正确答案（2023 年 Yao 等人）：</strong>在 HotpotQA 评测复核中，近 <strong>28%–29%</strong> 被 Exact Match（逐字精确匹配）判错的回答其实语义完全正确。
-          </p>
-          <p>
-            它们往往只是格式或别名不同（如 <code>"1990s"</code> vs <code>"the 1990s"</code>），因此生产 Eval 必须引入语义裁判或结构化校验。
+            <strong>Exact Match 误杀近三成（2023 年 Yao 等人）：</strong>HotpotQA 人工复核显示，近 <strong>28%–29%</strong> 被死板字面匹配判错的回答其实语义完全正确（如 <code>&quot;1990s&quot;</code> 与 <code>&quot;the 1990s&quot;</code>），因此生产 Eval 必须引入语义裁判或结构化单测。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="boundary" title="毕业反洗脑清单：四大 Eval 幻觉千万别信">
+        <CalloutBox kind="boundary" title="Eval 纪律：必须警惕的四类评测失真">
           <ul>
             <li>
-              <strong>困惑度（PPL）≠ 真实能力：</strong>研究早就证明，Label Smoothing 故意抬高交叉熵损失（恶化 PPL）却能提升真实翻译质量，绝不能单凭低 PPL 宣布上线成功。
+              <strong>代理指标脱节：</strong>Label Smoothing 恶化困惑度（PPL）却提升翻译 BLEU，不可仅凭低 PPL 判定上线合格。
             </li>
             <li>
-              <strong>合成提取满分 ≠ 长程推理过关：</strong>大海捞针（NIAH）100% 满分会掩盖多文档逻辑推理的 U 型坍塌。
+              <strong>合成满分幻觉：</strong>NIAH 100% 满分会掩盖多文档逻辑推理的 U 型退化。
             </li>
             <li>
-              <strong>开发集刷榜过拟合（Prompt Overfitting）：</strong>盯着 20 道开发集错题反复打 <code>if-else</code> 硬编码补丁，能把开发集刷到 98%，一上真实留出集（Held-out）立刻崩盘。
+              <strong>开发集 Prompt 过拟合：</strong>针对少量开发题反复堆砌硬编码补丁，开发集可达 98%，但独立留出集（Held-out）往往大幅下跌。
             </li>
             <li>
-              <strong>混淆 pass@1 与 pass@k：</strong>允许重试 10 次至少对 1 次（<code>pass@10</code>）看起来很高，但无人看管的生产单次请求看的是严酷的 <code>pass@1</code>。
+              <strong>混淆 pass@1 与 pass@k：</strong><code>pass@k = 1 − (1 − p)^k</code> 依赖多次采样与自动验对器；无人值守的单次生产请求只能以 <code>pass@1</code> 为准。
             </li>
           </ul>
         </CalloutBox>
@@ -179,12 +159,12 @@ export const lesson10: LessonDefinition = {
         3: '塞满 10 年无关历史会瞬间触发严重的 Context Rot 与 Lost in the Middle。',
       },
       intuitionExplanation:
-        '能用清晰流水线（Workflow）解决的确定性问题，绝不上自由度高、成本贵且难排错的自主 Agent——克制才是高阶工程美学。',
+        '步骤确定的业务优先用可控的确定性流水线（Workflow）；自主 Agent 仅保留给路径无法预知的开放探索场景。',
     },
     {
       id: 'q2-subagent-isolation',
       prompt:
-        '当一个深度代码审计任务必须翻阅上百个文件、产生超过 4 万 tokens 的中间搜索日志时，为什么生产级方案往往采用 Sub-agent（子智能体）架构？',
+        '深度代码审计须翻阅上百个文件并产生逾 4 万 tokens 原始日志，为何生产系统往往采用 Sub-agent 架构？',
       options: [
         '为了让子智能体在独立干净的上下文窗口里消化几万 token 探索脏日志，只向主代理回传 1,000–2,000 tokens 浓缩结论，避免主窗口发生 Context Rot',
         '因为主代理模型规定了每次只能读取 1 个字符',
@@ -193,17 +173,17 @@ export const lesson10: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '主代理完全能读大量字符，问题是脏日志一旦挤满主窗口就会稀释主任务的注意力预算。',
-        2: '多智能体真正有价值的架构收益是“上下文窗口隔离”，绝非拟人化角色扮演。',
-        3: 'Sub-agent 依然消耗独立算力与 Token，它是用隔离换取主窗口的推理精度与清晰度。',
+        1: '主代理技术上可以读取大量内容，但海量探索日志会迅速稀释主任务的注意力预算。',
+        2: 'Sub-agent 的核心架构价值在于上下文窗口隔离，而非拟人化多角色分工。',
+        3: 'Sub-agent 仍消耗独立 Token 与算力，本质是用额外调用换取主窗口的高信噪比。',
       },
       intuitionExplanation:
-        'Sub-agent 就像派调研员去档案室翻完一整箱旧账本，只带回一页纸的精准简报给总设计师——防止总设计师被杂乱草稿淹没。',
+        'Sub-agent 将高噪声的原始检索过程隔离在独立子窗口中，只向主协调器交付高密度结论，从而避免主窗口触发 Context Rot。',
     },
     {
       id: 'q3-eval-overfitting',
       prompt:
-        '团队手头有 30 道测试题作为开发集，过去两周对着这 30 道题改了 30 版 Prompt 并写死了很多针对性规则，开发集分数冲到了 97%，结果上线第一天真实用户满意度暴跌。这犯了什么错？',
+        '团队对着 30 道开发集测试题连续改了 30 版 Prompt 并加入大量特例规则，开发集分数冲至 97%，上线首日真实满意度却大幅下滑。原因是什么？',
       options: [
         '开发集 Prompt 过拟合：把针对少数样本的脆弱硬编码规则当成了通用能力，且缺少独立不参与调参的留出集（Held-out）盲测',
         '因为开发集 97% 还是太低了，必须对着这 30 题继续改到 100%',
@@ -212,17 +192,17 @@ export const lesson10: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: '继续针对同一批题硬打补丁只会把泛化能力越改越差，在真实分布上摔得更惨。',
-        2: '真实用户千奇百怪，工程系统必须适应真实分布，而不是要求用户背诵测试题格式。',
-        3: 'System Prompt 照常生效，恰恰是写死在 Prompt 里的过拟合规则在新场景下帮了倒忙。',
+        1: '继续针对同一小样本集打补丁只会进一步恶化线上泛化。',
+        2: '生产系统必须泛化到真实用户分布，而非要求用户迁就测试样本格式。',
+        3: 'System Prompt 正常生效，恰恰是过拟合的硬编码规则在新分布上失效。',
       },
       intuitionExplanation:
-        '考前把 30 道模拟题背得滚瓜烂熟考了 97 分，不代表掌握了学科规律。永远保留一份“从不参与调参”的独立留出集作为最终照妖镜。',
+        '针对固定小开发集反复微调极易拟合样本噪声，必须保留一份严禁参与调参的独立留出集（Held-out）作为真实泛化基准。',
     },
     {
       id: 'q4-em-vs-semantic-and-passk',
       prompt:
-        '评测一个代码/问答 Agent 时，工程师发现两点奇怪现象：(a) 很多明明答对的题被 Exact Match 判了 0 分；(b) 线上单次成功率 p = 0.6，但评测报告宣传 pass@5 = 99%。以下哪项解读最清醒？',
+        '评测 Agent 时发现：(a) 许多语义正确的回答被 Exact Match 判 0 分；(b) 单次成功率 p = 0.6，但报告宣传 pass@5 = 99%。最严谨的解读是？',
       options: [
         'Exact Match 容易误杀合理别名（HotpotQA 达 28%–29%），应配合语义裁判或单测验证；而 pass@5 = 1−(1−0.6)^5 ≈ 99% 依赖“多次重试且能自动验对”，不可当成单次 pass@1 使用',
         'Exact Match 永远比语义裁判更准确，答错是因为用户不懂标准格式；且 pass@5=99% 说明每次都能稳过',
@@ -231,12 +211,12 @@ export const lesson10: LessonDefinition = {
       ],
       correctIndex: 0,
       optionFeedback: {
-        1: 'Yao 等人复核证实近三成 EM 判错属字面格式差异误杀；且无自动验证器时用户拿不到 5 次里的最好那次。',
-        2: 'p=0.6 时 pass@1 只有 60%，pass@5≈99% 只是因为连猜 5 次全错的概率降到了 0.4^5≈1%。',
-        3: '如果 p = 0，那么 1 − (1 − 0)^k 依然严格等于 0。',
+        1: 'Yao 等人复核证实近三成 EM 判错属于格式别名差异误杀；且无自动验证器时无法从 5 次结果中挑出正确项。',
+        2: 'p = 0.6 时 pass@1 仅为 60%，pass@5 ≈ 99% 源于 5 次独立尝试全错的概率降至 0.4^5 ≈ 1%。',
+        3: '当 p = 0 时，1 − (1 − 0)^k 仍严格为 0。',
       },
       intuitionExplanation:
-        '看清评测指标的两个底线：别拿“格式死板卡死语义正确”的尺子自残，也别拿“允许连投 5 次命中一次”的成绩单冒充“首枪必中”。',
+        '可靠评测需兼顾两项底线：以语义裁判或自动单测修正 EM 误杀，并严格区分单次 pass@1 与依赖验证器的多试 pass@k。',
     },
   ],
 };

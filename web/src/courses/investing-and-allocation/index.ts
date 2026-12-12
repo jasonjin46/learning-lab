@@ -12,13 +12,13 @@ import { lesson10 } from './lessons/lesson10';
 
 export const investingAndAllocationCourse: CourseDefinition = {
   slug: 'investing-and-allocation',
-  title: '普通人长期投资与资产配置 101 · 互动实验室',
+  title: '普通人长期投资与资产配置 101 · 图解与互动课',
   subtitle:
-    '从股债大类、费率指数算术、定投 vs 梭哈到有效前沿（最优配比边界）、再平衡、风险平价（按波动均摊风险）、多因子、4% 提款护栏与个人 IPS 投资宪法',
+    '精选 4 个核心互动模拟 + 6 节多维度图解：打通股债大类、费率指数算术、有效前沿、再平衡、风险平价、多因子、4% 提款护栏与个人 IPS 投资宪法',
   description:
-    '专为想建立科学长期投资框架的零基础学习者打造。严格基于 Markowitz (1952)、Sharpe (1991)、Fama & French (1993)、Bridgewater All Weather、AQR 及 Vanguard 2018–2026 官方系列研究等 15 份一手完整文献（41/41 分块 100% 通读），用 10 个纯 TypeScript 金融引擎驱动的互动沙盒，拆解实际购买力、费率幂次吞噬、夏普零和算术、定投心理效用、有效前沿、再平衡、风险平价与 2022 双杀、因子寒冬、回报顺序风险及个人 IPS（投资政策说明书）压力测试。',
+    '专为想建立科学长期投资框架的零基础学习者打造。严格基于 Markowitz (1952)、Sharpe (1991)、Fama & French (1993)、Bridgewater All Weather、AQR 及 Vanguard 2018–2026 官方系列研究等 15 份一手完整文献（41/41 分块 100% 通读），以精选 4 个纯 TypeScript 金融数学互动模拟（30 年复利费率与税耗、马科维茨有效前沿、风险平价与 2022 股债双杀、退休回报顺序风险与动态护栏）配合 6 节多维度实证与结构图解（百年大类资产收敛漏斗、夏普算术与个股右偏、跨市场定投胜率象限、权重漂移与再平衡成本、多因子架构与十年寒冬、行为损耗瀑布与个人 IPS 四支柱），建立经得起周期检验的配置纪律。',
   audience: '零投资基础 · 希望用科学证据替代“听消息炒股”的普通长期配置者',
-  accentTag: '资产配置 101 · 10 课全齐',
+  accentTag: '资产配置 101 · 6 图解 + 4 互动',
   level: '101 基础地基',
   category: '投资与资产配置',
   prerequisites: ['money-rates-macro'],

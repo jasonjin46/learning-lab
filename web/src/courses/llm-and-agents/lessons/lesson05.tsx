@@ -1,54 +1,46 @@
 import type { LessonDefinition } from '../../../shell/types';
 import { CalloutBox } from '../../../shell/ui/CalloutBox';
-import { Sim05ScalingKvCache } from '../components/Sim05ScalingKvCache';
+import { Fig05ScalingKvCache } from '../components/Fig05ScalingKvCache';
 
 export const lesson05: LessonDefinition = {
   id: 'lesson-05-scaling-kv-cache',
   number: 5,
   shortTitle: 'Scaling Laws 与 KV-Cache',
-  title: '第 5 课：模型越胖就越聪明吗？——Chinchilla 缩放定律与 KV-Cache 显存墙',
+  title: '第 5 课：参数规模与显存账本——Chinchilla 缩放定律与 KV-Cache 显存墙',
   tagline:
-    '预训练阶段决定“同样烧一百万电费，该做大参数还是多喂数据”；推理上线后，决定服务器会不会炸内存的则是每生成一个字都在膨胀的 KV-Cache。',
+    '预训练阶段决定算力该投向参数量还是语料规模；推理上线后，决定服务是否显存溢出的则是随上下文与并发线性膨胀的 KV-Cache。',
   estimatedMinutes: 16,
   coreTakeaway:
-    'Chinchilla 定律修正了早期盲目做大参数的偏差，证明预训练算力最优须让参数 N 与语料 D 按 1:1 比例同步扩张（约 20 tokens/参数）；而在长上下文并发推理中，GQA 分组查询与 KV 量化才是避开 OOM 显存墙的核心工程杠杆。',
+    'Chinchilla 定律证明预训练算力最优须让参数 N 与语料 D 按 1:1 扩张（约 20 tokens/参数）；而在长上下文并发推理中，GQA 分组查询与 KV 量化才是避开 OOM 显存墙的关键杠杆。',
+  visualMode: 'diagram',
   renderBody: () => (
     <>
       <section className="lesson-section">
-        <h2>1. 一场算力分歧：1 块钱该买“更大的脑子”，还是“更多的书”？</h2>
+        <h2>1. 预训练算力分配：扩大参数 N，还是增加语料 D？</h2>
         <p>
-          训练一个标准 Transformer 大模型，总算力消耗可以用一个极其简洁的会计公式估算：<strong><code>C ≈ 6 · N · D</code></strong>（前向算 2N、反向求导算 4N），其中 <code>N</code> 是模型参数量，<code>D</code> 是喂给它的训练 Token 总数。
-        </p>
-        <p>
-          假如你的显卡预算总额 <code>C</code> 已经封顶，该造一个“2800 亿参数的巨人，但只让它草草翻完 3000 亿字”，还是造一个“700 亿参数的中型大脑，让它踏踏实实啃完 1.4 万亿字”？
+          密集型自回归 Transformer 的预训练算力遵循简洁近似式 <strong><code>C ≈ 6 · N · D</code></strong>（前向 2N、反向求导 4N），其中 <code>N</code> 为参数量，<code>D</code> 为训练 Token 总数。在总算力预算 <code>C</code> 锁定时，行业曾出现两种截然不同的扩张路线：
         </p>
 
         <div className="compare-grid">
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-warning)' }}>早期 Kaplan (2020) 路线：重参数、轻数据</strong>
+            <strong style={{ color: 'var(--accent-warning)' }}>Kaplan (2020)：重参数、轻数据</strong>
             <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>
-              2020 年的早期缩放定律认为，预算翻 10 倍时，模型参数应占大头（<code>N ∝ C^0.73</code>，数据仅占 <code>C^0.27</code>），导致业界竞相攀比“千亿参数巨兽”，很多大模型其实处于严重饥饿欠训练状态。
+              早期拟合给出 <code>N ∝ C^0.73</code>、<code>D ∝ C^0.27</code>，推动业界竞相堆高千亿参数规模，但大量模型实际上处于严重欠训练状态。
             </p>
           </div>
           <div className="compare-card">
-            <strong style={{ color: 'var(--accent-positive)' }}>Chinchilla (2022) 修正：参数与数据 1:1 并行</strong>
-            <p style={{ marginTop: '0.45rem', marginBottom: '0.35rem' }}>
-              2022 年 DeepMind 跑了 400 多次实验并对齐学习率衰减周期后，发现算力最优必须让参数和数据 <strong>1:1 等比例扩张（<code>N ∝ C^0.50, D ∝ C^0.50</code>）</strong>。
-            </p>
-            <p style={{ marginBottom: 0 }}>
-              由此得出著名的黄金经验配比：大约 <strong>每 1 个参数配 20 个训练 Token</strong>！
+            <strong style={{ color: 'var(--accent-positive)' }}>Chinchilla (2022)：参数与数据 1:1 并行</strong>
+            <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>
+              DeepMind 拟合 400 余次实验并将余弦学习率周期与各 <code>D</code> 严格对齐后，证实算力最优须满足 <code>N ∝ C^0.50, D ∝ C^0.50</code>——经验配比约为 <strong>每参数 20 个训练 Token</strong>。
             </p>
           </div>
         </div>
       </section>
 
       <section className="lesson-section">
-        <h2>2. 推理阶段的真正刺客：KV-Cache 显存墙与 GQA 瘦身术</h2>
+        <h2>2. 推理阶段的显存瓶颈：KV-Cache 与 GQA 压缩</h2>
         <p>
-          好不容易训练完上线了，为什么把上下文拉到 32K、并发开到 8 路，原本能装下模型权重的两张 80GB 显卡瞬间报 <strong>OOM（Out Of Memory，显存溢出崩溃）</strong>？
-        </p>
-        <p>
-          因为自回归生成第 10,000 个字时，如果不想把前面 9,999 个字的 <code>Key</code> 和 <code>Value</code> 向量全重新算一遍，就必须把它们稳稳存在显卡里——这就是 <strong>KV-Cache（键值缓存）</strong>：
+          模型权重仅需驻留一份，但上线后将上下文拉至 32K、并发升至 8 路，双卡 80GB 节点仍会迅速触发 <strong>OOM（显存溢出）</strong>。症结在于自回归解码为了避免重复计算前序 Token 的 <code>Key</code> 与 <code>Value</code>，必须为每条并发请求常驻 <strong>KV-Cache（键值缓存）</strong>：
         </p>
         <div
           className="mono"
@@ -63,41 +55,35 @@ export const lesson05: LessonDefinition = {
           KV 显存 (Bytes) = 2 × 层数 × KV头数 × 单头维度 × 上下文长度 L × 字节精度 × 并发路数 Batch
         </div>
         <p style={{ marginTop: '0.75rem' }}>
-          注意看公式里的 <code>KV头数</code> 和 <code>字节精度</code>！如果沿用老式全头注意力（64 个 KV 头）+ FP16（2 字节半精度浮点），显存会成倍爆炸；现代工程用 <strong>GQA（分组查询注意力，让多个 Query 共享少数几组 KV 头）</strong> 配合 <strong>FP8/INT4 量化</strong>，直接把缓存砍掉 8~32 倍！
+          传统全头注意力（如 64 个 KV 头）搭配 FP16 精度会让缓存迅速占满显存。现代架构引入 <strong>GQA（分组查询注意力）</strong>——让多个 Query 共享少数几组 KV 头，再结合 <strong>FP8 / INT4 量化</strong>，可将 KV 缓存压缩 8~32 倍。
         </p>
         <p>
-          同时要区分推理的两个阶段：<strong>Prefill（预填充阶段）</strong> 是一次性读完你输入的长提示词，计算量按序列长度平方 <code>O(L²)</code> 暴涨；<strong>Decode（逐字生成阶段）</strong> 每吐 1 个新字，都得把显存里的 KV-Cache 完整读一遍，因此极度受制于显存容量与带宽。
+          同时须区分两个推理阶段：<strong>Prefill（预填充）</strong>一次处理整段输入提示词，计算量按 <code>O(L²)</code> 增长，受限于算力；<strong>Decode（逐字生成）</strong>每步仅吐 1 个 Token 却要通读全部 KV-Cache，受限于显存容量与带宽。
         </p>
       </section>
 
       <section className="lesson-section">
-        <h2>3. 动手实验室：在 2×80GB 显卡里塞进 32K 长窗口与 8 路并发</h2>
+        <h2>3. 缩放律与显存图解：Chinchilla 算力配比与 KV-Cache 显存墙</h2>
         <p>
-          下方实验室由 Chinchilla 风险分解公式与精确 KV-Cache 张量字节引擎联合驱动。动手解决这台 160 GB 节点的双料危机吧！
+          以下两张图先在双对数平面对比 Kaplan 与 Chinchilla 的算力最优轨迹，再核算 70B 模型在 32K 窗口、8 路并发下的显存账本与压缩效果。
         </p>
-        <Sim05ScalingKvCache />
+        <Fig05ScalingKvCache />
       </section>
 
       <section className="lesson-section">
-        <h2>4. 真实行业转折：2022 Chinchilla 70B 以小博大 &amp; 现代推理反向“过训练”</h2>
-        <CalloutBox kind="case" title="真实案例：2022 年 Chinchilla 70B 全面击溃 4 倍体型的 Gopher 280B">
+        <h2>4. 论文实证与推理期反转：以小博大与刻意“过训练”</h2>
+        <CalloutBox kind="case" title="实证案例：2022 年 Chinchilla 70B 全面超越 4 倍参数的 Gopher 280B">
           <p>
-            2022 年 DeepMind 用几乎完全相同的预训练总算力，对比了两条路线：<strong>Gopher 280B</strong>（仅喂 300B tokens，平均每参数只读了 1.07 个字）与 <strong>Chinchilla 70B</strong>（喂足 1.4T tokens，正好每参数 20 个字）。
+            2022 年 DeepMind 在几乎相同的预训练总算力下对比了两款模型：<strong>Gopher 280B</strong> 仅喂入 300B tokens（1.07 tok/param），而 <strong>Chinchilla 70B</strong> 喂足 1.4T tokens（20 tok/param）。
           </p>
           <p>
-            结果令整个行业震动：体型只有 1/4 的 Chinchilla 70B 在综合知识基准 MMLU 上拿到 <strong>67.6%</strong>，完胜 Gopher 的 <strong>60.0%</strong>；在通用推理基准 BIG-bench 上拿到 <strong>65.1%</strong>，碾压 Gopher 的 <strong>54.4%</strong>！
-          </p>
-          <p>
-            更划算的是，因为参数少了 4 倍，Chinchilla 在线推理时的显存占用与单步延迟也同步暴降为原来的 1/4——这直接催生了后来 LLaMA 系列“中等参数 + 海量语料”的行业新范式。
+            参数量仅为 1/4 的 Chinchilla 70B 在 MMLU 拿到 <strong>67.6%</strong>（Gopher 60.0%），在 BIG-bench 拿到 <strong>65.1%</strong>（Gopher 54.4%），同时将在线推理显存与延迟同步压低至 1/4。
           </p>
         </CalloutBox>
 
-        <CalloutBox kind="boundary" title="重要工程反转：为什么 LLaMA-3 8B 要喂 15T tokens（远超 20 倍）？">
+        <CalloutBox kind="boundary" title="推理经济学反转：为何 LLaMA-3 8B 喂入 15T tokens？">
           <p>
-            Chinchilla 的 1:1 法则优化的只是<strong>“预训练阶段花最少电费（FLOPs，浮点运算总次数）达到最低预测误差（Loss）”</strong>，它没有把模型上线后几亿次推理的 GPU 租用账单算进去！
-          </p>
-          <p>
-            如果一个 8B 或 70B 模型要服务全世界上百万开发者，推理总算力早已远超预训练本身。因此现代开源模型会刻意违反 Chinchilla 比例，对更小的模型实施“过度训练（Over-training）”，用一次性的高训练成本换取长期极低的推理费用与极小 KV-Cache！
+            Chinchilla 的 1:1 配比仅优化<strong>预训练单次 FLOPs 成本</strong>，未计入模型上线后数亿次推理的长期 GPU 账单。高频部署的开源小模型因此会刻意超出 20 tok/param 实施<strong>过训练（Over-training）</strong>，以一次性预训练算力换取长期极低的推理费用与 KV-Cache 占用。
           </p>
         </CalloutBox>
       </section>
@@ -138,16 +124,16 @@ export const lesson05: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '两者均使用标准 Transformer 架构在常规 TPU/GPU 上训练，决定胜负的是算力在 N 与 D 之间的分配比例！',
-        2: 'Gopher 同样是标准的自回归 Transformer 架构。',
-        3: 'KV-Cache 大小取决于推理时的参数结构、上下文长度和并发数，与预训练喂了多少数据没有关系。',
+        0: '两者均使用标准 Transformer 架构，胜负取决于算力预算在参数 N 与语料 D 之间的分配。',
+        2: 'Gopher 同样基于标准自回归 Transformer 架构。',
+        3: 'KV-Cache 大小取决于推理期模型结构、上下文长度与并发数，与预训练数据量无关。',
       },
       intuitionExplanation:
-        '脑容量（参数 N）再大，如果只让它看几本书（Token D 太少）也考不过好学生；Chinchilla 的核心启示就是：把造超级巨兽的算力省下来一半，去给中等身材的模型多买几倍高质量语料！',
+        '固定算力预算下，过度扩张参数量会挤压每个参数可分配的训练 Token 数；1:1 均衡扩张能让模型参数得到充分收敛，同时缩小推理体积。',
     },
     {
       id: 'q2-kv-cache-math',
-      prompt: '某服务部署在双卡 80GB 显存上，当把并发用户数（Batch Size）从 2 路提高到 16 路、上下文保持 32K 不变时，KV-Cache 显存占用会怎样变化？',
+      prompt: '某服务部署在双卡 80GB 节点上，将并发路数（Batch Size）从 2 提至 16、上下文保持 32K 不变时，KV-Cache 显存占用会怎样变化？',
       options: [
         '完全不变，因为大家共用同一份模型权重',
         '变成原来的 8 倍（线性随 Batch Size 翻倍），极易直接触发 OOM 爆显存',
@@ -156,16 +142,16 @@ export const lesson05: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '模型权重确实只需存 1 份供所有人共享，但每个用户请求的对话上下文各不相同，KV-Cache 必须为每条并发请求单独存一份！',
-        2: 'O(L²) 平方膨胀的是 Prefill 注意力计算量，而 KV-Cache 显存随上下文长度 L 和并发数 Batch 均呈线性（1 次方）增长！',
-        3: '批处理能提高 GPU 矩阵算力利用率，但显存开销是实打实线性叠加的。',
+        0: '模型权重只需存 1 份共享，但每条并发请求拥有独立上下文，必须各自保存一份 KV-Cache。',
+        2: '按平方增长的是 Prefill 注意力算力，而 KV-Cache 显存随长度 L 和并发数 Batch 均呈线性增长。',
+        3: '批处理提升计算利用率，但每路请求的 KV 显存是严格线性叠加的。',
       },
       intuitionExplanation:
-        '模型权重是“全班共用的一本教科书”，但每个并发用户的上下文 KV-Cache 是“每个人自己桌上的草稿本”——同时服务 16 个人，就要在显存里摆 16 本 32K 厚的草稿本！',
+        '模型权重是静态共享资产，而 KV-Cache 是每条并发请求的独占状态；并发数增至 8 倍，KV 显存严格放大为 8 倍。',
     },
     {
       id: 'q3-gqa-and-quant',
-      prompt: '工程团队发现长上下文 KV-Cache 占满显存，于是把原本 64 头的全多头注意力（MHA）改为 8 个 KV 头的分组查询注意力（GQA-8），并把 KV 缓存从 FP16 量化到 FP8。KV-Cache 显存将缩减为原来的几分之几？',
+      prompt: '工程团队将 64 头全多头注意力（MHA）改为 8 个 KV 头的分组查询注意力（GQA-8），并将 KV 缓存从 FP16 量化为 FP8。KV-Cache 显存将缩减为原来的几分之几？',
       options: [
         '1/2（省一半）',
         '1/8',
@@ -174,16 +160,16 @@ export const lesson05: LessonDefinition = {
       ],
       correctIndex: 2,
       optionFeedback: {
-        0: '只看 FP16→FP8 才是省一半，忘了计算 GQA 把 KV 头数从 64 降到 8 带来的 8 倍压缩！',
-        1: '1/8 仅是 GQA 的收益，叠加 FP8（2 字节变 1 字节）后还要再除 2。',
-        3: '64 ÷ 8 = 8 倍，再乘 FP16/FP8 = 2 倍，一共是 16 倍压缩，不是 64 倍。',
+        0: '1/2 仅计算了 FP16→FP8 的精度减半，忽略了 KV 头数从 64 降至 8 的 8 倍缩减。',
+        1: '1/8 仅是 GQA 压缩比，叠加 FP8 后还需再缩减一半。',
+        3: '头数压缩 8 倍与精度压缩 2 倍相乘为 16 倍，并非 64 倍。',
       },
       intuitionExplanation:
-        '对照公式 2 × 层数 × KV头数 × 维度 × 长度 × 精度字节 × batch：KV 头数缩 8 倍、精度字节缩 2 倍，两者相乘直接省下 15/16 的 KV 显存！',
+        '由公式 2 × 层数 × KV头数 × 维度 × 长度 × 精度字节 × batch 可见，KV 头数缩 8 倍、字节精度缩 2 倍，乘积即为 1/16。',
     },
     {
       id: 'q4-overtraining-reason',
-      prompt: 'Chinchilla 论文说“每参数配 20 个 Token”最省算力，为什么 LLaMA-3 8B 却喂了高达 15T tokens（近 1,875 tokens/参数，几乎超标 100 倍）？',
+      prompt: 'Chinchilla 给出“每参数配 20 Token”的训练最优配比，为何 LLaMA-3 8B 仍喂入 15T tokens（约 1,875 tokens/参数）？',
       options: [
         'Meta 团队算错了乘法公式',
         '为了压低上线后海量推理的长期显存与延迟成本——宁可预训练阶段多烧一次性电费把小模型榨干，也要换取推理期极小的模型体积与极快吞吐',
@@ -192,12 +178,12 @@ export const lesson05: LessonDefinition = {
       ],
       correctIndex: 1,
       optionFeedback: {
-        0: '工程界非常清楚 Chinchilla 公式的前提——它只优化“训练 FLOPs”，没计入推理阶段的调用次数！',
-        2: 'Softmax 算子只依赖最后一层维度，与训练数据总量无关。',
-        3: 'Chinchilla 的功率律关系在各种语料分布下总体趋势成立，差异在于优化目标函数选“训练最优”还是“推理最优”。',
+        0: 'Chinchilla 优化的是给定预训练 FLOPs 下的最小 Loss，并未把部署后的推理总成本纳入目标函数。',
+        2: 'Softmax 算子只与最后一层词表维度有关，不依赖训练语料规模。',
+        3: '幂律关系本身跨语种成立，分歧在于目标函数选“训练最优”还是“推理最优”。',
       },
       intuitionExplanation:
-        '就像建一座天天过百万辆车的大桥：Chinchilla 帮你算的是“造桥本身怎么最省钢筋”，而 LLaMA-3 算的是“多花点工费把桥修得极顺畅，未来几亿次过桥费能省回百倍钱”！',
+        '对高频部署的开源小模型而言，长期累计的推理电费远高于一次性预训练投入，刻意过训练是用一次性训练开销换取持续的推理成本优势。',
     },
   ],
 };

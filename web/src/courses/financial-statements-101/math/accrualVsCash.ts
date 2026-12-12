@@ -33,7 +33,7 @@ export interface AccrualVsCashInput {
   dio: number;
   /** Days Payable Outstanding (AP payment period in days) */
   dpo: number;
-  /** Annual bad-debt allowance provision as % of revenue (non-cash charge added to Allowance) */
+  /** Annual bad-debt rate as % of revenue / ending AR under ongoing write-off turnover */
   badDebtRate?: number;
   /** Number of simulation periods (default 5) */
   periods?: number;
@@ -158,7 +158,6 @@ export function simulateAccrualVsCash(input: AccrualVsCashInput): AccrualVsCashR
   const periods: AccrualCashPeriodPoint[] = [];
 
   let prevNwc = 0;
-  let cumAllowance = 0;
 
   let sumRevenue = 0;
   let sumNi = 0;
@@ -188,14 +187,12 @@ export function simulateAccrualVsCash(input: AccrualVsCashInput): AccrualVsCashR
 
     if (isFinalUnwind) {
       grossAr = 0;
-      cumAllowance = 0;
       inventory = 0;
       ap = 0;
-    } else {
-      cumAllowance += badDebtExpense;
     }
 
-    const netAr = grossAr - cumAllowance;
+    const allowance = isFinalUnwind ? 0 : grossAr * badDebtRate;
+    const netAr = isFinalUnwind ? 0 : grossAr - allowance;
     const nwc = netAr + inventory - ap;
     const deltaNwc = nwc - prevNwc;
     const cfo = netIncome + da - deltaNwc;
@@ -216,7 +213,7 @@ export function simulateAccrualVsCash(input: AccrualVsCashInput): AccrualVsCashR
       taxes,
       netIncome,
       grossAr,
-      allowance: cumAllowance,
+      allowance,
       netAr,
       inventory,
       ap,

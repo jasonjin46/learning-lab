@@ -29,13 +29,14 @@ describe('Part 1 Math Engines (L01–L05)', () => {
       expect((1 + real) * (1 + pi)).toBeCloseTo(1 + nom, 10);
     });
 
-    it('matches Vanguard 2y/10y/30y savings-dominant vs compounding-dominant intuition', () => {
+    it('matches Vanguard 2y/10y/30y savings-dominant vs compounding-dominant intuition (94% / 80% / 51%)', () => {
       const s2 = computeSavingsVsCompoundingSplit(0.04, 2);
       const s10 = computeSavingsVsCompoundingSplit(0.04, 10);
       const s30 = computeSavingsVsCompoundingSplit(0.04, 30);
-      expect(s2.savingsShare).toBeGreaterThan(0.9);
-      expect(s10.savingsShare).toBeGreaterThan(0.75);
-      expect(s30.compoundingShare).toBeGreaterThan(0.45);
+      expect(Math.round(s2.savingsShare * 100)).toBe(94);
+      expect(Math.round(s10.savingsShare * 100)).toBe(80);
+      expect(Math.round(s30.savingsShare * 100)).toBe(51);
+      expect(Math.round(s30.compoundingShare * 100)).toBe(49);
       // Conservation: savings + compounding = 1
       expect(s30.savingsShare + s30.compoundingShare).toBeCloseTo(1, 10);
     });

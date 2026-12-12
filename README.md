@@ -5,18 +5,18 @@
 <h1 align="center">Learning Lab · 个人互动学院</h1>
 
 <p align="center">
-  <strong>把厚重的原著与论文，变成一拖滑块就顿悟的互动实验室</strong><br>
-  一手原文 100% 通读拆块 → 知识母本与反例边界 → 纯 TS 数学引擎 → 互动实验与闯关
+  <strong>把厚重的原著与论文，变成直观易懂的专栏图解与精选互动课程</strong><br>
+  一手原文 100% 通读拆块 → 知识母本与反例边界 → 多维度静态 SVG 图解 + 精选纯 TS 数学模拟器
 </p>
 
 <p align="center">
   <a href="https://jasonjin46.github.io/learning-lab/"><img alt="online" src="https://img.shields.io/badge/Online-GitHub%20Pages-1d4ed8?style=flat-square&logo=githubpages&logoColor=white"></a>
-  <img alt="courses" src="https://img.shields.io/badge/Courses-8%20门课%20·%2080%20节实验-0f766e?style=flat-square">
+  <img alt="courses" src="https://img.shields.io/badge/Courses-8%20门课%20·%2080%20课时-0f766e?style=flat-square">
   <img alt="coverage" src="https://img.shields.io/badge/Source%20Coverage-74%20份文献%20·%20100%25-2a6049?style=flat-square">
   <img alt="react" src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=111">
   <img alt="typescript" src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="vite" src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white">
-  <img alt="vitest" src="https://img.shields.io/badge/Vitest-419%20passed-6E9F18?style=flat-square&logo=vitest&logoColor=white">
+  <img alt="vitest" src="https://img.shields.io/badge/Vitest-422%20passed-6E9F18?style=flat-square&logo=vitest&logoColor=white">
 </p>
 
 <p align="center">
@@ -28,15 +28,15 @@
 
 ---
 
-> 每一门课都建立在**逐块 100% 通读一手原著、学术原论文与官方规范**的底稿之上——正面用大白话和真实数学驱动的互动模拟器建立直觉，背面随时可展开查阅严格公式、前提假设、失效边界与原书页码出处。
+> 每一门课都建立在**逐块 100% 通读一手原著、学术原论文与官方规范**的底稿之上——采用「**图解优先、按需互动**」架构：结构、流程与实证对比用多张主题自适应静态 SVG 图解一眼讲透，非线性与动态机制精选纯数学互动模拟器上手验证，背面随时可展开查阅严格公式、前提假设、失效边界与原书页码出处。
 
 ## 简介
 
 在线直接打开：**[https://jasonjin46.github.io/learning-lab/](https://jasonjin46.github.io/learning-lab/)**（纯静态运行，支持手机 / iPad Safari「添加到主屏幕」作为 PWA 全屏使用）。
 
-| ① 完整底稿 | ② 纯数学引擎 | ③ 引导式闯关 |
+| ① 完整底稿 | ② 图解优先 × 精选纯数学引擎 | ③ 精选闯关与情景测验 |
 |:--|:--|:--|
-| 先对原始教材、论文、交易所/央行规范做无损拆块与 100% 覆盖核验，产出知识母本与跨文献分歧边界报告 | 全部曲线、定价、收益与分布均由纯 TypeScript 模块实时计算，配 419 项 `vitest` 单元测试校验精度，绝不硬编码假动画 | 每节课配备真实历史翻车案例、可动手调参的引导式闯关挑战（`ChallengeCard`）与情景直觉测验 |
+| 先对原始教材、论文、交易所/央行规范做无损拆块与 100% 覆盖核验，产出知识母本与跨文献分歧边界报告 | 全站 80 课中 48 节以 97 张双主题静态 SVG 图解直观呈现，32 节核心非线性/动态课时配纯 TS 数学互动模拟器，422 项 `vitest` 单测校验精度与 SVG 几何零重叠 | 每课配备高含金量真实案例、情景直觉测验与可折叠文献出处；32 节精选互动课配备量化目标闯关任务（`ChallengeCard`） |
 
 ## 为什么是 Learning Lab
 
@@ -47,9 +47,9 @@
 
 ## 课程一览
 
-共 **8 门旗舰课 / 80 节互动实验课**，覆盖 **74 份完整一手文献 / 767 个无损分块（100.0% 覆盖核验）**：
+共 **8 门旗舰课 / 80 课时（48 节多图图解 + 32 节精选互动模拟）**，覆盖 **74 份完整一手文献 / 767 个无损分块（100.0% 覆盖核验）**：
 
-| 课程 | 核心主题与互动实验 | 精读底稿 |
+| 课程 | 核心主题与图解 / 互动 | 精读底稿 |
 |:--|:--|:--|
 | **01 · 货币、利率与经济机器** | 商业银行放贷造钱、收益率曲线倒挂、SVB 久期挤兑 | [知识库](digests/money-rates-macro/MASTER_KNOWLEDGE_BASE.md) |
 | **02 · 普通人长期投资与资产配置 101** | 复利与费率吞噬、马科维茨有效前沿、全天候与 4% 法则 | [知识库](digests/investing-and-allocation/MASTER_KNOWLEDGE_BASE.md) |

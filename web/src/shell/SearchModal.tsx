@@ -13,7 +13,7 @@ interface SearchModalProps {
 
 const KIND_LABELS: Record<SearchEntryKind, string> = {
   concept: '核心概念',
-  lesson: '互动课时',
+  lesson: '课程章节',
   course: '旗舰课程',
   basis: '严谨依据',
 };
